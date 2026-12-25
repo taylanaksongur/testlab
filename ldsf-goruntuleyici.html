@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>LDSF görüntüleyici</title>
-<meta name="claude:search" content="Tarayıcıda çalışan titreşim verisi görüntüleyici. LDSF zaman kayıtlarını kurulum olmadan açar; dosya cihazdan çıkmaz. Kanal seçilir, zaman aralığı işaretlenir, spektrum, PSD, spektrogram ve RMS/tepe değerleri görülür, seçim CSV olarak kaydedilir. Vibration time data viewer, FFT, spectrogram.">
+<meta name="claude:search" content="Tarayıcıda çalışan titreşim verisi görüntüleyici. LDSF zaman kayıtlarını kurulum olmadan açar; dosya cihazdan çıkmaz. Kanal seçilir, zaman aralığı işaretlenir, spektrum, PSD, Campbell diyagramı, EO kesiti, toplam seviye, şelale ve RMS/tepe değerleri görülür, sonuç CSV veya PNG kaydedilir. Vibration time data viewer, FFT, spectrogram.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
@@ -38,6 +38,7 @@ main{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1700px;mar
 #list i{width:12px;height:12px;flex:none;border-radius:2px}
 #work{padding:16px max(16px,1.5vw)}h2{font-size:20px}
 .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-block:10px}.bar label{display:flex;gap:8px;align-items:center}.bar input[type=number]{width:138px}
+[hidden]{display:none!important}#eo{width:130px}#rr,#ew{width:90px!important}select{max-width:100%}
 .bar input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--key)}
 #time{touch-action:pan-y;cursor:crosshair}.read{color:var(--dim);font-size:14px;min-height:21px;margin:4px 0 0;font-variant-numeric:tabular-nums}
 [role=tab][aria-selected=true]{background:var(--strip);color:#fff;border-color:transparent}
@@ -52,12 +53,14 @@ footer{padding:20px max(16px,2.5vw);background:var(--zone);color:var(--dim);font
 <h2>Zaman sinyali</h2>
 <div class="bar"><label>Başlangıç <input type="number" id="ra" step="any"> s</label><label>Bitiş <input type="number" id="rb" step="any"> s</label><button id="zoom">Seçime yaklaş</button><button id="full">Tüm kayıt</button><label>İvme birimi <select id="au"><option value="">Dosyadaki</option><option>g</option><option>m/s²</option><option>mm/s²</option></select></label><button id="csv">CSV kaydet</button></div>
 <canvas id="time" aria-label="Zaman grafiği; sürükleyerek analiz aralığı seçilir"></canvas><p class="read" id="tr">Analiz aralığını seçmek için grafiğin üzerinde sürükle.</p>
-<div id="an"><div class="bar" role="tablist"><button role="tab" data-t="amp">Spektrum</button><button role="tab" data-t="psd">PSD</button><button role="tab" data-t="spec">Spektrogram</button></div>
-<div class="bar"><label>Blok <select id="nb"></select></label><label>En yüksek frekans <input type="number" id="fm" min="0" step="any" placeholder="tümü"> Hz</label><label><input type="checkbox" id="lg"> Logaritmik</label></div>
+<div id="an"><div class="bar" role="tablist"><button role="tab" data-t="amp">Spektrum</button><button role="tab" data-t="psd">PSD</button><button role="tab" data-t="spec">Campbell</button><button role="tab" data-t="ord">EO kesiti</button><button role="tab" data-t="lvl">Toplam seviye</button><button role="tab" data-t="wf">Şelale</button></div>
+<div class="bar" id="eb"><label data-f="spec ord wf">Kanal <select id="mc"></select></label><label data-f="spec ord lvl wf">Devir <select id="sp"></select></label><label id="rl">Sabit devir <input type="number" id="rc" min="0" step="any"> rpm</label><label data-f="spec ord lvl wf">Devir çarpanı <input type="number" id="rr" value="1" min="0" step="any"></label><label data-f="spec ord lvl wf">Yatay eksen <select id="xa"><option value="r">Devir</option><option value="t">Zaman</option></select></label><label data-f="spec">Dikey eksen <select id="ya"><option value="f">Frekans</option><option value="o">EO</option></select></label><label data-f="spec ord wf">EO <input id="eo" value="1, 2, 3, 4" title="Örnek: 0.5, 1, 2 veya 1-6"></label><label data-f="ord">EO bant genişliği <input type="number" id="ew" value="0.5" min="0.05" step="any"></label><label data-f="spec">Renk <select id="dr"><option value="80">dB, 80</option><option value="60" selected>dB, 60</option><option value="40">dB, 40</option><option value="0">Doğrusal</option></select></label></div>
+<div class="bar"><label>Blok <select id="nb"></select></label><label>En yüksek frekans <input type="number" id="fm" min="0" step="any" placeholder="tümü"> Hz</label><label data-f="amp psd ord lvl wf"><input type="checkbox" id="lg"> Logaritmik</label><label data-f="amp spec ord wf">Genlik <select id="at"><option value="1">0-tepe</option><option value="0.7071067811865476">RMS</option><option value="2">Tepe-tepe</option></select></label><label data-f="amp psd">Blokları birleştir <select id="av"><option value="p">Ortalama</option><option value="mx">En yüksek (peak hold)</option></select></label><button id="gc">Grafiği CSV kaydet</button><button id="png">Grafiği PNG kaydet</button></div>
 <canvas id="freq" aria-label="Frekans grafiği"></canvas><p class="read" id="fr"></p>
+<div class="scroll" id="et" hidden><table><thead><tr><th>EO</th><th>En yüksek genlik</th><th>Devir</th><th>Frekans</th><th>Zaman</th></tr></thead><tbody id="eo2"></tbody></table></div>
 <div class="scroll"><table><thead><tr><th>Kanal</th><th>RMS</th><th>Tepe</th><th>Crest</th><th>Ortalama</th><th>Baskın frekans</th></tr></thead><tbody id="st"></tbody></table></div></div>
 </section></main>
-<footer><p>RMS, tepe ve crest ortalama çıkarılarak hesaplanır. Spektrum: Hann pencere, %50 örtüşme, güç ortalaması, 0-tepe genlik. Resmi Siemens yazılımı değildir; kritik kararlardan önce bir kanalı Testlab sonucuyla karşılaştır.</p>
+<footer><p>RMS, tepe ve crest ortalama çıkarılarak hesaplanır. Spektrum: Hann pencere, %50 örtüşme, güç ortalaması. EO kesiti, EO çevresindeki bandın enerjisinden hesaplanır (sabit bloklu FFT, senkron örnekleme değil). Toplam seviye her blok için RMS değeridir. Resmi Siemens yazılımı değildir; kritik kararlardan önce bir kanalı Testlab sonucuyla karşılaştır.</p>
 <details><summary>Kaynak ve lisans</summary><p>LDSF yapısı bilgisi <a href="https://github.com/masonacezllk/testlab-ldsf-reader">testlab-ldsf-reader</a> projesinden uyarlandı; birim çevirisi düzeltildi.</p><pre>MIT License. Copyright (c) 2026 Masonacez Liu
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details></footer>
@@ -136,7 +139,7 @@ async function openLdsf(f,tick){
       if(n<2)continue;
       const u=g[0x84]||g[0x6c]||g[0x6e]||g[0x10];let conv=null;try{conv=unitOf(g)}catch{}
       const acc=!!conv&&!conv[2]&&text(first(tlv(u))[0x29])==='Acceleration';
-      channels.push({name,n,t0:axis[0],dt:axis[1],group:`Grup ${did}: ${+(1/axis[1]).toPrecision(8)} Hz`,unit:u?text(first(tlv(u))[0x36]):'',acc,fac:acc?conv[1]:1,orig:acc?[conv[0],conv[1]]:null,f,d,g,s:d.stub[i]||{},off,code,types:dt});
+      channels.push({name,n,t0:axis[0],dt:axis[1],group:`Grup ${did}: ${+(1/axis[1]).toPrecision(8)} Hz`,unit:u?text(first(tlv(u))[0x36]):'',acc,fac:acc?conv[1]:1,spd:conv&&!conv[2]&&text(first(tlv(u))[0x29])==='RotationalSpeed'?30/Math.PI/conv[1]:/^(rpm|rev\/min)$/i.test(conv?.[0]||'')?1:0,orig:acc?[conv[0],conv[1]]:null,f,d,g,s:d.stub[i]||{},off,code,types:dt});
     }
   }
   if(!channels.length)fail('Okunabilir zaman kanalı bulunamadı. '+notes.join(' '));
@@ -208,7 +211,7 @@ async function load(c,tick){
     const conv=u=>isF?(u.length===4?view(u).getFloat32(0,true):num(u)):c.code<3?uint(u):sint(u),near=(x,z)=>Math.abs(x-z)<=1e-6*Math.abs(z);
     if(!near(r[0],conv(m))||!near(r[1],conv(M)))fail('okunan değerler dosyadaki min/maks ile uyuşmuyor');
   }else note=('min/maks kaydı yok, doğrulanamadı. '+note).trim();
-  if(big)c.env=env;else c.seg={a:0,b:c.n,y};
+  c.ready=true;if(big)c.env=env;else c.seg={a:0,b:c.n,y};
   return note;
 }
 // İvme kanalını seçilen birime çevirir (null: dosyadaki birim); okunmuş veriler yeniden okunmadan ölçeklenir
@@ -216,7 +219,7 @@ const ACC={'g':1/9.80665,'m/s²':1,'mm/s²':1000};
 function setAcc(c,name){
   if(!c.acc)return;const[u,f]=ACC[name]?[name,ACC[name]]:c.orig,k=f/c.fac;c.unit=u;c.fac=f;if(k===1)return;
   c.k*=k;c.c*=k;for(const a of[c.seg?.y,c.env?.lo,c.env?.hi])if(a)for(let i=0;i<a.length;i++)a[i]*=k;
-  if(c.p){c.p=c.p.map(v=>v*k*k);for(const q of['mean','rms','peak'])c.st[q]*=k}
+  if(c.p){c.p=c.p.map(v=>v*k*k);c.mx=c.mx.map(v=>v*k*k);for(const q of['mean','rms','peak'])c.st[q]*=k}
 }
 const drop=c=>{c.seg=c.env=c.p=c.cache=null};
 async function read(c,a,b){
@@ -248,13 +251,49 @@ async function blocks(c,a,b,N,hop,tick,cb,part){
   return M;
 }
 async function welch(c,a,b,N,tick){
-  const s=new Float64Array(N/2+1);let done=a,ref=null,m=0,q=0,lo=Infinity,hi=-Infinity;
+  const s=new Float64Array(N/2+1),mx=new Float64Array(N/2+1);let done=a,ref=null,m=0,q=0,lo=Infinity,hi=-Infinity;
   const part=(y,at)=>{ref??=y[0];for(let i=done-at;i<y.length;i++){const v=y[i]-ref;m+=v;q+=v*v;if(v<lo)lo=v;if(v>hi)hi=v}done=at+y.length};
-  const M=await blocks(c,a,b,N,N/2,tick,(k,p)=>{for(let i=0;i<s.length;i++)s[i]+=p[i]},part);if(!M)return null;
+  const M=await blocks(c,a,b,N,N/2,tick,(k,p)=>{for(let i=0;i<s.length;i++){s[i]+=p[i];if(p[i]>mx[i])mx[i]=p[i]}},part);if(!M)return null;
   if(done<b)part(await read(c,done,b),done);
   m/=b-a;const rms=Math.sqrt(Math.max(0,q/(b-a)-m*m)),peak=Math.max(hi-m,m-lo);
-  return{p:s.map(v=>v/M),s:{mean:m+ref,rms,peak,crest:rms?peak/rms:0}};
+  return{p:s.map(v=>v/M),mx,s:{mean:m+ref,rms,peak,crest:rms?peak/rms:0}};
 }
+
+// ---- devir ve EO (engine order) analizi
+// Pencere içindeki ortalama devir [rpm] ve pencere boyunca değişimi
+async function speedAt(sp,t0,t1,ratio){
+  if(typeof sp==='number')return[sp*ratio,0];
+  const a=Math.max(0,Math.round((t0-sp.t0)/sp.dt)),b=Math.min(sp.n,Math.max(a+2,Math.round((t1-sp.t0)/sp.dt)));
+  if(b-a<2||t1<sp.t0||t0>sp.t0+sp.n*sp.dt)return[NaN,0];
+  const y=await read(sp,a,b),h=y.length>>1;let p=0,q=0;for(let i=0;i<h;i++)p+=y[i];for(let i=h;i<y.length;i++)q+=y[i];
+  const k=sp.spd*ratio;return[Math.abs((p+q)/y.length*k),2*Math.abs(q/(y.length-h)-p/h)*Math.abs(k)];
+}
+// Zaman boyunca kısa blok spektrumları. P: bin başına RMS², tot: bant toplamı RMS²
+async function frames(c,a,b,N,maxM,sp,ratio,fm,keep,tick){
+  const hop=Math.max(N>>2,Math.ceil((b-a-N)/(maxM-1))),df=1/(N*c.dt),K=Math.min(N/2,Math.floor(fm/df)),s2=(N/2)**2,P=[],tot=[];
+  const M=await blocks(c,a,b,N,hop,tick,(k,p)=>{let t=0;for(let i=1;i<=K;i++)t+=p[i];tot[k]=t/s2/1.5;if(keep)P[k]=Float32Array.from(p.subarray(0,K+1),v=>v/s2)});if(!M)return null;
+  const w=N*c.dt,t=Array.from({length:M},(_,k)=>c.t0+(a+k*hop)*c.dt+w/2);let rpm=null,dr=null;
+  if(sp!==null){
+    if(typeof sp!=='number'&&(!sp.ready||(sp.make&&!sp.seg)))await load(sp,()=>tick(.99));
+    rpm=[];dr=[];for(let k=0;k<M;k+=16){for(const[v,d]of await Promise.all(t.slice(k,k+16).map(x=>speedAt(sp,x-w/2,x+w/2,ratio)))){rpm.push(v);dr.push(d)}if(!await tick(.99))return null}
+  }
+  return{N,df,K,M,hop,step:hop*c.dt,w,t,P,tot,rpm,dr};
+}
+// EO çevresindeki bandın enerjisi -> 0-tepe genlik (Hann gürültü bandı 1,5)
+function orderCut(F,n,width){
+  return F.P.map((p,k)=>{
+    const f=n*F.rpm[k]/60,h=Math.max(width/2*F.rpm[k]/60,2*F.df);if(!(f>2*F.df)||f+h>F.K*F.df)return NaN;
+    let s=0;for(let i=Math.ceil((f-h)/F.df-1e-9),e=Math.floor((f+h)/F.df+1e-9);i<=e;i++)if(i>0)s+=p[i];return Math.sqrt(2*s/1.5)});
+}
+// Renk haritası/şelale sütunları: zamana göre sırayla, devire göre eşit aralıklı kutularda güç ortalaması
+function columns(F,byRpm,max){
+  if(!byRpm){const n=Math.min(max,F.M),q=Array.from({length:n},(_,i)=>n<2?0:Math.round(i*(F.M-1)/(n-1)));return{x:[F.t[0]-F.step/2,F.t.at(-1)+F.step/2],cols:q.map(k=>({p:F.P[k],rpm:F.rpm?.[k]??NaN,x:F.t[k]}))}}
+  const ok=F.rpm.map((v,k)=>k).filter(k=>isFinite(F.rpm[k])),v=ok.map(k=>F.rpm[k]),lo=Math.min(...v),hi=Math.max(...v),n=Math.max(8,Math.min(max,Math.round(ok.length/2))),d=(hi-lo)/n,B=Array.from({length:n},()=>null);
+  for(const k of ok){const i=Math.min(n-1,Math.floor((F.rpm[k]-lo)/d)),q=B[i]??={p:new Float64Array(F.K+1),m:0};for(let j=0;j<=F.K;j++)q.p[j]+=F.P[k][j];q.m++}
+  const got=B.map(q=>q&&{p:q.p.map(x=>x/q.m)});
+  return{x:[lo,hi],cols:got.map((q,i)=>{for(const o of[0,-1,1,-2,2])if(got[i+o]){q=got[i+o];break}return q&&{p:q.p,rpm:lo+(i+.5)*d,x:lo+(i+.5)*d}})};
+}
+const parseEO=t=>{const o=[];for(const w of t.replace(/\b0,(?=\d)/g,'0.').split(/[,;\s]+/).filter(Boolean)){const m=w.match(/^(\d+(?:\.\d+)?)(?:-(\d+))?$/);if(!m)continue;if(m[2])for(let v=+m[1];v<=+m[2]&&o.length<24;v++)o.push(v);else o.push(+m[1])}return[...new Set(o)].filter(v=>v>0).slice(0,24)};
 </script>
 <script>
 {
@@ -264,7 +303,7 @@ const tick=(v,all)=>{const s=all[1]-all[0]||1;return s<1e-4||s>=1e7?f4(v):v.toFi
 const S={ch:[],notes:[],on:[],view:[0,1],sel:[0,1],tab:'amp',fname:'',fr:null,run:0};
 let store={};try{store=JSON.parse(localStorage.ldsf||'{}')}catch{}
 for(let n=512;n<=65536;n*=2)$('nb').add(new Option(n,n));
-$('nb').value=store.nb||4096;$('lg').checked=!!store.lg;$('au').value=store.au||'';
+$('nb').value=store.nb||2048;$('lg').checked=!!store.lg;$('au').value=store.au||'';
 const remember=()=>{try{localStorage.ldsf=JSON.stringify({nb:$('nb').value,lg:$('lg').checked,au:$('au').value})}catch{}};
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
 const end=c=>c.t0+(c.n-1)*c.dt;
@@ -296,10 +335,11 @@ async function toggle(c,on){
 }
 async function start(r,name,sample){
   S.ch.forEach(drop);S.run++;r.channels.forEach(c=>setAcc(c,$('au').value));Object.assign(S,{ch:r.channels,notes:r.notes,on:[],fname:name,busy:true});$('q').value='';
-  const ch=S.ch,a=Math.min(...ch.map(c=>c.t0)),b=Math.max(...ch.map(end)),c0=ch[0],big=c0.n>KEEP;
+  const ch=S.ch,a=Math.min(...ch.map(c=>c.t0)),b=Math.max(...ch.map(end)),c0=ch.find(c=>!c.spd)||ch[0],s0=ch.find(c=>c.spd),big=c0.n>KEEP;
   S.view=[a,b];S.all=[a,b];S.sel=big?[a,Math.min(b,a+PIECE*c0.dt)]:[a,b];
   S.title=sample?'Örnek veri gösteriliyor. Kendi LDSF dosyanı açabilir veya sayfaya sürükleyebilirsin.':`${name}: ${ch.length} kanal, ${f4(b-a)} s.`+(big?' Büyük kayıt: analiz önce ilk bölümde yapılır, aralığı grafikten değiştirebilirsin.':'');
-  list();await toggle(c0,true);if(ch!==S.ch)return;if(sample)await toggle(ch[1],true);S.busy=false;showNotes();list();refresh();
+  S.F=null;speeds();const fs0=1/c0.dt;for(const o of $('nb').options)o.text=`${o.value} (${f4(fs0/o.value)} Hz)`;
+  list();await toggle(c0,true);if(ch!==S.ch)return;if(s0&&s0!==c0&&s0.n<=KEEP)await toggle(s0,true);if(ch!==S.ch)return;S.busy=false;showNotes();list();refresh();
 }
 async function open(file){
   if(!file)return;const id=S.opening=(S.opening||0)+1;say(`${file.name} açılıyor`);await pause();
@@ -314,7 +354,7 @@ function frame(g,w,top,h,x,y,log,xl,yl){
   const X=v=>L+(v-x[0])/(x[1]-x[0])*(w-L-R),Y=v=>top+h-(v-y[0])/(y[1]-y[0])*h,ln=css('--line'),dm=css('--dim');
   g.textBaseline='middle';
   const ys=log?nice(Math.ceil(y[0]),y[1],5).filter(Number.isInteger):nice(...y,5),xs=nice(...x,Math.max(3,w/110));
-  for(const v of ys){g.strokeStyle=ln;g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillStyle=dm;g.textAlign='right';g.fillText(log?'1e'+v:tick(v,ys),L-6,Y(v))}
+  for(const v of log==='yok'?[]:ys){g.strokeStyle=ln;g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillStyle=dm;g.textAlign='right';g.fillText(log?'1e'+v:tick(v,ys),L-6,Y(v))}
   g.textBaseline='top';g.textAlign='center';
   for(const v of xs){g.strokeStyle=ln;g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),top+h);g.stroke();if(xl){g.fillStyle=dm;g.fillText(tick(v,xs),X(v),top+h+6)}}
   if(xl){g.fillStyle=dm;g.fillText(xl,(L+w-R)/2,top+h+24)}
@@ -364,46 +404,124 @@ const VIR=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]],vir=t=>{
 const fitN=n=>Math.min(+$('nb').value,2**Math.floor(Math.log2(n)));
 async function analyse(){
   if(S.busy)return;const run=++S.run,alive=async p=>{if(run!==S.run)return false;$('fr').textContent=`Hesaplanıyor, %${Math.round(100*(p||0))}`;await pause();return run===S.run},rows=[];
-  $('fr').textContent='Hesaplanıyor';try{const warn=[];
+  $('fr').textContent='Hesaplanıyor';try{const warn=[],late=!/amp|psd/.test(S.tab);S.table=null;$('gc').disabled=true;
+  if(late){await drawMap(alive);if(run!==S.run)return}const keepText=$('fr').textContent;
   for(const c of S.on){
     const[a,b]=idx(c,S.sel);if(b-a<16){warn.push(`${c.name}: seçim çok kısa`);c.p=null;rows.push([c]);continue}
     const N=fitN(b-a),key=[a,b,N].join();
-    if(c.cache!==key){const r=await welch(c,a,b,N,alive);if(!r||run!==S.run)return;c.p=r.p;c.N=N;c.cache=key;c.st=r.s}
+    if(c.cache!==key){const r=await welch(c,a,b,N,alive);if(!r||run!==S.run)return;c.p=r.p;c.mx=r.mx;c.N=N;c.cache=key;c.st=r.s}
     if(N<+$('nb').value)warn.push(`${c.name}: seçim kısa, blok ${N}`);
     let m=1;for(let i=2;i<c.p.length;i++)if(c.p[i]>c.p[m])m=i;
     rows.push([c,m/(N*c.dt)]);
   }
   if(run!==S.run)return;
   $('st').replaceChildren(...rows.map(([c,f])=>{const t=document.createElement('tr');for(const v of f===undefined?[c.name,'','','','','']:[`${c.name}${c.unit?` [${c.unit}]`:''}`,f4(c.st.rms),f4(c.st.peak),f4(c.st.crest),f4(c.st.mean),f4(f)+' Hz']){const d=document.createElement('td');d.textContent=v;t.append(d)}return t}));
-  await drawFreq(alive,warn);
+  if(late){$('fr').textContent=keepText;return}await drawFreq(alive,warn);
   }catch(e){if(run===S.run)$('fr').textContent=`Analiz yapılamadı: ${e.message}`}
 }
 async function drawFreq(alive,warn){
   if($('freq').clientWidth<100)return;
   const on=S.on.filter(c=>c.p),ny=Math.max(0,...on.map(c=>.5/c.dt)),fm=Math.min(+$('fm').value||ny,ny)||1,log=$('lg').checked;S.fr=null;
-  if(S.tab==='spec'&&on.length){
-    const c=on.at(-1),[a,b]=idx(c,S.sel),N=c.N,fs=1/c.dt,cols=Math.min(700,Math.floor((b-a-N)/(N/4))+1),hop=Math.max(N>>2,Math.ceil((b-a-N)/700)),K=Math.min(N/2,Math.floor(fm*N/fs)),Z=[];
-    const M=await blocks(c,a,b,N,hop,alive,(k,p)=>{Z[k]=p.slice(0,K+1)});if(!M||!await alive(1))return;
-    const s2=(N/2)**2;let mx=0;for(const z of Z)for(const v of z)if(v>mx)mx=v;const ref=10*Math.log10(2*mx/s2||1e-24),H=Math.min(K+1,600),im=document.createElement('canvas');im.width=M;im.height=H;
-    const ig=im.getContext('2d'),D=ig.createImageData(M,H);
-    for(let x=0;x<M;x++)for(let y=0;y<H;y++){const i0=Math.floor(y*(K+1)/H),i1=Math.max(i0+1,Math.floor((y+1)*(K+1)/H));let v=0;for(let i=i0;i<i1;i++)v=Math.max(v,Z[x][i]);const q=vir((10*Math.log10(2*v/s2+1e-24)-ref+80)/80),o=((H-1-y)*M+x)*4;D.data.set([...q,255],o)}
-    ig.putImageData(D,0,0);
-    const[g,w]=canvas('freq',400),t=[c.t0+(a+N/2)*c.dt-hop*c.dt/2,c.t0+(a+N/2+(M-1)*hop)*c.dt+hop*c.dt/2],[X,Y]=frame(g,w,22,320,t,[0,fm],false,'Zaman [s]',`${c.name}, frekans [Hz]`);
-    g.imageSmoothingEnabled=false;const yt=Y((K+.5)*fs/N);g.save();g.beginPath();g.rect(L,22,w-L-R,320);g.clip();g.drawImage(im,L,yt,w-L-R,Y(-.5*fs/N)-yt);g.restore();
-    $('fr').textContent=`Renk: ${f4(ref-80)} ile ${f4(ref)} dB arası (1 ${c.unit||'birim'} referans), koyu düşük, sarı yüksek. Çözünürlük ${f4(fs/N)} Hz.${on.length>1?' Son seçilen kanal gösterilir.':''}`;return;
-  }
   const G=lanes().map(([u,cs])=>[u,cs.filter(c=>c.p)]).filter(x=>x[1].length),lh=G.length>1?170:300,[g,w]=canvas('freq',Math.max(1,G.length)*(lh+26)+44),psd=S.tab==='psd';
-  const val=c=>{const N=c.N,k=psd?c.dt/(N*.375):2/(N/2)**2;return i=>psd?c.p[i]*k:Math.sqrt(c.p[i]*k)};
+  const val=c=>{const N=c.N,k=psd?c.dt/(N*.375):2/(N/2)**2;const A=+$('at').value,q=c[$('av').value];return i=>psd?q[i]*k:A*Math.sqrt(q[i]*k)};
   G.forEach(([u,cs],k)=>{
     let hi=0;for(const c of cs){const v=val(c),e=Math.min(c.p.length,Math.floor(fm*c.N*c.dt)+1);for(let i=1;i<e;i++)hi=Math.max(hi,v(i))}hi=hi||1;
-    const lh10=Math.log10(hi),y=log?[Math.floor(lh10)-(psd?7:4),lh10+.15]:[0,hi*1.06],un=u||'birim',[X,Y]=frame(g,w,22+k*(lh+26),lh,[0,fm],y,log,k===G.length-1?'Frekans [Hz]':'',psd?`PSD [(${un})²/Hz]`:`Genlik, 0-tepe [${un}]`);
+    const lh10=Math.log10(hi),y=log?[Math.floor(lh10)-(psd?7:4),lh10+.15]:[0,hi*1.06],un=u||'birim',[X,Y]=frame(g,w,22+k*(lh+26),lh,[0,fm],y,log,k===G.length-1?'Frekans [Hz]':'',psd?`PSD [(${un})²/Hz]`:`Genlik, ${atName()} [${un}]`);
     for(const c of cs){const v=val(c),e=Math.min(c.p.length,Math.floor(fm*c.N*c.dt)+1);g.strokeStyle=css(color(c));trace(g,X,Y,1,e,i=>i/(c.N*c.dt),log?i=>Math.max(y[0],Math.log10(v(i)||1e-300)):v,w)}
     S.fr=x=>{const f=(x-L)/(w-L-R)*fm;return f<0||f>fm?'':`${f4(f)} Hz: `+on.map(c=>{const i=Math.round(f*c.N*c.dt);return i<c.p.length?`${c.name} ${f4(val(c)(i))}`:''}).filter(Boolean).join(', ')};
   });
-  S.res=[...new Set(on.map(c=>`${f4(1/(c.N*c.dt))} Hz`))].join(', ');S.ft=[on.length?`Çözünürlük ${S.res}`:'',...warn].filter(Boolean).join('. ');$('fr').textContent=S.ft;
+  S.res=[...new Set(on.map(c=>`${f4(1/(c.N*c.dt))} Hz`))].join(', ');if(on.length){const c0=on[0],same=on.filter(c=>c.N===c0.N&&c.dt===c0.dt);S.table={head:['Frekans [Hz]',...same.map(c=>`${c.name} [${psd?`(${c.unit})²/Hz`:c.unit}]`)],rows:Array.from({length:Math.floor(fm*c0.N*c0.dt)+1},(_,i)=>[i/(c0.N*c0.dt),...same.map(c=>val(c)(i))])};$('gc').disabled=false}
+  S.ft=[on.length?`Çözünürlük ${S.res}`:'',...warn].filter(Boolean).join('. ');$('fr').textContent=S.ft;
+}
+const atName=()=>$('at').selectedOptions[0].text;
+// ---- devire bağlı grafikler
+const vib=()=>S.on.filter(c=>!c.spd);
+function controls(){
+  document.querySelectorAll('[data-f]').forEach(e=>e.hidden=!e.dataset.f.split(' ').includes(S.tab));
+  $('eb').hidden=/amp|psd/.test(S.tab);$('rl').hidden=$('sp').value!=='c'||$('eb').hidden;$('et').hidden=S.tab!=='ord';
+  const o=vib(),v=$('mc').value;$('mc').replaceChildren(...o.map(c=>new Option(c.name,S.ch.indexOf(c))));if([...$('mc').options].some(x=>x.value===v))$('mc').value=v;
+}
+function speeds(){
+  const l=S.ch.map((c,i)=>[c,i]).filter(x=>x[0].spd);
+  $('sp').replaceChildren(new Option('Yok',''),new Option('Sabit devir','c'),...l.map(([c,i])=>new Option(c.name,i)));$('sp').value=l.length?l[0][1]:'';
+}
+function halo(g,t,x,y){g.lineWidth=4;g.strokeStyle='#000a';g.lineJoin='round';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y);g.lineWidth=1}
+function table(head,rows){S.table={head,rows};$('gc').disabled=false}
+async function drawMap(alive){
+  if($('freq').clientWidth<100)return;controls();S.fr=null;$('eo2').replaceChildren();
+  const tab=S.tab,msg=t=>{const[g]=canvas('freq',90);g.fillStyle=css('--dim');g.fillText(t,L,40);$('fr').textContent=S.ft=t};
+  const list=tab==='lvl'?vib():[S.ch[$('mc').value]].filter(Boolean);if(!list.length)return msg('Soldan bir titreşim kanalı seç.');
+  const v=$('sp').value,sp=v===''?null:v==='c'?+$('rc').value||null:S.ch[v],ratio=+$('rr').value||1,EO=parseEO($('eo').value);
+  if(tab==='ord'&&sp===null)return msg('EO kesiti için devir kanalı seç veya sabit devir gir.');
+  const res=[];
+  for(const c of list){
+    const[a,b]=idx(c,S.sel);if(b-a<1024)continue;
+    const N=Math.min(fitN(b-a),2**Math.floor(Math.log2((b-a)/2))),fm=Math.min(+$('fm').value||1e12,.5/c.dt),keep=tab!=='lvl',key=[S.ch.indexOf(c),a,b,N,v,sp===null||typeof sp==='number'?sp:'',ratio,fm,c.fac].join();
+    let F=keep&&S.F?.key===key&&S.F.ch===S.ch?S.F.F:null;
+    if(!F){F=await frames(c,a,b,N,keep?Math.min(800,Math.floor(2e7/(N/2+1))):800,sp,ratio,fm,keep,alive);if(!F)return;if(keep)S.F={key,F,ch:S.ch}}
+    res.push([c,F]);
+  }
+  if(!res.length)return msg('Seçilen aralık çok kısa.');
+  const F0=res[0][1],r=(F0.rpm||[]).filter(isFinite),r0=Math.min(...r),r1=Math.max(...r),varies=r.length>8&&r1-r0>.1*r1,byRpm=$('xa').value==='r'&&varies,xl=byRpm?'Devir [rpm]':'Zaman [s]',notes=[];
+  if(sp===null)notes.push('Devir seçilmedi, zaman ekseni kullanıldı');else if(!r.length)notes.push('Seçilen aralıkta devir verisi yok');else if($('xa').value==='r'&&!varies)notes.push('Devir yüzde 10 altında değişiyor, zaman ekseni kullanıldı');
+  notes.push(`Çözünürlük ${f4(F0.df)} Hz, blok ${f4(F0.w)} s, blok aralığı ${f4(F0.step)} s`);
+  if(F0.hop>F0.N)notes.push('Uzun kayıt: bloklar arasındaki kısım atlandı, kısa olaylar için aralığı daralt');
+  if(tab==='ord'&&F0.dr){const m=Math.max(...EO,0),w=+$('ew').value||.5,bad=F0.dr.filter((d,k)=>d*m>w*F0.rpm[k]).length;if(bad>F0.M*.05)notes.push(`Devir bir blok içinde hızlı değişiyor, EO ${m} düşük çıkabilir; daha küçük blok seç`)}
+  if(tab==='spec')mapPlot(res[0],byRpm,xl,EO,varies||r.length?1:0);
+  else if(tab==='wf')waterfall(res[0],byRpm,xl,EO);
+  else lines(res,byRpm,xl,EO,[r0,r1]);
+  $('fr').textContent=S.ft=notes.join('. ')+'.';
+}
+function mapPlot([c,F],byRpm,xl,EO,hasRpm){
+  const C=columns(F,byRpm,800),n=C.cols.length,fmax=F.K*F.df,byO=$('ya').value==='o'&&hasRpm,A=+$('at').value,dyn=+$('dr').value;
+  const rr=C.cols.filter(q=>q&&isFinite(q.rpm)&&q.rpm>1).map(q=>q.rpm),ymax=byO?Math.min(Math.max(...EO,1)*1.5,60*fmax/Math.min(...rr)):fmax,H=500;
+  let mx=0;for(const q of C.cols)if(q)for(let i=1;i<=F.K;i++)if(q.p[i]>mx)mx=q.p[i];mx=mx||1;const amp=v=>A*Math.sqrt(2*v),top=amp(mx),ref=20*Math.log10(top);
+  const im=document.createElement('canvas');im.width=n;im.height=H;const ig=im.getContext('2d'),D=ig.createImageData(n,H);
+  C.cols.forEach((q,x)=>{if(!q)return;const s=byO?q.rpm/60:1;if(byO&&!(q.rpm>1))return;
+    for(let y=0;y<H;y++){const f0=y/H*ymax*s/F.df,f1=(y+1)/H*ymax*s/F.df,i0=Math.round(f0),i1=Math.max(i0,Math.round(f1)-1);if(i0>F.K)break;let v=0;for(let i=i0;i<=i1&&i<=F.K;i++)if(q.p[i]>v)v=q.p[i];
+      const z=dyn?(20*Math.log10(amp(v)+1e-30)-ref+dyn)/dyn:amp(v)/top,k=vir(z);D.data.set([...k,255],((H-1-y)*n+x)*4)}});
+  ig.putImageData(D,0,0);
+  const h=420,[g,w0]=canvas('freq',h+70),w=w0-78,[X,Y]=frame(g,w,22,h,C.x,[0,ymax],false,xl,`${c.name}, ${byO?'EO':'frekans [Hz]'}`);
+  g.save();g.beginPath();g.rect(L,22,w-L-R,h);g.clip();g.imageSmoothingEnabled=false;g.drawImage(im,L,22,w-L-R,h);
+  if(hasRpm){g.setLineDash([7,5]);const lab=[];
+    for(const o of EO){const pt=(byRpm?C.x.map(x=>[x,x]):C.cols.filter(q=>isFinite(q.rpm)).map(q=>[q.x,q.rpm])).map(([x,v])=>[X(x),Y(byO?o:o*v/60)]);
+      for(const[k,l]of[['#000a',3.5],['#fff',1.4]]){g.strokeStyle=k;g.lineWidth=l;g.beginPath();pt.forEach(p=>g.lineTo(...p));g.stroke()}
+      let q=null;const m=byRpm?60:pt.length;for(let i=0;i<m;i++){const u=i/(m-1||1),p=byRpm?[pt[0][0]+(pt[1][0]-pt[0][0])*u,pt[0][1]+(pt[1][1]-pt[0][1])*u]:pt[i];if(p[1]>40&&p[1]<h+18)q=p}
+      if(q)lab.push([o,q])}
+    g.setLineDash([]);g.textBaseline='bottom';g.textAlign='right';for(const[o,q]of lab)halo(g,`EO ${f4(o)}`,Math.min(q[0]-4,w-R-6),q[1]-3)}
+  g.restore();g.lineWidth=1;
+  const bx=w+6,G=g.createLinearGradient(0,22+h,0,22);for(let i=0;i<=8;i++)G.addColorStop(i/8,`rgb(${vir(i/8).map(Math.round)})`);g.fillStyle=G;g.fillRect(bx,22,14,h);
+  g.fillStyle=css('--dim');g.textAlign='left';g.textBaseline='middle';for(let i=0;i<=4;i++)g.fillText(String(+(dyn?10**((ref-dyn+dyn*i/4)/20):top*i/4).toPrecision(2)),bx+18,22+h-h*i/4+(i===4?6:i===0?-6:0));g.textBaseline='bottom';g.fillText(`[${c.unit||'birim'}]`,bx,18);
+  S.fr=(x,y)=>{if(x<L||x>w-R||y<22||y>22+h)return'';const q=C.cols[Math.min(n-1,Math.floor((x-L)/(w-L-R)*n))];if(!q)return'';const yv=(22+h-y)/h*ymax,f=byO?yv*q.rpm/60:yv,i=Math.round(f/F.df);
+    return`${byRpm?'':f4(q.x)+' s, '}${isFinite(q.rpm)?f4(q.rpm)+' rpm, ':''}${f4(f)} Hz${q.rpm>1?`, EO ${f4(f*60/q.rpm)}`:''}: ${i<=F.K?f4(amp(q.p[i])):'-'} ${c.unit} (${atName()})`};
+}
+function waterfall([c,F],byRpm,xl,EO){
+  const C=columns(F,byRpm,45),Q=C.cols.filter(Boolean),n=Q.length,fmax=F.K*F.df,A=+$('at').value,h=440,[g,w0]=canvas('freq',h+70),w=w0-74,log=$('lg').checked;
+  let mx=0;for(const q of Q)for(let i=1;i<=F.K;i++)if(q.p[i]>mx)mx=q.p[i];mx=mx||1;
+  const [X]=frame(g,w,22,h,[0,fmax],[0,1],'yok','Frekans [Hz]',`${c.name}, genlik ${atName()} [${c.unit}], en yüksek ${f4(A*Math.sqrt(2*mx))}${log?', 60 dB logaritmik':''}`),base=k=>22+h-k*(h*.68)/Math.max(1,n-1),sc=h*.3,bg=getComputedStyle(document.body).backgroundColor;
+  const z=v=>log?Math.max(0,1+10*Math.log10(v/mx+1e-30)/60):Math.sqrt(v/mx);
+  for(let k=n-1;k>=0;k--){const p=Q[k].p,b=base(k);g.beginPath();g.moveTo(L,b);let px=-1,m=0;for(let i=0;i<=F.K;i++){const x=Math.floor(X(i*F.df));if(x!==px){if(px>=0)g.lineTo(px,b-m*sc);px=x;m=0}m=Math.max(m,i?z(p[i]):0)}g.lineTo(px,b-m*sc);g.lineTo(w-R,b);g.fillStyle=bg;g.fill();g.strokeStyle=css('--c0');g.stroke();
+    if(k%Math.ceil(n/8)===0){g.fillStyle=css('--dim');g.textAlign='left';g.textBaseline='middle';g.fillText(f4(byRpm?Q[k].rpm:Q[k].x),w-R+6,b)}}
+  g.fillStyle=css('--dim');g.textAlign='left';g.textBaseline='bottom';g.fillText(byRpm?'[rpm]':'[s]',w-R+6,base(n-1)-14);
+  if(F.rpm){g.save();g.beginPath();g.rect(L,22,w-L-R,h);g.clip();for(const o of EO){g.strokeStyle=css('--c1');g.setLineDash([6,4]);g.beginPath();let e=null;Q.forEach((q,k)=>{const x=X(o*q.rpm/60);if(!isFinite(x))return;g.lineTo(x,base(k));if(x<w-R-40)e=[x,base(k)]});g.stroke();g.setLineDash([]);if(e){g.fillStyle=css('--c1');g.textAlign='left';g.fillText(`EO ${f4(o)}`,e[0]+4,e[1]-2)}}g.restore()}
+  S.fr=x=>{const f=(x-L)/(w-L-R)*fmax;return f<0||f>fmax?'':`${f4(f)} Hz`};
+}
+function lines(res,byRpm,xl,EO,rr){
+  const ord=S.tab==='ord',log=$('lg').checked,A=+$('at').value,[c0,F0]=res[0],xs=F=>byRpm?F.rpm:F.t;
+  let G;
+  if(ord){const w=+$('ew').value||.5;G=[[c0.unit,EO.slice(0,8).map((o,i)=>({name:`EO ${f4(o)}`,o,col:`--c${i}`,x:xs(F0),y:orderCut(F0,o,w).map(v=>v*A),F:F0}))]]}
+  else{const m=new Map();for(const[c,F]of res)m.set(c.unit,[...(m.get(c.unit)||[]),{name:c.name,col:color(c),x:xs(F),y:F.tot.map(Math.sqrt),F}]);G=[...m]}
+  if(ord&&!G[0][1].length){canvas('freq',60);return}
+  const lh=G.length>1?190:330,[g,w]=canvas('freq',G.length*(lh+26)+44),all=G.flatMap(q=>q[1]),X0=byRpm?rr:[Math.min(...all.map(l=>l.x[0])),Math.max(...all.map(l=>l.x.at(-1)))];
+  G.forEach(([u,ls],k)=>{let hi=0;for(const l of ls)for(const v of l.y)if(v>hi)hi=v;hi=hi||1;const e=Math.log10(hi),y=log?[Math.floor(e)-3,e+.1]:[0,hi*1.12],[X,Y]=frame(g,w,22+k*(lh+26),lh,X0,y,log,k===G.length-1?xl:'',ord?`${c0.name}, ${atName()} [${u}]`:`Toplam RMS [${u}]`);
+    g.lineWidth=1.8;for(const l of ls){g.strokeStyle=css(l.col);g.beginPath();let pen=false;l.y.forEach((v,i)=>{if(!isFinite(v)||!isFinite(l.x[i])){pen=false;return}const p=[X(l.x[i]),Y(log?Math.max(y[0],Math.log10(v||1e-300)):v)];pen?g.lineTo(...p):g.moveTo(...p);pen=true});g.stroke()}
+    let x=L+8;g.textAlign='left';g.textBaseline='top';for(const l of ls){const tw=g.measureText(l.name).width+26;if(x+tw>w-R)break;g.fillStyle=css(l.col);g.fillRect(x,30+k*(lh+26),12,12);g.fillStyle=css('--ink');g.fillText(l.name,x+17,29+k*(lh+26));x+=tw+8}g.lineWidth=1});
+  if(ord)$('eo2').replaceChildren(...all.map(l=>{let m=-1;l.y.forEach((v,i)=>{if(isFinite(v)&&(m<0||v>l.y[m]))m=i});const t=document.createElement('tr');for(const v of m<0?[l.name,'veri yok','','','']:[l.name,`${f4(l.y[m])} ${c0.unit}`,`${f4(F0.rpm[m])} rpm`,`${f4(l.o*F0.rpm[m]/60)} Hz`,`${f4(F0.t[m])} s`]){const d=document.createElement('td');d.textContent=v;t.append(d)}return t}));
+  const same=all.filter(l=>l.F.M===F0.M&&l.F.step===F0.step);table(['Zaman [s]','Devir [rpm]',...same.map(l=>`${l.name} [${ord?c0.unit:res.find(q=>q[1]===l.F)[0].unit}]`)],F0.t.map((t,i)=>[t,F0.rpm?.[i]??NaN,...same.map(l=>l.y[i])]));
+  S.fr=x=>{const v=X0[0]+(x-L)/(w-L-R)*(X0[1]-X0[0]);if(v<X0[0]||v>X0[1])return'';let m=0;const q=xs(F0);q.forEach((z,i)=>{if(Math.abs(z-v)<Math.abs(q[m]-v)||!isFinite(q[m]))m=i});return`${f4(F0.t[m])} s${F0.rpm?`, ${f4(F0.rpm[m])} rpm`:''}: `+same.map(l=>`${l.name} ${isFinite(l.y[m])?f4(l.y[m]):'-'}`).join(', ')};
 }
 function range(){$('ra').value=+S.sel[0].toFixed(4);$('rb').value=+S.sel[1].toFixed(4)}
-function refresh(){range();drawTime();analyse()}
+function refresh(){controls();range();drawTime();analyse()}
 function setSel(a,b){if(a>b)[a,b]=[b,a];a=Math.max(S.all[0],a);b=Math.min(S.all[1],b);if(b>a)S.sel=[a,b];range();drawSel();analyse()}
 // ---- olaylar
 $('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
@@ -414,7 +532,8 @@ $('ra').onchange=()=>{const a=+$('ra').value,[p,q]=S.sel;setSel(a,a<q?q:a+q-p)};
 $('zoom').onclick=()=>{S.view=[...S.sel];drawTime()};$('full').onclick=()=>{S.view=[...S.all];S.sel=[...S.all];refresh()};
 $('au').onchange=()=>{S.run++;remember();S.ch.forEach(c=>setAcc(c,$('au').value));list();refresh()};
 $('nb').onchange=$('lg').onchange=()=>{remember();analyse()};$('fm').onchange=analyse;
-const tabs=[...document.querySelectorAll('[role=tab]')],tab=t=>{S.tab=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))};tabs.forEach(b=>b.onclick=()=>{tab(b.dataset.t);analyse()});tab('amp');
+const tabs=[...document.querySelectorAll('[role=tab]')],tab=t=>{S.tab=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))};tabs.forEach(b=>b.onclick=()=>{tab(b.dataset.t);controls();analyse()});tab('amp');controls();
+for(const i of['mc','sp','rc','rr','xa','ya','eo','ew','dr','at','av'])$(i).onchange=()=>{controls();analyse()};
 const T=$('time'),at=e=>S.view[0]+(e.clientX-T.getBoundingClientRect().left-L)/(S.w-L-R)*(S.view[1]-S.view[0]);let from=null,old=null;
 T.onpointerdown=e=>{if(!S.X||e.button)return;from=e.clientX;old=[...S.sel];S.p0=at(e);T.setPointerCapture(e.pointerId)};
 T.onpointermove=e=>{if(!S.X)return;const t=at(e);
@@ -422,7 +541,7 @@ T.onpointermove=e=>{if(!S.X)return;const t=at(e);
   $('tr').textContent=`${t.toFixed(4)} s: `+S.on.map(c=>{const i=Math.round((t-c.t0)/c.dt),s=c.seg,e=c.env;if(i<0||i>=c.n)return'';if(s&&i>=s.a&&i<s.b)return`${c.name} ${f4(s.y[i-s.a])} ${c.unit}`;const j=Math.floor(i/e.bin);return`${c.name} ${f4(e.lo[j])} ile ${f4(e.hi[j])} ${c.unit}`}).filter(Boolean).join(', ')};
 T.onpointerup=e=>{if(from===null)return;const m=Math.abs(e.clientX-from)>4;from=null;if(m&&S.sel[1]>S.sel[0])setSel(...S.sel)};
 T.onpointercancel=()=>{if(from!==null){from=null;S.sel=old;range();drawSel()}};
-$('freq').onpointermove=e=>{if(S.fr&&S.tab!=='spec')$('fr').textContent=S.fr(e.offsetX)||S.ft};$('freq').onpointerleave=()=>{if(S.fr&&S.tab!=='spec')$('fr').textContent=S.ft};
+$('freq').onpointermove=e=>{if(S.fr)$('fr').textContent=S.fr(e.offsetX,e.offsetY)||S.ft};$('freq').onpointerleave=()=>{if(S.fr)$('fr').textContent=S.ft};
 const dl=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
 $('csv').onclick=async()=>{
   if(!S.on.length)return say('Önce bir kanal seç.',true);
@@ -432,15 +551,21 @@ $('csv').onclick=async()=>{
   const q=s=>`"${s.replace(/"/g,'""')}"`,o=[['Zaman [s]',...S.on.map(c=>q(`${c.name} [${c.unit}]`))].join(';')];
   let Y;try{Y=await Promise.all(S.on.map(c=>read(c,a,b)))}catch(e){return say(`Dosya okunamadı: ${e.message}`,true)}
   for(let i=0;i<b-a;i++)o.push([(c0.t0+(a+i)*c0.dt).toFixed(7),...Y.map(y=>+y[i].toPrecision(8))].join(';'));
-  const data='\ufeff'+o.join('\r\n'),filename=(S.fname.replace(/\.ldsf$/i,'')||'secim')+'.csv';
-  if(!dl){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9e3);return}
-  const d=await dl;if(!d)return say('Bu görünümde dosya kaydedilemiyor. Sayfayı claude.ai üzerinde aç.',true);
-  try{await d.save({filename,data})}catch{say('CSV kaydedilmedi.',true)}
+  save('',".csv",'\ufeff'+o.join('\r\n'));
 };
+async function save(tag,ext,data){
+  const filename=(S.fname.replace(/\.ldsf$/i,'')||'secim')+tag+ext;
+  if(!dl){const l=document.createElement('a');l.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv'}));l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9e3);return}
+  const d=await dl;if(!d)return say('Bu görünümde dosya kaydedilemiyor. Sayfayı claude.ai üzerinde aç.',true);
+  try{await d.save({filename,data})}catch{say('Dosya kaydedilmedi.',true)}
+}
+const TAG={amp:'_spektrum',psd:'_psd',spec:'_campbell',ord:'_eo',lvl:'_seviye',wf:'_selale'};
+$('gc').onclick=()=>{if(S.table)save(TAG[S.tab],'.csv','\ufeff'+[S.table.head.map(h=>`"${h.replace(/"/g,'""')}"`),...S.table.rows.map(r=>r.map(v=>isFinite(v)?+v.toPrecision(8):''))].map(r=>r.join(';')).join('\r\n'))};
+$('png').onclick=()=>{const c=$('freq'),o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d');g.fillStyle=getComputedStyle(document.body).backgroundColor;g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);o.toBlob(b=>save(TAG[S.tab],'.png',b))};
 let lw=0;const ro=new ResizeObserver(()=>{const w=T.clientWidth;if(w!==lw&&S.on.length){lw=w;drawTime();analyse()}});ro.observe($('work'));
 const repaint=()=>{if(S.on.length){drawTime();analyse()}},mo=new MutationObserver(repaint);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repaint);
 // ---- örnek veri
-const fs=2048,n=fs*20,mk=(name,unit,fn)=>({name,unit,acc:unit==='g',fac:ACC.g,orig:['g',ACC.g],n,t0:0,dt:1/fs,group:`Örnek grup: ${fs} Hz`,make(){return Float32Array.from({length:n},(_,i)=>fn(i/fs))}});
-start({notes:[],channels:[mk('Hızlanma','g',t=>2*Math.sin(2*Math.PI*(20*t+3.5*t*t))+.7*Math.sin(4*Math.PI*(20*t+3.5*t*t))+.3*(Math.random()-.5)),mk('Sabit 400 Hz','g',t=>Math.sin(800*Math.PI*t)+.2*(Math.random()-.5)),mk('Devir','rpm',t=>1200+420*t)]},'ornek',true);
+const fs=2048,n=fs*20,mk=(name,unit,fn)=>({name,unit,acc:unit==='g',spd:unit==='rpm'?1:0,fac:ACC.g,orig:['g',ACC.g],n,t0:0,dt:1/fs,group:`Örnek grup: ${fs} Hz`,make(){return Float32Array.from({length:n},(_,i)=>fn(i/fs))}});
+start({notes:[],channels:[mk('Titreşim, hızlanma','g',t=>2*Math.sin(2*Math.PI*(20*t+3.5*t*t))+.7*Math.sin(4*Math.PI*(20*t+3.5*t*t))+.3*(Math.random()-.5)),mk('Sabit 400 Hz','g',t=>Math.sin(800*Math.PI*t)+.2*(Math.random()-.5)),mk('Devir','rpm',t=>1200+420*t)]},'ornek',true);
 }
 </script></body></html>
