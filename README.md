@@ -8,6 +8,8 @@ Simcenter Testlab `.ldsf` zaman kayıtlarını tarayıcıda açar. Kurulum gerek
 2. Dosyaya çift tıkla; Chrome veya Edge'de açılır.
 3. **LDSF dosyası aç** ile kaydı seç ya da sayfaya sürükle.
 
+**İvme birimi** kutusundan g, m/s² veya mm/s² seçilir; grafikler, tablo ve CSV birlikte değişir.
+
 Ölçüm dosyası bilgisayardan çıkmaz. İnternet yalnızca yazı tipleri için kullanılır, bağlantı olmadan da çalışır.
 
 ## Sınırlar

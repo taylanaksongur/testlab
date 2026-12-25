@@ -34,7 +34,7 @@ main{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1700px;mar
 #side{border-right:1px solid var(--line);padding:16px}#side input[type=search]{width:100%;margin:10px 0}
 #list{max-height:760px;overflow-y:auto}#list h3{font-size:14px;margin:12px 0 2px;color:var(--dim);font-weight:600}
 #list label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer;overflow-wrap:anywhere}
-#list input{min-height:0;width:20px;height:20px;flex:none;accent-color:var(--key)}#list small{margin-left:auto;color:var(--dim);font-size:13px}
+#list input{min-height:0;width:20px;height:20px;flex:none;accent-color:var(--key)}#list small{white-space:nowrap;flex:none;margin-left:auto;color:var(--dim);font-size:13px}
 #list i{width:12px;height:12px;flex:none;border-radius:2px}
 #work{padding:16px max(16px,1.5vw)}h2{font-size:20px}
 .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-block:10px}.bar label{display:flex;gap:8px;align-items:center}.bar input[type=number]{width:138px}
@@ -50,7 +50,7 @@ footer{padding:20px max(16px,2.5vw);background:var(--zone);color:var(--dim);font
 <section id="side"><h2>Kanallar</h2><input type="search" id="q" placeholder="Kanal ara" aria-label="Kanal ara"><div id="list"></div></section>
 <section id="work">
 <h2>Zaman sinyali</h2>
-<div class="bar"><label>Başlangıç <input type="number" id="ra" step="any"> s</label><label>Bitiş <input type="number" id="rb" step="any"> s</label><button id="zoom">Seçime yaklaş</button><button id="full">Tüm kayıt</button><button id="csv">CSV kaydet</button></div>
+<div class="bar"><label>Başlangıç <input type="number" id="ra" step="any"> s</label><label>Bitiş <input type="number" id="rb" step="any"> s</label><button id="zoom">Seçime yaklaş</button><button id="full">Tüm kayıt</button><label>İvme birimi <select id="au"><option value="">Dosyadaki</option><option>g</option><option>m/s²</option><option>mm/s²</option></select></label><button id="csv">CSV kaydet</button></div>
 <canvas id="time" aria-label="Zaman grafiği; sürükleyerek analiz aralığı seçilir"></canvas><p class="read" id="tr">Analiz aralığını seçmek için grafiğin üzerinde sürükle.</p>
 <div id="an"><div class="bar" role="tablist"><button role="tab" data-t="amp">Spektrum</button><button role="tab" data-t="psd">PSD</button><button role="tab" data-t="spec">Spektrogram</button></div>
 <div class="bar"><label>Blok <select id="nb"></select></label><label>En yüksek frekans <input type="number" id="fm" min="0" step="any" placeholder="tümü"> Hz</label><label><input type="checkbox" id="lg"> Logaritmik</label></div>
@@ -134,8 +134,9 @@ async function openLdsf(f,tick){
       const g=d.ch[i],n=count(d,i),name=`${text(g[0x6f])} ${text(g[0x3b])||text(g[0x0d])}`.trim()||`Kanal ${i}`;
       if(isNaN(n)){notes.push(`${name}: örnek sayısı bilinmiyor, atlandı.`);continue}
       if(n<2)continue;
-      const u=g[0x84]||g[0x6c]||g[0x6e]||g[0x10];
-      channels.push({name,n,t0:axis[0],dt:axis[1],group:`Grup ${did}: ${+(1/axis[1]).toPrecision(8)} Hz`,unit:u?text(first(tlv(u))[0x36]):'',f,d,g,s:d.stub[i]||{},off,code,types:dt});
+      const u=g[0x84]||g[0x6c]||g[0x6e]||g[0x10];let conv=null;try{conv=unitOf(g)}catch{}
+      const acc=!!conv&&!conv[2]&&text(first(tlv(u))[0x29])==='Acceleration';
+      channels.push({name,n,t0:axis[0],dt:axis[1],group:`Grup ${did}: ${+(1/axis[1]).toPrecision(8)} Hz`,unit:u?text(first(tlv(u))[0x36]):'',acc,fac:acc?conv[1]:1,orig:acc?[conv[0],conv[1]]:null,f,d,g,s:d.stub[i]||{},off,code,types:dt});
     }
   }
   if(!channels.length)fail('Okunabilir zaman kanalı bulunamadı. '+notes.join(' '));
@@ -189,10 +190,10 @@ async function each(c,a,b,cb,range){
 }
 // Kanalı bir kez baştan sona okur: doğrular, küçükse saklar, büyükse min/maks özeti çıkarır
 async function load(c,tick){
-  if(c.make){c.seg={a:0,b:c.n,y:c.make()};return''}
+  if(c.make){const y=c.make();if(c.acc)for(let i=0;i<y.length;i++)y[i]*=c.fac/c.orig[1];c.seg={a:0,b:c.n,y};return''}
   if(!TYPES[c.code]&&c.code!==4)fail(`desteklenmeyen veri tipi ${c.code}`);
-  const isF=c.code===7||c.code===8,[unit,f,un]=unitOf(c.g),t=c.types;
-  c.unit=unit;c.k=(isF||!t[0x1b]?1:num(t[0x1b]))*f;c.c=(isF||!t[0x1c]?0:num(t[0x1c]))*f;
+  const isF=c.code===7||c.code===8,[unit,f0,un]=unitOf(c.g),f=c.acc?c.fac:f0,t=c.types;
+  if(!c.acc)c.unit=unit;c.k=(isF||!t[0x1b]?1:num(t[0x1b]))*f;c.c=(isF||!t[0x1c]?0:num(t[0x1c]))*f;
   await index(c.f,c.d);if(c.d.at.at(-1)<c.n)fail(`${c.n} örnek bekleniyordu, ${c.d.at.at(-1)} bulundu`);
   const big=c.n>KEEP,bin=Math.ceil(c.n/ENV),r=[Infinity,-Infinity],y=big?null:new(arr(c))(c.n);
   const env=big?{bin,lo:new Float32Array(Math.ceil(c.n/bin)).fill(Infinity),hi:new Float32Array(Math.ceil(c.n/bin)).fill(-Infinity)}:null;
@@ -209,6 +210,13 @@ async function load(c,tick){
   }else note=('min/maks kaydı yok, doğrulanamadı. '+note).trim();
   if(big)c.env=env;else c.seg={a:0,b:c.n,y};
   return note;
+}
+// İvme kanalını seçilen birime çevirir (null: dosyadaki birim); okunmuş veriler yeniden okunmadan ölçeklenir
+const ACC={'g':1/9.80665,'m/s²':1,'mm/s²':1000};
+function setAcc(c,name){
+  if(!c.acc)return;const[u,f]=ACC[name]?[name,ACC[name]]:c.orig,k=f/c.fac;c.unit=u;c.fac=f;if(k===1)return;
+  c.k*=k;c.c*=k;for(const a of[c.seg?.y,c.env?.lo,c.env?.hi])if(a)for(let i=0;i<a.length;i++)a[i]*=k;
+  if(c.p){c.p=c.p.map(v=>v*k*k);for(const q of['mean','rms','peak'])c.st[q]*=k}
 }
 const drop=c=>{c.seg=c.env=c.p=c.cache=null};
 async function read(c,a,b){
@@ -256,8 +264,8 @@ const tick=(v,all)=>{const s=all[1]-all[0]||1;return s<1e-4||s>=1e7?f4(v):v.toFi
 const S={ch:[],notes:[],on:[],view:[0,1],sel:[0,1],tab:'amp',fname:'',fr:null,run:0};
 let store={};try{store=JSON.parse(localStorage.ldsf||'{}')}catch{}
 for(let n=512;n<=65536;n*=2)$('nb').add(new Option(n,n));
-$('nb').value=store.nb||4096;$('lg').checked=!!store.lg;
-const remember=()=>{try{localStorage.ldsf=JSON.stringify({nb:$('nb').value,lg:$('lg').checked})}catch{}};
+$('nb').value=store.nb||4096;$('lg').checked=!!store.lg;$('au').value=store.au||'';
+const remember=()=>{try{localStorage.ldsf=JSON.stringify({nb:$('nb').value,lg:$('lg').checked,au:$('au').value})}catch{}};
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
 const end=c=>c.t0+(c.n-1)*c.dt;
 const idx=(c,[a,b])=>[Math.max(0,Math.ceil((a-c.t0)/c.dt-1e-6)),Math.min(c.n,Math.floor((b-c.t0)/c.dt+1e-6)+1)];
@@ -265,6 +273,7 @@ const color=c=>`--c${c.slot}`;
 
 function showNotes(){const n=[...new Set(S.notes)],d=$('notes');d.hidden=!n.length;d.querySelector('summary').textContent=`Okuma notları (${n.length})`;d.querySelector('ul').replaceChildren(...n.map(t=>{const l=document.createElement('li');l.textContent=t;return l}))}
 function list(){
+  $('au').disabled=S.busy;
   const q=$('q').value.toLocaleLowerCase('tr'),out=[];let g='';
   for(const c of S.ch){if(q&&!c.name.toLocaleLowerCase('tr').includes(q))continue;
     if(c.group!==g){g=c.group;const h=document.createElement('h3');h.textContent=g;out.push(h)}
@@ -286,7 +295,7 @@ async function toggle(c,on){
   showNotes();
 }
 async function start(r,name,sample){
-  S.ch.forEach(drop);S.run++;Object.assign(S,{ch:r.channels,notes:r.notes,on:[],fname:name,busy:true});$('q').value='';
+  S.ch.forEach(drop);S.run++;r.channels.forEach(c=>setAcc(c,$('au').value));Object.assign(S,{ch:r.channels,notes:r.notes,on:[],fname:name,busy:true});$('q').value='';
   const ch=S.ch,a=Math.min(...ch.map(c=>c.t0)),b=Math.max(...ch.map(end)),c0=ch[0],big=c0.n>KEEP;
   S.view=[a,b];S.all=[a,b];S.sel=big?[a,Math.min(b,a+PIECE*c0.dt)]:[a,b];
   S.title=sample?'Örnek veri gösteriliyor. Kendi LDSF dosyanı açabilir veya sayfaya sürükleyebilirsin.':`${name}: ${ch.length} kanal, ${f4(b-a)} s.`+(big?' Büyük kayıt: analiz önce ilk bölümde yapılır, aralığı grafikten değiştirebilirsin.':'');
@@ -326,7 +335,7 @@ let base=null;
 async function source(c,w){
   const[a,b]=idx(c,S.view);if(c.seg&&a>=c.seg.a&&b<=c.seg.b)return;
   if((b-a)/c.env.bin>=2*w)return;
-  const p=Math.floor((b-a)/2),A=Math.max(0,a-p),B=Math.min(c.n,b+p);c.seg={a:A,b:B,y:await read(c,A,B)};
+  const p=Math.floor((b-a)/2),A=Math.max(0,a-p),B=Math.min(c.n,b+p);const k=c.k,y=await read(c,A,B);if(k===c.k)c.seg={a:A,b:B,y};else return source(c,w);
 }
 const pts=(c,w)=>{const[a,b]=idx(c,S.view),s=c.seg;
   if(s&&a>=s.a&&b<=s.b)return{a,b,x:i=>c.t0+i*c.dt,lo:i=>s.y[i-s.a],hi:null};
@@ -403,6 +412,7 @@ addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('d
 $('q').oninput=list;// Yeni uç diğerini geçerse aralık uzunluğu korunarak taşınır
 $('ra').onchange=()=>{const a=+$('ra').value,[p,q]=S.sel;setSel(a,a<q?q:a+q-p)};$('rb').onchange=()=>{const b=+$('rb').value,[p,q]=S.sel;setSel(b>p?p:Math.max(S.all[0],b-q+p),b)};
 $('zoom').onclick=()=>{S.view=[...S.sel];drawTime()};$('full').onclick=()=>{S.view=[...S.all];S.sel=[...S.all];refresh()};
+$('au').onchange=()=>{S.run++;remember();S.ch.forEach(c=>setAcc(c,$('au').value));list();refresh()};
 $('nb').onchange=$('lg').onchange=()=>{remember();analyse()};$('fm').onchange=analyse;
 const tabs=[...document.querySelectorAll('[role=tab]')],tab=t=>{S.tab=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))};tabs.forEach(b=>b.onclick=()=>{tab(b.dataset.t);analyse()});tab('amp');
 const T=$('time'),at=e=>S.view[0]+(e.clientX-T.getBoundingClientRect().left-L)/(S.w-L-R)*(S.view[1]-S.view[0]);let from=null,old=null;
@@ -430,7 +440,7 @@ $('csv').onclick=async()=>{
 let lw=0;const ro=new ResizeObserver(()=>{const w=T.clientWidth;if(w!==lw&&S.on.length){lw=w;drawTime();analyse()}});ro.observe($('work'));
 const repaint=()=>{if(S.on.length){drawTime();analyse()}},mo=new MutationObserver(repaint);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repaint);
 // ---- örnek veri
-const fs=2048,n=fs*20,mk=(name,unit,fn)=>({name,unit,n,t0:0,dt:1/fs,group:`Örnek grup: ${fs} Hz`,make(){return Float32Array.from({length:n},(_,i)=>fn(i/fs))}});
+const fs=2048,n=fs*20,mk=(name,unit,fn)=>({name,unit,acc:unit==='g',fac:ACC.g,orig:['g',ACC.g],n,t0:0,dt:1/fs,group:`Örnek grup: ${fs} Hz`,make(){return Float32Array.from({length:n},(_,i)=>fn(i/fs))}});
 start({notes:[],channels:[mk('Hızlanma','g',t=>2*Math.sin(2*Math.PI*(20*t+3.5*t*t))+.7*Math.sin(4*Math.PI*(20*t+3.5*t*t))+.3*(Math.random()-.5)),mk('Sabit 400 Hz','g',t=>Math.sin(800*Math.PI*t)+.2*(Math.random()-.5)),mk('Devir','rpm',t=>1200+420*t)]},'ornek',true);
 }
 </script></body></html>
