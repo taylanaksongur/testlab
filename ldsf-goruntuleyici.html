@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>LDSF görüntüleyici</title>
+<meta name="claude:search" content="Tarayıcıda çalışan titreşim verisi görüntüleyici. LDSF zaman kayıtlarını kurulum olmadan açar; dosya cihazdan çıkmaz. Kanal seçilir, zaman aralığı işaretlenir, spektrum, PSD, spektrogram ve RMS/tepe değerleri görülür, seçim CSV olarak kaydedilir. Vibration time data viewer, FFT, spectrogram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131f,#e9ecf8);--dim:light-dark(#555c72,#a2a9c0);--zone:light-dark(#eef2ff,#151b30);--line:light-dark(#cdd5ee,#2c3554);--key:light-dark(#1240e0,#8ea6ff);--strip:light-dark(#1240e0,#16298a);--warn:light-dark(#a3260f,#ff9f8a);
+--c0:light-dark(#1240e0,#7f9bff);--c1:light-dark(#c8480c,#ff9150);--c2:light-dark(#0b7a52,#45c795);--c3:light-dark(#9a2c9c,#e287e4);--c4:light-dark(#7d6200,#dcb93a);--c5:light-dark(#b01c44,#ff7d9c);--c6:light-dark(#087a92,#4cc5de);--c7:light-dark(#5b5f6d,#b9bdca)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,select,input,.file{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:8px 14px}
+button,.file,select{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--key);outline-offset:2px}
+canvas{display:block;width:100%}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--strip);color:#fff;padding:16px max(16px,2.5vw);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+header h1{font-size:32px}header p{margin:0;flex:1 1 240px}
+.file{position:relative;background:#fff;color:#1240e0;font-weight:600;border:0;padding:10px 20px}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+body.drag header{outline:4px dashed #fff;outline-offset:-10px}
+#msg{margin:0;padding:10px max(16px,2.5vw);background:var(--zone);overflow-wrap:anywhere}#msg.bad{color:var(--warn);font-weight:600}
+#notes{padding:0 max(16px,2.5vw);background:var(--zone)}#notes summary{padding:8px 0;cursor:pointer}#notes ul{margin:0;padding:0 0 12px 20px}
+</style>
+<header><h1>LDSF görüntüleyici</h1><p>Dosya yalnızca bu cihazda okunur, hiçbir yere gönderilmez.</p><label class="file">LDSF dosyası aç<input type="file" id="file" aria-label="LDSF dosyası aç"></label></header>
+<p id="msg" role="status">Hazırlanıyor</p>
+<details id="notes" hidden><summary></summary><ul></ul></details>
+<style>
+main{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1700px;margin:auto}
+#side{border-right:1px solid var(--line);padding:16px}#side input[type=search]{width:100%;margin:10px 0}
+#list{max-height:760px;overflow-y:auto}#list h3{font-size:14px;margin:12px 0 2px;color:var(--dim);font-weight:600}
+#list label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer;overflow-wrap:anywhere}
+#list input{min-height:0;width:20px;height:20px;flex:none;accent-color:var(--key)}#list small{margin-left:auto;color:var(--dim);font-size:13px}
+#list i{width:12px;height:12px;flex:none;border-radius:2px}
+#work{padding:16px max(16px,1.5vw)}h2{font-size:20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-block:10px}.bar label{display:flex;gap:8px;align-items:center}.bar input[type=number]{width:138px}
+.bar input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--key)}
+#time{touch-action:pan-y;cursor:crosshair}.read{color:var(--dim);font-size:14px;min-height:21px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+[role=tab][aria-selected=true]{background:var(--strip);color:#fff;border-color:transparent}
+#an{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:12px}th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-size:14px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#side{border:0;border-bottom:1px solid var(--line)}#list{max-height:220px}table{font-size:13px}}
+footer{padding:20px max(16px,2.5vw);background:var(--zone);color:var(--dim);font-size:14px}footer p{max-width:90ch;margin:0 0 8px}footer pre{white-space:pre-wrap;font-size:13px}
+</style>
+<main>
+<section id="side"><h2>Kanallar</h2><input type="search" id="q" placeholder="Kanal ara" aria-label="Kanal ara"><div id="list"></div></section>
+<section id="work">
+<h2>Zaman sinyali</h2>
+<div class="bar"><label>Başlangıç <input type="number" id="ra" step="any"> s</label><label>Bitiş <input type="number" id="rb" step="any"> s</label><button id="zoom">Seçime yaklaş</button><button id="full">Tüm kayıt</button><button id="csv">CSV kaydet</button></div>
+<canvas id="time" aria-label="Zaman grafiği; sürükleyerek analiz aralığı seçilir"></canvas><p class="read" id="tr">Analiz aralığını seçmek için grafiğin üzerinde sürükle.</p>
+<div id="an"><div class="bar" role="tablist"><button role="tab" data-t="amp">Spektrum</button><button role="tab" data-t="psd">PSD</button><button role="tab" data-t="spec">Spektrogram</button></div>
+<div class="bar"><label>Blok <select id="nb"></select></label><label>En yüksek frekans <input type="number" id="fm" min="0" step="any" placeholder="tümü"> Hz</label><label><input type="checkbox" id="lg"> Logaritmik</label></div>
+<canvas id="freq" aria-label="Frekans grafiği"></canvas><p class="read" id="fr"></p>
+<div class="scroll"><table><thead><tr><th>Kanal</th><th>RMS</th><th>Tepe</th><th>Crest</th><th>Ortalama</th><th>Baskın frekans</th></tr></thead><tbody id="st"></tbody></table></div></div>
+</section></main>
+<footer><p>RMS, tepe ve crest ortalama çıkarılarak hesaplanır. Spektrum: Hann pencere, %50 örtüşme, güç ortalaması, 0-tepe genlik. Resmi Siemens yazılımı değildir; kritik kararlardan önce bir kanalı Testlab sonucuyla karşılaştır.</p>
+<details><summary>Kaynak ve lisans</summary><p>LDSF yapısı bilgisi <a href="https://github.com/masonacezllk/testlab-ldsf-reader">testlab-ldsf-reader</a> projesinden uyarlandı; birim çevirisi düzeltildi.</p><pre>MIT License. Copyright (c) 2026 Masonacez Liu
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details></footer>
+<script id="core">
+// ---- LDSF okuma: değerler dosyada SI saklanır, görünen birime çarpanla çevrilir.
+// Dosyanın tamamı belleğe alınmaz; yalnızca gereken parçalar diskten okunur.
+const SIZE={1:1,2:2,3:2,4:3,5:4,6:8,7:4,8:8,9:16,10:8,11:1};
+const KEEP=4e6,PIECE=2**21,ENV=1e6; // tamamı tutulan kanal sınırı, analiz parçası, özet kutu sayısı
+const fail=m=>{throw new Error(m)};
+const uint=u=>{let v=0;for(let i=u.length-1;i>=0;i--)v=v*256+u[i];return v};
+const sint=u=>{let v=0n;for(let i=u.length-1;i>=0;i--)v=v*256n+BigInt(u[i]);return Number(BigInt.asIntN(8*u.length,v))};
+const view=u=>new DataView(u.buffer,u.byteOffset,u.length);
+const num=u=>u.length===8?view(u).getFloat64(0,true):u.length===1||u.length===2?sint(u):fail(`tanınmayan sayı kodlaması (${u.length} bayt)`);
+const text=u=>u?new TextDecoder().decode(u).replace(/\0+$/,'').trim():'';
+const varint=(b,p)=>{if(p>=b.length)return null;const n={253:2,254:4,255:8}[b[p]];return n?(p+1+n<=b.length?[uint(b.subarray(p+1,p+1+n)),p+1+n]:null):[b[p],p+1]};
+function tlv(b){const out=[];for(let p=0;p<b.length;){const t=varint(b,p),s=t&&varint(b,t[1]);if(!s||s[1]+s[0]>b.length)break;p=s[1]+s[0];out.push([t[0],b.subarray(s[1],p)])}return out}
+const first=list=>{const m={};for(const[t,u]of list)m[t]??=u;return m};
+const frac=u=>{const d=1+u[0];return sint(u.subarray(1,d))/uint(u.subarray(d+1,d+1+u[d]))};
+const bytes=async(f,a,e)=>{const u=new Uint8Array(await f.slice(a,e).arrayBuffer());if(u.length!==e-a)fail('dosya eksik veya yarım');return u};
+
+// [from,to) içinde başlayan başlık bloklarını bulur
+async function scan(f,from,to,doms,seen,tick){
+  const step=2**25;
+  for(let o=from;o<to;o+=step){
+    const b=await bytes(f,Math.max(0,o-1),Math.min(f.size,o+step+12)),z=o?1:0,E=Math.min(step,to-o)+z;
+    for(let p=z;p<E&&p+13<=b.length;){
+      let k=7;while(k>=0&&b[p+k]===255)k--;
+      if(k>=0){p+=k+1;continue}
+      const at=o+p-z,n=uint(b.subarray(p+9,p+13));
+      if(b[p+8]===254&&!(p&&b[p-1]===253)&&n&&n<=f.size-at-13&&n<2**28&&!seen.has(at)){seen.add(at);header(p+13+n<=b.length?b.slice(p+13,p+13+n):await bytes(f,at+13,at+13+n),doms)}
+      p++;
+    }
+    if(tick)await tick(Math.min(1,(o+step-from)/(to-from)));
+  }
+}
+function header(b,doms){
+  for(const[tag,u]of tlv(b)){
+    if(tag!==0x53)continue;
+    const sub=tlv(u),id=sub.find(x=>x[0]===0x25);if(!id)continue;
+    const did=uint(id[1]);
+    if(!doms.has(did))doms.set(did,{N:0,blocks:[],ch:{},stub:{}});
+    const d=doms.get(did);
+    for(const[t,x]of sub){
+      if(t===0x59)d.N=uint(x);
+      else if(t===0x27&&x.length&&x.length%8===0){d.blocks=[];for(let q=0;q<x.length;q+=8)d.blocks.push(uint(x.subarray(q,q+8)))}
+      else if(t===0x54){const g=first(tlv(x));if(!g[0x26])continue;const i=uint(g[0x26]);if(g[0x5a])d.ch[i]??=g;else d.stub[i]=g}
+    }
+  }
+}
+const count=(d,i)=>{const r=d.stub[i]?.[0x11]||d.ch[i][0x11];return r?uint(r):NaN};
+const complete=d=>Object.keys(d.ch).every(i=>first(tlv(d.ch[i][0x5a]))[0x28][0]===0||count(d,i)<=d.blocks.length*d.N);
+
+async function openLdsf(f,tick){
+  const head=new TextDecoder('latin1').decode(await bytes(f,0,Math.min(64,f.size)));
+  if(!head.startsWith('LMS Data Streaming Format'))fail('Bu dosya LDSF başlığı taşımıyor.');
+  if(!head.includes('byte order 4321'))fail('Bu LDSF bayt sırası desteklenmiyor.');
+  // Başlıklar dosyanın başında ve sonunda durur; eksik kalırsa tüm dosya taranır
+  let doms=new Map();const seen=new Set(),A=Math.min(f.size,2**24),Z=Math.max(A,f.size-2**26);
+  await scan(f,0,A,doms,seen);if(Z<f.size)await scan(f,Z,f.size,doms,seen);
+  if(A<Z&&(!doms.size||![...doms.values()].every(complete))){doms=new Map();await scan(f,0,f.size,doms,new Set(),tick)}
+  const channels=[],notes=[];
+  for(const[did,d]of[...doms].sort((x,y)=>x[0]-y[0])){
+    let axis=null,off=0;const data=[];
+    for(const i of Object.keys(d.ch).map(Number).sort((x,y)=>x-y)){
+      const dt=first(tlv(d.ch[i][0x5a])),code=dt[0x28][0];
+      if(code===0){if(dt[0x19]&&dt[0x1a])axis=[frac(dt[0x19]),frac(dt[0x1a])];continue}
+      data.push([i,off,code,dt]);
+      if(!d.N||!SIZE[code])fail(`Grup ${did}: blok yapısı tanınmadı.`);
+      off=Math.ceil((off+SIZE[code]*d.N)/16)*16;
+    }
+    if(!data.length)continue;
+    if(!axis||!(axis[1]>0)){notes.push(`Grup ${did}: sabit örnekleme hızı yok, ${data.length} kanal atlandı (genelde ham takometre darbeleri).`);continue}
+    for(const[i,off,code,dt]of data){
+      const g=d.ch[i],n=count(d,i),name=`${text(g[0x6f])} ${text(g[0x3b])||text(g[0x0d])}`.trim()||`Kanal ${i}`;
+      if(isNaN(n)){notes.push(`${name}: örnek sayısı bilinmiyor, atlandı.`);continue}
+      if(n<2)continue;
+      const u=g[0x84]||g[0x6c]||g[0x6e]||g[0x10];
+      channels.push({name,n,t0:axis[0],dt:axis[1],group:`Grup ${did}: ${+(1/axis[1]).toPrecision(8)} Hz`,unit:u?text(first(tlv(u))[0x36]):'',f,d,g,s:d.stub[i]||{},off,code,types:dt});
+    }
+  }
+  if(!channels.length)fail('Okunabilir zaman kanalı bulunamadı. '+notes.join(' '));
+  return{channels,notes};
+}
+// Her bloğun gerçek örnek sayısını okuyup başlangıç indekslerini çıkarır
+async function index(f,d){
+  if(d.at)return;
+  const rows=[],one=async start=>{
+    const lo=Math.max(0,start-300),b=await bytes(f,lo,start);let m=b.length-13;
+    for(;m>=0;m--){if(b[m]!==253||b[m+8]!==254)continue;let k=1;while(k<8&&b[m+k]===255)k++;if(k===8)break}
+    if(m<0)fail('veri bloğu başlığı bulunamadı');
+    for(let q=m+13;q+6<=b.length;q+=6)if(b[q]===0x59&&b[q+1]===4)return uint(b.subarray(q+2,q+6));
+    fail('veri bloğu boyutu bulunamadı');
+  };
+  for(let i=0;i<d.blocks.length;i+=64)rows.push(...await Promise.all(d.blocks.slice(i,i+64).map(one)));
+  const at=[0];for(const r of rows)at.push(at.at(-1)+r);d.at=at;
+}
+function unitOf(g){
+  for(const t of[0x84,0x6c,0x6e,0x10]){if(!g[t])continue;
+    const u=first(tlv(g[t]));if(!u[0x36])continue;
+    const l=text(u[0x36]),known=k=>(k>=0x29&&k<=0x33)||k===0x36||k===0x93||k===0x94;
+    // Kaydırmalı birimlerin (sıcaklık) kodlaması doğrulanmadı: SI bırakılır
+    if(!Object.keys(u).every(k=>known(+k))||/^(°|deg)?[cf]$|celsius/i.test(l))return[`SI (${l} değil)`,1,`birim ${l} çevrilemedi, değerler SI.`];
+    return[l,u[0x33]?num(u[0x33]):1,''];
+  }
+  return['',1,'birim bilgisi yok.'];
+}
+const TYPES={1:Uint8Array,2:Uint16Array,3:Int16Array,5:Int32Array,6:BigInt64Array,7:Float32Array,8:Float64Array,11:Int8Array};
+const arr=c=>c.code===5||c.code===6||c.code===8?Float64Array:Float32Array;
+// [a,b) örneklerini sırayla parça parça verir; range verilirse ham min/maks toplanır
+async function each(c,a,b,cb,range){
+  const w=SIZE[c.code],at=c.d.at,B=c.d.blocks,jobs=[];
+  let lo=0,hi=B.length-1;while(lo<hi){const m=(lo+hi+1)>>1;at[m]<=a?lo=m:hi=m-1}
+  for(let k=lo;k<B.length&&at[k]<b;k++){
+    // tek seferde en çok PIECE örnek
+    for(let s=Math.max(a,at[k]),e=Math.min(b,at[k+1]);s<e;s+=PIECE)jobs.push([s,Math.min(e,s+PIECE),B[k]+c.off+(s-at[k])*w]);
+  }
+  const par=8;
+  for(let j=0;j<jobs.length;j+=par){
+    const got=await Promise.all(jobs.slice(j,j+par).map(([s,e,p])=>bytes(c.f,p,p+(e-s)*w)));
+    for(const[q,u]of got.entries()){
+      const[s,e]=jobs[j+q],n=e-s,y=new(arr(c))(n),r=c.code===4?null:new TYPES[c.code](u.buffer);
+      let mn=Infinity,mx=-Infinity;
+      for(let i=0,p=0;i<n;i++,p+=3){const v=r?Number(r[i]):(u[p]<<8|u[p+1]<<16|u[p+2]<<24)>>8;if(v<mn)mn=v;if(v>mx)mx=v;y[i]=v*c.k+c.c}
+      if(range){range[0]=Math.min(range[0],mn);range[1]=Math.max(range[1],mx)}
+      if(await cb(y,s)===false)return false;
+    }
+  }
+  return true;
+}
+// Kanalı bir kez baştan sona okur: doğrular, küçükse saklar, büyükse min/maks özeti çıkarır
+async function load(c,tick){
+  if(c.make){c.seg={a:0,b:c.n,y:c.make()};return''}
+  if(!TYPES[c.code]&&c.code!==4)fail(`desteklenmeyen veri tipi ${c.code}`);
+  const isF=c.code===7||c.code===8,[unit,f,un]=unitOf(c.g),t=c.types;
+  c.unit=unit;c.k=(isF||!t[0x1b]?1:num(t[0x1b]))*f;c.c=(isF||!t[0x1c]?0:num(t[0x1c]))*f;
+  await index(c.f,c.d);if(c.d.at.at(-1)<c.n)fail(`${c.n} örnek bekleniyordu, ${c.d.at.at(-1)} bulundu`);
+  const big=c.n>KEEP,bin=Math.ceil(c.n/ENV),r=[Infinity,-Infinity],y=big?null:new(arr(c))(c.n);
+  const env=big?{bin,lo:new Float32Array(Math.ceil(c.n/bin)).fill(Infinity),hi:new Float32Array(Math.ceil(c.n/bin)).fill(-Infinity)}:null;
+  let last=Date.now();
+  await each(c,0,c.n,async(p,s)=>{
+    if(!big)y.set(p,s);
+    else for(let i=0;i<p.length;){const j=Math.floor((s+i)/bin),e=Math.min(p.length,(j+1)*bin-s);let l=env.lo[j],h=env.hi[j];for(;i<e;i++){const v=p[i];if(v<l)l=v;if(v>h)h=v}env.lo[j]=l;env.hi[j]=h}
+    if(Date.now()-last>80){await tick?.((s+p.length)/c.n);last=Date.now()}
+  },r);
+  let note=un;const m=c.s[0x37],M=c.s[0x38];
+  if(m&&M){
+    const conv=u=>isF?(u.length===4?view(u).getFloat32(0,true):num(u)):c.code<3?uint(u):sint(u),near=(x,z)=>Math.abs(x-z)<=1e-6*Math.abs(z);
+    if(!near(r[0],conv(m))||!near(r[1],conv(M)))fail('okunan değerler dosyadaki min/maks ile uyuşmuyor');
+  }else note=('min/maks kaydı yok, doğrulanamadı. '+note).trim();
+  if(big)c.env=env;else c.seg={a:0,b:c.n,y};
+  return note;
+}
+const drop=c=>{c.seg=c.env=c.p=c.cache=null};
+async function read(c,a,b){
+  if(c.seg&&a>=c.seg.a&&b<=c.seg.b)return c.seg.y.subarray(a-c.seg.a,b-c.seg.a);
+  const y=new(arr(c))(b-a);await each(c,a,b,(p,s)=>{y.set(p,s-a)});return y;
+}
+// ---- analiz
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let m=n>>1;for(;j&m;m>>=1)j^=m;j^=m;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  const C=fft.c?.length===n/2?fft.c:(fft.s=Float64Array.from({length:n/2},(_,i)=>-Math.sin(2*Math.PI*i/n)),fft.c=Float64Array.from({length:n/2},(_,i)=>Math.cos(2*Math.PI*i/n))),S=fft.s;
+  for(let l=2;l<=n;l*=2)for(let h=l/2,q=n/l,i=0;i<n;i+=l)for(let j=0;j<h;j++){const a=i+j,c=a+h,x=re[c]*C[j*q]-im[c]*S[j*q],z=re[c]*S[j*q]+im[c]*C[j*q];re[c]=re[a]-x;im[c]=im[a]-z;re[a]+=x;im[a]+=z}
+}
+// İki gerçek blok tek FFT'de; her blok için tek taraflı |X|² -> cb(blok no, güç). part(y, ilk örnek) her okunan parçada çağrılır
+async function blocks(c,a,b,N,hop,tick,cb,part){
+  const w=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),M=Math.floor((b-a-N)/hop)+1,re=new Float64Array(N),im=new Float64Array(N);
+  const per=hop>4*N?1:Math.max(1,Math.floor((PIECE-N)/hop)+1);let last=Date.now();
+  for(let k0=0;k0<M;k0+=per){
+    const m0=Math.min(per,M-k0),s0=a+k0*hop,y=await read(c,s0,s0+(m0-1)*hop+N);part?.(y,s0);
+    const put=(o,s)=>{let m=0;for(let i=0;i<N;i++)m+=y[s+i];m/=N;for(let i=0;i<N;i++)o[i]=(y[s+i]-m)*w[i]};
+    for(let k=0;k<m0;k+=2){
+      put(re,k*hop);k+1<m0?put(im,(k+1)*hop):im.fill(0);fft(re,im);
+      const p=new Float64Array(N/2+1),q=new Float64Array(N/2+1);
+      for(let i=0;i<=N/2;i++){const j=(N-i)%N,g=i&&i<N/2?2:1;p[i]=g*((re[i]+re[j])**2+(im[i]-im[j])**2)/4;q[i]=g*((im[i]+im[j])**2+(re[j]-re[i])**2)/4}
+      cb(k0+k,p);if(k+1<m0)cb(k0+k+1,q);
+      if(Date.now()-last>40){if(!await tick((k0+k)/M))return 0;last=Date.now()}
+    }
+  }
+  return M;
+}
+async function welch(c,a,b,N,tick){
+  const s=new Float64Array(N/2+1);let done=a,ref=null,m=0,q=0,lo=Infinity,hi=-Infinity;
+  const part=(y,at)=>{ref??=y[0];for(let i=done-at;i<y.length;i++){const v=y[i]-ref;m+=v;q+=v*v;if(v<lo)lo=v;if(v>hi)hi=v}done=at+y.length};
+  const M=await blocks(c,a,b,N,N/2,tick,(k,p)=>{for(let i=0;i<s.length;i++)s[i]+=p[i]},part);if(!M)return null;
+  if(done<b)part(await read(c,done,b),done);
+  m/=b-a;const rms=Math.sqrt(Math.max(0,q/(b-a)-m*m)),peak=Math.max(hi-m,m-lo);
+  return{p:s.map(v=>v/M),s:{mean:m+ref,rms,peak,crest:rms?peak/rms:0}};
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),css=(v)=>{const e=$('msg'),o=e.style.color;e.style.color=`var(${v})`;const c=getComputedStyle(e).color;e.style.color=o;return c};
+const f4=v=>v===0?'0':Math.abs(v)>=1e7||Math.abs(v)<1e-3?v.toExponential(3):Math.abs(v)>=1e4?String(Math.round(v)):String(+v.toPrecision(5));
+const tick=(v,all)=>{const s=all[1]-all[0]||1;return s<1e-4||s>=1e7?f4(v):v.toFixed(Math.max(0,-Math.floor(Math.log10(s)+1e-9)))};
+const S={ch:[],notes:[],on:[],view:[0,1],sel:[0,1],tab:'amp',fname:'',fr:null,run:0};
+let store={};try{store=JSON.parse(localStorage.ldsf||'{}')}catch{}
+for(let n=512;n<=65536;n*=2)$('nb').add(new Option(n,n));
+$('nb').value=store.nb||4096;$('lg').checked=!!store.lg;
+const remember=()=>{try{localStorage.ldsf=JSON.stringify({nb:$('nb').value,lg:$('lg').checked})}catch{}};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
+const end=c=>c.t0+(c.n-1)*c.dt;
+const idx=(c,[a,b])=>[Math.max(0,Math.ceil((a-c.t0)/c.dt-1e-6)),Math.min(c.n,Math.floor((b-c.t0)/c.dt+1e-6)+1)];
+const color=c=>`--c${c.slot}`;
+
+function showNotes(){const n=[...new Set(S.notes)],d=$('notes');d.hidden=!n.length;d.querySelector('summary').textContent=`Okuma notları (${n.length})`;d.querySelector('ul').replaceChildren(...n.map(t=>{const l=document.createElement('li');l.textContent=t;return l}))}
+function list(){
+  const q=$('q').value.toLocaleLowerCase('tr'),out=[];let g='';
+  for(const c of S.ch){if(q&&!c.name.toLocaleLowerCase('tr').includes(q))continue;
+    if(c.group!==g){g=c.group;const h=document.createElement('h3');h.textContent=g;out.push(h)}
+    const l=document.createElement('label'),i=document.createElement('input'),k=document.createElement('i'),s=document.createElement('span'),u=document.createElement('small');
+    i.type='checkbox';i.checked=S.on.includes(c);i.disabled=S.busy;i.onchange=async()=>{const on=i.checked,ch=S.ch;S.run++;S.busy=true;list();await toggle(c,on);if(ch!==S.ch)return;S.busy=false;list();refresh()};
+    s.textContent=c.name;u.textContent=c.unit;if(i.checked)k.style.background=`var(${color(c)})`;l.append(i,k,s,u);out.push(l)}
+  $('list').replaceChildren(...out);
+}
+const pause=()=>new Promise(r=>setTimeout(r));
+async function toggle(c,on){
+  if(!on){S.on=S.on.filter(x=>x!==c);drop(c);return}
+  if(S.on.length>=8)return say('Aynı anda en fazla 8 kanal gösterilir. Önce birini kapat.',true);
+  const ch=S.ch;
+  try{
+    const note=await load(c,async p=>{if(ch!==S.ch)fail('iptal');say(`${c.name} okunuyor, %${Math.round(p*100)}`);await pause()});
+    if(ch!==S.ch)return drop(c);
+    if(note)S.notes.push(`${c.name}: ${note}`);c.slot=[0,1,2,3,4,5,6,7].find(k=>!S.on.some(x=>x.slot===k));S.on.push(c);say(S.title);
+  }catch(e){if(ch!==S.ch)return;drop(c);S.notes.push(`${c.name}: ${e.message}. Kanal gösterilmedi.`);say(`${c.name} gösterilmedi: ${e.message}`,true)}
+  showNotes();
+}
+async function start(r,name,sample){
+  S.ch.forEach(drop);S.run++;Object.assign(S,{ch:r.channels,notes:r.notes,on:[],fname:name,busy:true});$('q').value='';
+  const ch=S.ch,a=Math.min(...ch.map(c=>c.t0)),b=Math.max(...ch.map(end)),c0=ch[0],big=c0.n>KEEP;
+  S.view=[a,b];S.all=[a,b];S.sel=big?[a,Math.min(b,a+PIECE*c0.dt)]:[a,b];
+  S.title=sample?'Örnek veri gösteriliyor. Kendi LDSF dosyanı açabilir veya sayfaya sürükleyebilirsin.':`${name}: ${ch.length} kanal, ${f4(b-a)} s.`+(big?' Büyük kayıt: analiz önce ilk bölümde yapılır, aralığı grafikten değiştirebilirsin.':'');
+  list();await toggle(c0,true);if(ch!==S.ch)return;if(sample)await toggle(ch[1],true);S.busy=false;showNotes();list();refresh();
+}
+async function open(file){
+  if(!file)return;const id=S.opening=(S.opening||0)+1;say(`${file.name} açılıyor`);await pause();
+  try{const r=await openLdsf(file,async p=>{if(id!==S.opening)fail('iptal');say(`${file.name} taranıyor, %${Math.round(p*100)}`);await pause()});if(id===S.opening)await start(r,file.name)}
+  catch(e){if(id===S.opening)say(e.name==='NotReadableError'?'Dosya okunamadı. Taşınmış, değişmiş veya izni kapalı olabilir.':e instanceof RangeError?'Bellek yetmedi. Diğer sekmeleri kapatıp yeniden dene.':e.message,true)}
+}
+// ---- çizim
+const nice=(a,b,n)=>{const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r)*p,o=[];for(let v=Math.ceil(a/s)*s;v<=b+s*1e-9;v+=s)o.push(Math.abs(v)<s*1e-9?0:v);return o};
+function canvas(id,h){const c=$(id),w=c.clientWidth,k=devicePixelRatio||1;c.style.height=h+'px';c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.scale(k,k);g.font='13px Inter,system-ui,sans-serif';g.lineWidth=1;return[g,w]}
+const L=66,R=12;
+function frame(g,w,top,h,x,y,log,xl,yl){
+  const X=v=>L+(v-x[0])/(x[1]-x[0])*(w-L-R),Y=v=>top+h-(v-y[0])/(y[1]-y[0])*h,ln=css('--line'),dm=css('--dim');
+  g.textBaseline='middle';
+  const ys=log?nice(Math.ceil(y[0]),y[1],5).filter(Number.isInteger):nice(...y,5),xs=nice(...x,Math.max(3,w/110));
+  for(const v of ys){g.strokeStyle=ln;g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillStyle=dm;g.textAlign='right';g.fillText(log?'1e'+v:tick(v,ys),L-6,Y(v))}
+  g.textBaseline='top';g.textAlign='center';
+  for(const v of xs){g.strokeStyle=ln;g.beginPath();g.moveTo(X(v),top);g.lineTo(X(v),top+h);g.stroke();if(xl){g.fillStyle=dm;g.fillText(tick(v,xs),X(v),top+h+6)}}
+  if(xl){g.fillStyle=dm;g.fillText(xl,(L+w-R)/2,top+h+24)}
+  g.fillStyle=css('--ink');g.textAlign='left';g.textBaseline='bottom';g.fillText(yl,L,top-4);
+  return[X,Y];
+}
+// Piksel başına min/maks: tepe değerleri kaybolmaz
+function trace(g,X,Y,i0,i1,xAt,val,w,top){
+  g.beginPath();const n=i1-i0;
+  if(!top&&n<2*(w-L-R))for(let i=i0;i<i1;i++)g.lineTo(X(xAt(i)),Y(val(i)));
+  else{let px=-1,lo,hi;const put=()=>{g.lineTo(px+.5,Y(lo));g.lineTo(px+.5,Y(hi))};
+    for(let i=i0;i<i1;i++){const x=Math.floor(X(xAt(i))),v=val(i),h=top?top(i):v;if(x!==px){if(px>=0)put();px=x;lo=v;hi=h}else{if(v<lo)lo=v;if(h>hi)hi=h}}if(px>=0)put()}
+  g.stroke();
+}
+const lanes=()=>{const m=new Map();for(const c of S.on)m.set(c.unit,[...(m.get(c.unit)||[]),c]);return[...m]};
+let base=null;
+// Görünüm için kaynak: yakınsa ham örnekler, uzaksa min/maks özeti
+async function source(c,w){
+  const[a,b]=idx(c,S.view);if(c.seg&&a>=c.seg.a&&b<=c.seg.b)return;
+  if((b-a)/c.env.bin>=2*w)return;
+  const p=Math.floor((b-a)/2),A=Math.max(0,a-p),B=Math.min(c.n,b+p);c.seg={a:A,b:B,y:await read(c,A,B)};
+}
+const pts=(c,w)=>{const[a,b]=idx(c,S.view),s=c.seg;
+  if(s&&a>=s.a&&b<=s.b)return{a,b,x:i=>c.t0+i*c.dt,lo:i=>s.y[i-s.a],hi:null};
+  const e=c.env;return{a:Math.floor(a/e.bin),b:Math.ceil(b/e.bin),x:i=>c.t0+(i+.5)*e.bin*c.dt,lo:i=>e.lo[i],hi:i=>e.hi[i]}};
+async function drawTime(){
+  const tw=$('time').clientWidth;if(tw<100)return;const id=S.dt=(S.dt||0)+1;
+  try{for(const c of S.on)await source(c,tw)}catch(e){return say(`Dosya okunamadı: ${e.message}`,true)}
+  if(id!==S.dt)return;
+  const G=lanes(),lh=G.length>1?170:260,[g,w]=canvas('time',Math.max(1,G.length)*(lh+26)+44);S.X=null;
+  G.forEach(([u,cs],k)=>{
+    let lo=Infinity,hi=-Infinity;const r=cs.map(c=>pts(c,w));
+    for(const q of r)for(let i=q.a;i<q.b;i++){const v=q.lo(i),h=q.hi?q.hi(i):v;if(v<lo)lo=v;if(h>hi)hi=h}
+    if(!(hi>=lo)){lo=0;hi=1}const p=(hi-lo)*.05||Math.abs(hi)*.05||1,top=22+k*(lh+26),[X,Y]=frame(g,w,top,lh,S.view,[lo-p,hi+p],false,k===G.length-1?'Zaman [s]':'',u?`[${u}]`:'birim yok');
+    cs.forEach((c,j)=>{g.strokeStyle=css(color(c));trace(g,X,Y,r[j].a,r[j].b,r[j].x,r[j].lo,w,r[j].hi)});S.X=X;
+  });
+  S.h=G.length*(lh+26);S.w=w;
+  if(!G.length){g.fillStyle=css('--dim');g.fillText('Listeden bir kanal seç.',L,60)}
+  base=g.getImageData(0,0,g.canvas.width,g.canvas.height);drawSel();
+}
+function drawSel(){
+  if(!base)return;const g=$('time').getContext('2d');g.putImageData(base,0,0);if(!S.X)return;
+  const cl=v=>Math.min(S.w-R,Math.max(L,v)),a=cl(S.X(S.sel[0])),b=cl(S.X(S.sel[1]));
+  g.fillStyle=css('--key');g.globalAlpha=.1;g.fillRect(a,22,b-a,S.h-26);g.globalAlpha=1;g.fillRect(a-1,22,2,S.h-26);g.fillRect(b-1,22,2,S.h-26);
+}
+const VIR=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]],vir=t=>{t=Math.min(3.9999,Math.max(0,t*4));const i=t|0,u=t-i;return VIR[i].map((v,k)=>v+(VIR[i+1][k]-v)*u)};
+const fitN=n=>Math.min(+$('nb').value,2**Math.floor(Math.log2(n)));
+async function analyse(){
+  if(S.busy)return;const run=++S.run,alive=async p=>{if(run!==S.run)return false;$('fr').textContent=`Hesaplanıyor, %${Math.round(100*(p||0))}`;await pause();return run===S.run},rows=[];
+  $('fr').textContent='Hesaplanıyor';try{const warn=[];
+  for(const c of S.on){
+    const[a,b]=idx(c,S.sel);if(b-a<16){warn.push(`${c.name}: seçim çok kısa`);c.p=null;rows.push([c]);continue}
+    const N=fitN(b-a),key=[a,b,N].join();
+    if(c.cache!==key){const r=await welch(c,a,b,N,alive);if(!r||run!==S.run)return;c.p=r.p;c.N=N;c.cache=key;c.st=r.s}
+    if(N<+$('nb').value)warn.push(`${c.name}: seçim kısa, blok ${N}`);
+    let m=1;for(let i=2;i<c.p.length;i++)if(c.p[i]>c.p[m])m=i;
+    rows.push([c,m/(N*c.dt)]);
+  }
+  if(run!==S.run)return;
+  $('st').replaceChildren(...rows.map(([c,f])=>{const t=document.createElement('tr');for(const v of f===undefined?[c.name,'','','','','']:[`${c.name}${c.unit?` [${c.unit}]`:''}`,f4(c.st.rms),f4(c.st.peak),f4(c.st.crest),f4(c.st.mean),f4(f)+' Hz']){const d=document.createElement('td');d.textContent=v;t.append(d)}return t}));
+  await drawFreq(alive,warn);
+  }catch(e){if(run===S.run)$('fr').textContent=`Analiz yapılamadı: ${e.message}`}
+}
+async function drawFreq(alive,warn){
+  if($('freq').clientWidth<100)return;
+  const on=S.on.filter(c=>c.p),ny=Math.max(0,...on.map(c=>.5/c.dt)),fm=Math.min(+$('fm').value||ny,ny)||1,log=$('lg').checked;S.fr=null;
+  if(S.tab==='spec'&&on.length){
+    const c=on.at(-1),[a,b]=idx(c,S.sel),N=c.N,fs=1/c.dt,cols=Math.min(700,Math.floor((b-a-N)/(N/4))+1),hop=Math.max(N>>2,Math.ceil((b-a-N)/700)),K=Math.min(N/2,Math.floor(fm*N/fs)),Z=[];
+    const M=await blocks(c,a,b,N,hop,alive,(k,p)=>{Z[k]=p.slice(0,K+1)});if(!M||!await alive(1))return;
+    const s2=(N/2)**2;let mx=0;for(const z of Z)for(const v of z)if(v>mx)mx=v;const ref=10*Math.log10(2*mx/s2||1e-24),H=Math.min(K+1,600),im=document.createElement('canvas');im.width=M;im.height=H;
+    const ig=im.getContext('2d'),D=ig.createImageData(M,H);
+    for(let x=0;x<M;x++)for(let y=0;y<H;y++){const i0=Math.floor(y*(K+1)/H),i1=Math.max(i0+1,Math.floor((y+1)*(K+1)/H));let v=0;for(let i=i0;i<i1;i++)v=Math.max(v,Z[x][i]);const q=vir((10*Math.log10(2*v/s2+1e-24)-ref+80)/80),o=((H-1-y)*M+x)*4;D.data.set([...q,255],o)}
+    ig.putImageData(D,0,0);
+    const[g,w]=canvas('freq',400),t=[c.t0+(a+N/2)*c.dt-hop*c.dt/2,c.t0+(a+N/2+(M-1)*hop)*c.dt+hop*c.dt/2],[X,Y]=frame(g,w,22,320,t,[0,fm],false,'Zaman [s]',`${c.name}, frekans [Hz]`);
+    g.imageSmoothingEnabled=false;const yt=Y((K+.5)*fs/N);g.save();g.beginPath();g.rect(L,22,w-L-R,320);g.clip();g.drawImage(im,L,yt,w-L-R,Y(-.5*fs/N)-yt);g.restore();
+    $('fr').textContent=`Renk: ${f4(ref-80)} ile ${f4(ref)} dB arası (1 ${c.unit||'birim'} referans), koyu düşük, sarı yüksek. Çözünürlük ${f4(fs/N)} Hz.${on.length>1?' Son seçilen kanal gösterilir.':''}`;return;
+  }
+  const G=lanes().map(([u,cs])=>[u,cs.filter(c=>c.p)]).filter(x=>x[1].length),lh=G.length>1?170:300,[g,w]=canvas('freq',Math.max(1,G.length)*(lh+26)+44),psd=S.tab==='psd';
+  const val=c=>{const N=c.N,k=psd?c.dt/(N*.375):2/(N/2)**2;return i=>psd?c.p[i]*k:Math.sqrt(c.p[i]*k)};
+  G.forEach(([u,cs],k)=>{
+    let hi=0;for(const c of cs){const v=val(c),e=Math.min(c.p.length,Math.floor(fm*c.N*c.dt)+1);for(let i=1;i<e;i++)hi=Math.max(hi,v(i))}hi=hi||1;
+    const lh10=Math.log10(hi),y=log?[Math.floor(lh10)-(psd?7:4),lh10+.15]:[0,hi*1.06],un=u||'birim',[X,Y]=frame(g,w,22+k*(lh+26),lh,[0,fm],y,log,k===G.length-1?'Frekans [Hz]':'',psd?`PSD [(${un})²/Hz]`:`Genlik, 0-tepe [${un}]`);
+    for(const c of cs){const v=val(c),e=Math.min(c.p.length,Math.floor(fm*c.N*c.dt)+1);g.strokeStyle=css(color(c));trace(g,X,Y,1,e,i=>i/(c.N*c.dt),log?i=>Math.max(y[0],Math.log10(v(i)||1e-300)):v,w)}
+    S.fr=x=>{const f=(x-L)/(w-L-R)*fm;return f<0||f>fm?'':`${f4(f)} Hz: `+on.map(c=>{const i=Math.round(f*c.N*c.dt);return i<c.p.length?`${c.name} ${f4(val(c)(i))}`:''}).filter(Boolean).join(', ')};
+  });
+  S.res=[...new Set(on.map(c=>`${f4(1/(c.N*c.dt))} Hz`))].join(', ');S.ft=[on.length?`Çözünürlük ${S.res}`:'',...warn].filter(Boolean).join('. ');$('fr').textContent=S.ft;
+}
+function range(){$('ra').value=+S.sel[0].toFixed(4);$('rb').value=+S.sel[1].toFixed(4)}
+function refresh(){range();drawTime();analyse()}
+function setSel(a,b){if(a>b)[a,b]=[b,a];a=Math.max(S.all[0],a);b=Math.min(S.all[1],b);if(b>a)S.sel=[a,b];range();drawSel();analyse()}
+// ---- olaylar
+$('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');open(e.dataTransfer.files[0])});
+$('q').oninput=list;// Yeni uç diğerini geçerse aralık uzunluğu korunarak taşınır
+$('ra').onchange=()=>{const a=+$('ra').value,[p,q]=S.sel;setSel(a,a<q?q:a+q-p)};$('rb').onchange=()=>{const b=+$('rb').value,[p,q]=S.sel;setSel(b>p?p:Math.max(S.all[0],b-q+p),b)};
+$('zoom').onclick=()=>{S.view=[...S.sel];drawTime()};$('full').onclick=()=>{S.view=[...S.all];S.sel=[...S.all];refresh()};
+$('nb').onchange=$('lg').onchange=()=>{remember();analyse()};$('fm').onchange=analyse;
+const tabs=[...document.querySelectorAll('[role=tab]')],tab=t=>{S.tab=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))};tabs.forEach(b=>b.onclick=()=>{tab(b.dataset.t);analyse()});tab('amp');
+const T=$('time'),at=e=>S.view[0]+(e.clientX-T.getBoundingClientRect().left-L)/(S.w-L-R)*(S.view[1]-S.view[0]);let from=null,old=null;
+T.onpointerdown=e=>{if(!S.X||e.button)return;from=e.clientX;old=[...S.sel];S.p0=at(e);T.setPointerCapture(e.pointerId)};
+T.onpointermove=e=>{if(!S.X)return;const t=at(e);
+  if(from!==null){if(Math.abs(e.clientX-from)>4){const c=v=>Math.min(S.view[1],Math.max(S.view[0],v));S.sel=[c(S.p0),c(t)].sort((x,y)=>x-y);range();drawSel()}}
+  $('tr').textContent=`${t.toFixed(4)} s: `+S.on.map(c=>{const i=Math.round((t-c.t0)/c.dt),s=c.seg,e=c.env;if(i<0||i>=c.n)return'';if(s&&i>=s.a&&i<s.b)return`${c.name} ${f4(s.y[i-s.a])} ${c.unit}`;const j=Math.floor(i/e.bin);return`${c.name} ${f4(e.lo[j])} ile ${f4(e.hi[j])} ${c.unit}`}).filter(Boolean).join(', ')};
+T.onpointerup=e=>{if(from===null)return;const m=Math.abs(e.clientX-from)>4;from=null;if(m&&S.sel[1]>S.sel[0])setSel(...S.sel)};
+T.onpointercancel=()=>{if(from!==null){from=null;S.sel=old;range();drawSel()}};
+$('freq').onpointermove=e=>{if(S.fr&&S.tab!=='spec')$('fr').textContent=S.fr(e.offsetX)||S.ft};$('freq').onpointerleave=()=>{if(S.fr&&S.tab!=='spec')$('fr').textContent=S.ft};
+const dl=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
+$('csv').onclick=async()=>{
+  if(!S.on.length)return say('Önce bir kanal seç.',true);
+  const c0=S.on[0],[a,b]=idx(c0,S.sel);
+  if(S.on.some(c=>c.t0!==c0.t0||c.dt!==c0.dt||c.n!==c0.n))return say('Yalnızca aynı gruptaki kanallar birlikte kaydedilir.',true);
+  if((b-a)*S.on.length>3e6)return say('Seçim CSV için çok büyük. Daha kısa bir aralık seç.',true);
+  const q=s=>`"${s.replace(/"/g,'""')}"`,o=[['Zaman [s]',...S.on.map(c=>q(`${c.name} [${c.unit}]`))].join(';')];
+  let Y;try{Y=await Promise.all(S.on.map(c=>read(c,a,b)))}catch(e){return say(`Dosya okunamadı: ${e.message}`,true)}
+  for(let i=0;i<b-a;i++)o.push([(c0.t0+(a+i)*c0.dt).toFixed(7),...Y.map(y=>+y[i].toPrecision(8))].join(';'));
+  const data='\ufeff'+o.join('\r\n'),filename=(S.fname.replace(/\.ldsf$/i,'')||'secim')+'.csv';
+  if(!dl){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9e3);return}
+  const d=await dl;if(!d)return say('Bu görünümde dosya kaydedilemiyor. Sayfayı claude.ai üzerinde aç.',true);
+  try{await d.save({filename,data})}catch{say('CSV kaydedilmedi.',true)}
+};
+let lw=0;const ro=new ResizeObserver(()=>{const w=T.clientWidth;if(w!==lw&&S.on.length){lw=w;drawTime();analyse()}});ro.observe($('work'));
+const repaint=()=>{if(S.on.length){drawTime();analyse()}},mo=new MutationObserver(repaint);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repaint);
+// ---- örnek veri
+const fs=2048,n=fs*20,mk=(name,unit,fn)=>({name,unit,n,t0:0,dt:1/fs,group:`Örnek grup: ${fs} Hz`,make(){return Float32Array.from({length:n},(_,i)=>fn(i/fs))}});
+start({notes:[],channels:[mk('Hızlanma','g',t=>2*Math.sin(2*Math.PI*(20*t+3.5*t*t))+.7*Math.sin(4*Math.PI*(20*t+3.5*t*t))+.3*(Math.random()-.5)),mk('Sabit 400 Hz','g',t=>Math.sin(800*Math.PI*t)+.2*(Math.random()-.5)),mk('Devir','rpm',t=>1200+420*t)]},'ornek',true);
+}
+</script></body></html>
