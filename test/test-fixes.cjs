@@ -15,5 +15,9 @@ near(synchronousCalc(y,0,1/fs,e,1,4,128).rows[3].amp,.1,.001,'Bode EO1 + 127X');
 for(const f of[5,10,20,50]){const sp=ch(t=>3000+200*t,20*f,f),d=ch(cos(100),fs*20),F=await frames(d,0,d.n,4096,200,sp,1,2000,false,go);ok(F.rpm.every(isFinite),'yavaş devir '+f+' Hz geçerli');near(Math.max(...F.rpm.map((v,i)=>Math.abs(v-3000-200*F.t[i]))),0,3,'yavaş devir '+f+' Hz hata rpm')}
 ok(parseEO('0,5').join()==='0.5'&&parseEO('0,5, 1-3').join()==='0.5,1,2,3'&&parseEO('1,2,3').join()==='1,2,3','EO yazımı');
 const x={p:new Float64Array(3),fac:1,acc:true,orig:['m/s²',1]};setAcc(x,'g');ok(true,'istatistiksiz kanalda birim değişimi');
+// elle girilen devir
+ok(manualRpm('')===null&&manualRpm('9.600')[0][1]===9600&&manualRpm('9600,5')[0][1]===9600.5,'elle sabit devir yazımı');
+for(const bad of['abc','0;100\\n0;200','1;2;3\\n2;3','%85'])try{manualRpm(bad);throw 0}catch(e){ok(e!==0,'hatalı devir reddi: '+bad.replace(/\\s+/g,' / '))}
+{const m=manualChannel('N1',manualRpm('0,0 ; 3000\\n2\\t5.400\\n4 7800'),[0,4]),d=ch(t=>2*Math.cos(2*Math.PI*(50*t+10*t*t)));q=await angular(d,m,0,d.n-1024,128,16,go);near(Math.max(...q.amp),2,.01,'elle değişken devir, EO1');const k=manualChannel('N1',manualRpm('6000'),[0,4]);const F=await frames(ch(cos(100)),0,fs*4,4096,100,k,1,2000,false,go);ok(F.rpm.every(v=>v===6000),'elle sabit devir')}
 const amp=new Float64Array(5000);amp[1818]=.3;const np=nearPeak(amp,.2,360,.02);near(np[0],363.6,1e-9,'rulman tepe Hz');near(np[1],.3,0,'rulman tepe genlik');
 })()`)((a,b,t,m)=>{if(!(Math.abs(a-b)<=t))throw Error(m+': '+a+' beklenen '+b);console.log('ok',m,+a.toPrecision(5))},(v,m)=>{if(!v)throw Error(m);console.log('ok',m)}).then(()=>console.log('PASS'),e=>{console.error('HATA',e);process.exitCode=1});
