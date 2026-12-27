@@ -1,36 +1,33 @@
-# LDSF görüntüleyici
+# Aksi Turbine Lab v4.3
 
-Simcenter Testlab `.ldsf` zaman kayıtlarını tarayıcıda açar. Kurulum gerekmez.
+Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
 ## Kullanım
 
-1. `ldsf-goruntuleyici.html` dosyasını indir (dosyayı aç, sağ üstteki **Download raw file** düğmesine bas).
-2. Dosyaya çift tıkla; Chrome veya Edge'de açılır.
-3. **LDSF dosyası aç** ile kaydı seç ya da sayfaya sürükle.
+1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
+2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
+3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
 
-**İvme birimi** kutusundan g, m/s² veya mm/s² seçilir; grafikler, tablo ve CSV birlikte değişir.
+## v4.3 düzeltmeleri
 
-Ölçüm dosyası bilgisayardan çıkmaz. İnternet yalnızca yazı tipleri için kullanılır, bağlantı olmadan da çalışır.
+- Order tracking devir kanalını kendiliğinden kullanır; sabit devir varsayılırsa ekranda yazar.
+- Order tracking, Tach synchronous ve Bode bant sınırlı yeniden örnekleme kullanır: sahte EO tepeleri ve yüksek EO genlik kaybı giderildi. Gösterilen en yüksek EO, örnek/devir değerinin 0,4 katıdır (512 örnek/devir ile 204).
+- Yavaş kaydedilen devir kanalları (5 Hz ve üstü denendi) okunur.
+- Min/maks doğrulaması kanalın kendi büyüklüğüne göre yapılır.
+- EO alanında `0,5` doğru okunur.
+- Karşılaştırma sonrası birim değişimi hatası giderildi; iki test yakın frekans çözünürlüğüyle karşılaştırılır.
+- Ana ekrandaki Campbell, devir %10'dan az değişiyorsa zaman ekseni kullanır.
+- XY / Orbit seçimin ortasından istenen devir sayısını kesintisiz çizer.
+- Modal taramada çözünürlüğü yetersiz sönüm tahminleri işaretlenir.
+- Rulman tablosu ayarlanabilir kayma aralığında tepe arar.
+- Bozuk dosya, zaman grafiği dönüşü, Envelope/SRS varsayılanları ve ikinci kanal seçimi düzeltildi.
 
-## Grafikler
+## Test
 
-- **Zaman sinyali**: zamana karşı ivme (g, m/s², mm/s²) ve devir
-- **Spektrum / PSD**: ortalama veya peak hold
-- **Campbell**: devir veya zamana karşı frekans, üzerinde EO çizgileri; dikey eksen EO da olabilir
-- **EO kesiti**: her EO'nun genliği, en yüksek değer ve devri
-- **Toplam seviye**: RMS'in devir veya zamana göre değişimi
-- **Şelale**: devire veya zamana göre dizilmiş spektrumlar
-
-EO listesi `1, 2, 3.5` veya `1-6` biçiminde yazılır. Devir kanalı yoksa sabit devir girilebilir; `Devir çarpanı` dişli oranı içindir. Grafikler CSV ve PNG kaydedilir.
+`node test/test-core.cjs`, `test-advanced.cjs`, `test-ui-simulated.cjs`, `test-fixes.cjs`
 
 ## Sınırlar
 
-- EO kesiti sabit bloklu FFT ile hesaplanır, senkron örnekleme yapılmaz.
-- Çok uzun kayıtta devire bağlı grafikler en fazla 800 blok kullanır, aradaki kısım atlanır.
-- Resmi Siemens yazılımı değildir; tek bir gerçek LDSF örneğiyle ve üretilmiş 20 GB'lık bir dosyayla denendi.
-- Kritik kararlardan önce bir kanalın RMS veya tepe değerini Testlab sonucuyla karşılaştırın.
-- °C/°F kanalları SI değeriyle gösterilir. Ham takometre darbeleri atlanır.
+Resmi Siemens yazılımı değildir. Bir gerçek LDSF örneği ve sentetik sinyallerle denendi; değişken devirli gerçek motor kaydıyla denenmedi. Motor kabulü veya uçuşa elverişlilik kararı için tek başına kullanılmaz; sonuçları Testlab ile karşılaştırın. Eski sürüm notları `docs/` içindedir ve v4.3 değişikliklerini yansıtmaz.
 
-## Kaynak
-
-LDSF yapısı bilgisi [testlab-ldsf-reader](https://github.com/masonacezllk/testlab-ldsf-reader) projesinden (MIT, Copyright (c) 2026 Masonacez Liu) uyarlandı. Lisans metni HTML dosyasının içindedir.
+LDSF yapısı bilgisi: [testlab-ldsf-reader](https://github.com/masonacezllk/testlab-ldsf-reader), MIT, Copyright (c) 2026 Masonacez Liu. Lisans metni HTML içindedir.
