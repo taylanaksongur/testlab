@@ -17,6 +17,8 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 - Şablon: parametre seçimi, grafik düzeni, limitler ve hesaplanan kanallar adla kaydedilir, JSON olarak dışa aktarılır.
 - Tablo: min, maks, ortalama, std, testler arası fark, A/B imleç değerleri, alt/üst limit.
 - Mouse: tık A/B imleci, sürükle zoom, Shift+sürükle kaydırma, teker zoom, çift tık sıfırlama.
+- Yatay ve dikey referans çizgisi eklenir, sürüklenir. Her çizginin rengi, kalınlığı ve türü ayarlanır.
+- Parametreler türe (sıcaklık, basınç, devir) veya birime göre süzülür. Çizginin üstüne gelince değeri çıkar.
 - Grafik ayrı pencerede açılabilir. PNG, yazdır/PDF, CSV çıktısı.
 
 ## Dosya raporu (v4.18)
