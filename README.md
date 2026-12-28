@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.15
+# Aksi Turbine Lab v4.16
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,16 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Motor üstünde üç eksenli sensörler, bölge netleştirme (v4.16)
+
+- **Motor görseli**: Turbofan, Turboşaft veya kendi görselin. NP kanalı olan kayıtta turboşaft kendiliğinden seçilir; kutular NG/NP olarak adlanır.
+- **＋ Sensör ekle**: motorda yerini tıkla, sensörü seç. Üç eksen kanal adından bulunur (`_A_`/EKSENEL, `_R_`/RADYAL, `_T_`/TEGETSEL veya sondaki X/Y/Z). A/R/T düğmeleri ekseni grafiklere ekler. Yerleşim tarayıcıda, kanal adına göre saklanır.
+- **Eksen takımı** solda alttadır; tıklayınca eksenel yön ters döner. Yalnız gösterimdir, ölçüm işaretini değiştirmez.
+- **Devir / zaman** grafiği bütün kaydı gösterir; sürükleyerek analiz aralığı seçilir.
+- **A− / A+** kanal adlarını küçültür veya büyütür.
+- **Bölgeyi netleştir** (Campbell): yakınlaştırılan alanı en çok %98 overlap ve 600 sütunla yeniden hesaplar.
+- Turboşaft görseli Blender ile bu proje için modellendi, temsilidir; belirli bir motoru göstermez.
 
 ## N1/N2 kutusunda kayıt aralığı (v4.15)
 
