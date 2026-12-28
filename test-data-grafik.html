@@ -81,8 +81,9 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{retur
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{say('Tarayıcı kayda izin vermedi; Dışa aktar ile sakla.',true)}};
 let T=blank(),files=[],active=0,zoom=[null,null],curA=null,curB=null,hover=null,theme='dark',busy=false,again=false,ui=[],series=[];
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
-const fmt=v=>Number.isFinite(v)?v.toLocaleString('tr-TR',{maximumSignificantDigits:7}):'-';
-const clock=v=>{const d=new Date(v*1000),p=(n,w=2)=>String(n).padStart(w,'0');return`${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())},${p(d.getUTCMilliseconds(),3)}`};
+const EN=()=>document.documentElement.lang==='en',yer=()=>EN()?'en-US':'tr-TR';
+const fmt=v=>Number.isFinite(v)?v.toLocaleString(yer(),{maximumSignificantDigits:7}):'-';
+const clock=v=>{const d=new Date(v*1000),p=(n,w=2)=>String(n).padStart(w,'0');return`${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}${EN()?'.':','}${p(d.getUTCMilliseconds(),3)}`};
 const isTime=n=>/^(time|date|zaman|tarih)/i.test(n),isDur=n=>/^(duration|süre)/i.test(n);
 const xfmt=v=>isTime(T.x)?clock(v):fmt(v);
 const el=(tag,props={},kids=[],doc=document)=>{const e=Object.assign(doc.createElement(tag),props);e.append(...kids);return e};
@@ -195,7 +196,7 @@ async function ensure(){
   busy=false;
   if(err)say(err,true);else if(files.length){
     const miss=[T.x,...selected()].filter(n=>!formula(n)&&files.some(F=>!F.index.has(n)));
-    say(files.map(F=>`${F.name}: ${F.rows?F.rows.toLocaleString('tr-TR')+' satır, ':''}${F.cols.length} sütun`).join(' · ')+(miss.length?` · Bazı testlerde yok: ${miss.join(', ')}`:''),!!miss.length);
+    say(files.map(F=>`${F.name}: ${F.rows?F.rows.toLocaleString(yer())+' satır, ':''}${F.cols.length} sütun`).join(' · ')+(miss.length?` · Bazı testlerde yok: ${miss.join(', ')}`:''),!!miss.length);
   }
   draw();
 }
@@ -252,7 +253,7 @@ function refresh(){
 }
 const KINDS=[['Sıcaklık',/^(deg\s?[cfk]|°\s?[cfk]|[℃℉]|[cfk]$|kelvin)/i],['Basınç',/bar|[kmh]?pa([adg])?$|psi|mmhg|inh2o/i],['Devir',/rpm|d\/d|dev\/|rev\//i],['Titreşim',/^(mm\/s|ips|in\/s|[µu]m|mils?|g|g ?(rms|pk)|m\/s[2²])/i],['Debi',/(kg|lbm?|g)\/(s|h|hr|min)|l\/min|pph|[lg]ph|m3\/h/i],['Kuvvet / tork',/^(k?n|[dk]?nm|n\.m|lbf.*|kgf.*)$/i],['Elektrik',/^(m?v|m?a|k?w|hz|ohm)$/i],['Yüzde',/%/]];
 const kindOf=u=>KINDS.find(([,re])=>re.test(u.trim()))?.[0]??'Diğer';
-const matches=()=>{const C=allCols(),w=$('q').value.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean),f=$('kind').value;return[...C].filter(([n,u])=>!isTime(n)&&(!f||(f[0]==='k'?kindOf(u)===f.slice(2):u===f.slice(2)))&&w.every(k=>`${n} [${u}] ${kindOf(u)}`.toLocaleLowerCase('tr').includes(k)))};
+const matches=()=>{const C=allCols(),w=$('q').value.toLocaleLowerCase('tr').replace(/ı/g,'i').split(/\s+/).filter(Boolean),f=$('kind').value;return[...C].filter(([n,u])=>!isTime(n)&&(!f||(f[0]==='k'?kindOf(u)===f.slice(2):u===f.slice(2)))&&w.every(k=>`${n} [${u}] ${kindOf(u)}`.toLocaleLowerCase('tr').replace(/ı/g,'i').includes(k)))};
 function kinds(){
   const keep=$('kind').value,cols=[...allCols()].filter(([n])=>!isTime(n)),count=(list,v)=>list.filter(x=>x===v).length;
   const K=cols.map(([,u])=>kindOf(u)),U=cols.map(([,u])=>u);
@@ -711,6 +712,9 @@ $('align').onclick=async()=>{
 };
 $('unalign').onclick=()=>{files.forEach(F=>F.offset=0);zoom=[null,null];curA=curB=null;refresh()};
 addEventListener('resize',draw);
+// Dil değişince (yalnız birleşik programda çağrılır) kutuları yeniden kur
+globalThis.dilYenile=()=>{const f=$('kind').selectedIndex;tplList($('tpl').value);refresh();$('kind').selectedIndex=f;list();draw();readout()};
+globalThis.dilPencereler=()=>ui.filter(u=>u.win).map(u=>u.win.document);
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');openFiles([...e.dataTransfer.files])});

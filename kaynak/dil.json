@@ -1,0 +1,1120 @@
+{
+"titresim": {
+"Titreşim Analizi": "Vibration Analysis",
+"Titreşim (LDSF)": "Vibration (LDSF)",
+"Test verisi (TXT)": "Test data (TXT)",
+"TİTREŞİM": "VIBRATION",
+"ANALİZİ": "ANALYSIS",
+"● LOCAL / OFFLINE": [
+"● LOCAL / OFFLINE",
+"● YEREL / ÇEVRİMDIŞI"
+],
+"Demo test": "Demo test",
+"＋ LDSF aç": "＋ Open LDSF",
+"Dosya raporu": "File report",
+"Tüm dosyayı tara ve yeniden aç": "Scan whole file and reopen",
+"Kopyala": "Copy",
+"Kapat": "Close",
+"Sensör": "Sensor",
+"Sensörü seç; eksenleri kanal adından bulunur, istersen değiştir.": "Pick the sensor; its axes are found from the channel names and can be changed.",
+"Etiket": "Label",
+"A · eksenel": "A · axial",
+"R · radyal": "R · radial",
+"T · teğetsel": "T · tangential",
+"Kaydet": "Save",
+"Sil": "Delete",
+"Vazgeç": "Cancel",
+"Küçük dosya kaydet": "Save small file",
+"Yalnız seçtiğin kanallar ve zaman aralığı kaydedilir. Örnekler olduğu gibi kopyalanır, değer değişmez.": "Only the channels and time range you pick are saved. Samples are copied as they are, values do not change.",
+"Hepsi": "Select all",
+"Hiçbiri": "None",
+"Başlangıç": "Start",
+"Bitiş": "End",
+"Tüm kayıt": "Full record",
+"Küçük dosyayı aç": "Open small file",
+"Hazırlanıyor": "Getting ready",
+"WORKSPACE": [
+"WORKSPACE",
+"ÇALIŞMA ALANI"
+],
+"◉ Overview": [
+"◉ Overview",
+"◉ Genel bakış"
+],
+"▤ Report / PDF": [
+"▤ Report / PDF",
+"▤ Rapor / PDF"
+],
+"Channels": [
+"Channels",
+"Kanallar"
+],
+"Seçili kanallar grafiklere eklenir.": "Ticked channels are added to the charts.",
+"Test kaydı": "Test record",
+"Odak görünümü": "Focus view",
+"Özet CSV": "Summary CSV",
+"Rapor / PDF": "Report / PDF",
+"Engine sensor map": [
+"Engine sensor map",
+"Motor sensör haritası"
+],
+"Turboşaft": "Turboshaft",
+"Kendi görselim": "My own picture",
+"Görsel seç": "Choose picture",
+"＋ Sensör ekle": "＋ Add sensor",
+"Devir kanalları": "Speed channels",
+"Devir / zaman": "Speed / time",
+"Gizle": "Hide",
+"Campbell Diagram": [
+"Campbell Diagram",
+"Campbell diyagramı"
+],
+"Tümü": "All",
+"Ayrı pencere": "New window",
+"Kanal bekleniyor": "Waiting for a channel",
+"VIBRATION": [
+"VIBRATION",
+"TİTREŞİM"
+],
+"Spectrum": [
+"Spectrum",
+"Spektrum"
+],
+"FFT aynı": "Same FFT",
+"2× ince frekans": "2× finer frequency",
+"4× ince frekans": "4× finer frequency",
+"2× hızlı devir": "2× faster speed change",
+"Bölgeyi netleştir": "Sharpen region",
+"Spektrum": "Spectrum",
+"EO kesiti": "EO cut",
+"Toplam seviye": "Overall level",
+"Şelale": "Waterfall",
+"Cross / Phase": [
+"Cross / Phase",
+"Çapraz / Faz"
+],
+"Frekans kesiti": "Frequency cut",
+"Envelope": [
+"Envelope",
+"Zarf"
+],
+"Bearing": [
+"Bearing",
+"Rulman"
+],
+"Tach synchronous": [
+"Tach synchronous",
+"Tach senkron"
+],
+"Test comparison": [
+"Test comparison",
+"Test karşılaştırma"
+],
+"Limit profile": [
+"Limit profile",
+"Limit profili"
+],
+"Modal screening": [
+"Modal screening",
+"Modal tarama"
+],
+"Analysis settings": [
+"Analysis settings",
+"Analiz ayarları"
+],
+"N1 / N2 devrini elle gir": "Enter N1 / N2 speed by hand",
+"Sabit devir için tek sayı yaz (9600). Değişen devir için her satıra": "For a constant speed type one number (9600). For a changing speed write one",
+"saniye ; rpm": "seconds ; rpm",
+"yaz veya Excel'den iki sütun yapıştır.": "pair per line, or paste two columns from Excel.",
+"Devirleri uygula": "Apply speeds",
+"Devri titreşimden çıkar": "Extract speed from vibration",
+"Yaklaşık devrin çevresindeki izi bütün kayıt boyunca takip eder. Sonuç tahmindir, ölçüm değildir.": "Follows the line around the approximate speed through the whole record. The result is an estimate, not a measurement.",
+"Titreşim kanalı": "Vibration channel",
+"Yaklaşık devir rpm": "Approximate speed rpm",
+"Arama payı ± %": "Search range ± %",
+"Takip edilen EO": "Tracked EO",
+"Devri çıkar": "Extract speed",
+"Campbell referans": [
+"Campbell reference",
+"Campbell referansı"
+],
+"Campbell üst frekans Hz": "Campbell max frequency Hz",
+"Campbell yönü": "Campbell orientation",
+"Frekans dikey": "Frequency vertical",
+"Frekans yatay": "Frequency horizontal",
+"EO çizgileri": "EO lines",
+"Kanal": "Channel",
+"Devir": "Speed",
+"Sabit devir": "Constant speed",
+"Devir çarpanı": "Speed multiplier",
+"Yatay eksen": "Horizontal axis",
+"Zaman": "Time",
+"Dikey eksen": "Vertical axis",
+"Frekans": "Frequency",
+"EO bant genişliği": "EO bandwidth",
+"Renk": "Colour",
+"Doğrusal": "Linear",
+"Renk paleti": "Colour palette",
+"Mor-yeşil-sarı": "Purple-green-yellow",
+"Mavi-yeşil-kırmızı": "Blue-green-red",
+"Renk üst sınır": "Colour upper limit",
+"Renk alt sınır": "Colour lower limit",
+"FFT block": [
+"FFT block",
+"FFT bloğu"
+],
+"Otomatik": "Automatic",
+"En yüksek frekans": "Max frequency",
+"Logaritmik": "Logarithmic",
+"Büyüklük": "Quantity",
+"İvme / kanal birimi": "Acceleration / channel unit",
+"Titreşim hızı mm/s": "Vibration velocity mm/s",
+"Hız alt frekansı": "Velocity low cut-off",
+"Genlik": "Amplitude",
+"0-tepe": "0-peak",
+"Tepe-tepe": "Peak-to-peak",
+"Blokları birleştir": "Combine blocks",
+"Ortalama": "Average",
+"En yüksek (peak hold)": "Maximum (peak hold)",
+"⚙ Grafik ayarları": "⚙ Chart settings",
+"↓ Grafik CSV": "↓ Chart CSV",
+"↓ PNG export": [
+"↓ Export PNG",
+"↓ PNG kaydet"
+],
+"Tema": "Theme",
+"Koyu": "Dark",
+"Açık / rapor": "Light / report",
+"Çizgi": "Line",
+"İlk kanal rengi": "First channel colour",
+"PNG kalite": [
+"PNG quality",
+"PNG kalitesi"
+],
+"CSV ondalık": "CSV decimal",
+"Virgül (Türkçe Excel)": "Comma (Turkish Excel)",
+"Nokta": "Point",
+"Grid çizgileri": [
+"Grid lines",
+"Izgara çizgileri"
+],
+"Eksenleri sıfırla": "Reset axes",
+"X/Y manuel: FFT, PSD ve çizgi analizleri; log Y değerlerini doğrusal birimde girin.": "Manual X/Y: FFT, PSD and line analyses; enter log Y values in linear units.",
+"Alt frekans": "Low frequency",
+"Üst frekans": "High frequency",
+"Hesap": "Calculation",
+"Sensör birimi": "Sensor unit",
+"Hız mm/s RMS": "Velocity mm/s RMS",
+"Yer değiştirme µm RMS": "Displacement µm RMS",
+"Referans limit (RMS)": "Reference limit (RMS)",
+"N1 palet sayısı": "N1 blade count",
+"N2 palet sayısı": "N2 blade count",
+"Referans X": "Reference X",
+"Yanıt Y": "Response Y",
+"Gösterilen devir": "Revolutions shown",
+"Fonksiyon": "Function",
+"Phase Y/X (°)": [
+"Phase Y/X (°)",
+"Faz Y/X (°)"
+],
+"Referans devir": "Reference speed",
+"Örnek/devir": "Samples/rev",
+"Devir/blok": "Revs/block",
+"Envelope band alt Hz": [
+"Envelope band low Hz",
+"Zarf bandı alt Hz"
+],
+"Envelope band üst Hz": [
+"Envelope band high Hz",
+"Zarf bandı üst Hz"
+],
+"Şaft rpm": "Shaft rpm",
+"Eleman sayısı": "Number of elements",
+"Eleman çapı mm": "Element diameter mm",
+"Pitch çapı mm": "Pitch diameter mm",
+"Temas açısı °": "Contact angle °",
+"Kayma aralığı ±%": "Slip range ±%",
+"Alt Hz": "Low Hz",
+"Üst Hz": "High Hz",
+"Sönüm %": "Damping %",
+"Nokta/oktav": "Points/octave",
+"Keyphasor kanalı": "Keyphasor channel",
+"Yükselen eşik": "Rising threshold",
+"Histerezis": "Hysteresis",
+"Görünüm": "View",
+"Bode genlik": "Bode magnitude",
+"Bode faz": "Bode phase",
+"Referans LDSF aç": "Open reference LDSF",
+"Demo referans": "Demo reference",
+"Referans kanal": "Reference channel",
+"Referans başlangıç s": "Reference start s",
+"Ölçüm": "Measure",
+"Kuvvet referansı": "Force reference",
+"Profil adı": "Profile name",
+"Limit satırları — Kanal adı; alt Hz; üst Hz; RMS limit; birim": [
+"Limit rows: channel name; low Hz; high Hz; RMS limit; unit",
+"Limit satırları: kanal adı; alt Hz; üst Hz; RMS limit; birim"
+],
+"Demo kural": [
+"Demo rule",
+"Demo kuralı"
+],
+"Profil JSON indir": "Download profile JSON",
+"Profil JSON aç": "Open profile JSON",
+"Profili uygula": "Apply profile",
+"Time history": [
+"Time history",
+"Zaman grafiği"
+],
+"· zaman aralığı seçimi": "· time range selection",
+"Grafiği gizle": "Hide chart",
+"Seçime yaklaş": "Zoom to selection",
+"İvme birimi": "Acceleration unit",
+"Dosyadaki": "As in file",
+"Time CSV": [
+"Time CSV",
+"Zaman CSV"
+],
+"Time PNG": [
+"Time PNG",
+"Zaman PNG"
+],
+"Analiz aralığını seçmek için grafiğin üzerinde sürükle.": "Drag on the chart to choose the analysis range.",
+"Channel statistics · analiz tabloları": [
+"Channel statistics · analysis tables",
+"Kanal istatistikleri · analiz tabloları"
+],
+"En yüksek genlik": "Highest amplitude",
+"Channel statistics": [
+"Channel statistics",
+"Kanal istatistikleri"
+],
+"Seçili zaman aralığı · AC": "Selected time range · AC",
+"Tepe AC": "Peak AC",
+"Crest": [
+"Crest",
+"Crest (tepe) faktörü"
+],
+"Baskın frekans": "Dominant frequency",
+"Engineering review tool — doğrulama gerektirir, motor kabul/uçuşa elverişlilik kararı için tek başına kullanmayın.": [
+"Engineering review tool. Results need verification; do not use on its own for engine acceptance or airworthiness decisions.",
+"Mühendislik inceleme aracı. Sonuçlar doğrulama gerektirir; motor kabul veya uçuşa elverişlilik kararı için tek başına kullanmayın."
+],
+"RMS, tepe ve crest ortalama çıkarılarak hesaplanır. Spektrum: Hann pencere, güç ortalaması; blok örtüşmesi Overlap kutusundan seçilir (Otomatik: ortalama spektrumda %50, haritalarda %75). EO kesiti, EO çevresindeki bandın enerjisinden hesaplanır (sabit bloklu FFT, senkron örnekleme değil). Toplam seviye her blok için RMS değeridir. Resmi Siemens yazılımı değildir; kritik kararlardan önce bir kanalı Testlab sonucuyla karşılaştır.": "RMS, peak and crest are computed after removing the mean. Spectrum: Hann window, power averaging; block overlap is set in the Overlap box (Automatic: 50% for averaged spectra, 75% for maps). The EO cut is computed from the energy of the band around the EO (fixed-block FFT, not synchronous sampling). Overall level is the RMS of each block. This is not official Siemens software; compare one channel with a Testlab result before critical decisions.",
+"Kaynak ve lisans": "Source and licence",
+"LDSF yapısı bilgisi": "The LDSF structure was adapted from the",
+"projesinden uyarlandı; birim çevirisi düzeltildi.": "project; the unit conversion was corrected.",
+"Program bölümleri": "Program sections",
+"Test verisi grafikleri": "Test data charts",
+"LDSF dosyası aç": "Open LDSF file",
+"İsimleri küçült": "Smaller names",
+"İsimleri büyüt": "Larger names",
+"Kanal ara": "Search channels",
+"Dosyada kayıtlı bütün kanalların dökümü": "List of every channel stored in the file",
+"Motor görseli": "Engine picture",
+"Motor kesiti": "Engine cross-section",
+"Eksen takımı. Tıklayınca eksenel yön ters döner": "Axis triad. Click to flip the axial direction",
+"Uzaklaştır": "Zoom out",
+"Yakınlaştır": "Zoom in",
+"Tümünü göster (çift tık)": "Show all (double-click)",
+"Ayrı pencerede aç": "Open in a new window",
+"Campbell tam görünüm": "Campbell full view",
+"Bölge için FFT bloğu": "FFT block for the region",
+"Yakınlaştırılan alanı yüksek overlap ve ince sütunlarla yeniden hesaplar": "Recalculates the zoomed area with high overlap and fine columns",
+"Grafik tam görünüm": "Chart full view",
+"Frekans grafiği": "Frequency chart",
+"9600&#10;veya&#10;0 ; 2400&#10;20 ; 16800": "9600&#10;or&#10;0 ; 2400&#10;20 ; 16800",
+"Örnek: 0.5, 1, 2 veya 1-6": "Example: 0.5, 1, 2 or 1-6",
+"otomatik": "automatic",
+"tümü": "all",
+"oto": "auto",
+"opsiyonel": "optional",
+"Custom reference": [
+"Custom reference",
+"Özel referans"
+],
+"Zaman grafiği; sürükleyerek analiz aralığı seçilir": "Time chart; drag to choose the analysis range",
+"tanınmayan sayı kodlaması (${0} bayt)": "unknown number encoding (${0} bytes)",
+"dosya eksik veya yarım": "the file is incomplete",
+"Küçük dosya eksik veya bozuk. Kaynak LDSF dosyasından yeniden kaydet.": "The small file is incomplete or damaged. Save it again from the source LDSF file.",
+"Küçük dosya. Kaynak: ${0}, ${1}-${2} s.": "Small file. Source: ${0}, ${1}-${2} s.",
+"${0}: kesit alınırken kaynak kanalın bütünü henüz doğrulanmamıştı.": "${0}: the whole source channel had not been verified yet when this cut was taken.",
+"${0}: seçilen aralıkta örnek yok": "${0}: no samples in the selected range",
+"${0}: tahminde boş yerler var, küçük dosyaya yazılamaz. Kanalın işaretini kaldır": "${0}: the estimate has gaps and cannot be written to a small file. Untick this channel",
+"dizin yazılamadı": "the index could not be written",
+"aranan frekans kanalın ölçüm sınırının dışında": "the frequency to search is outside the channel's measurement range",
+"kayıt bu iş için çok kısa": "the record is too short for this",
+"arama payı çok dar": "the search range is too narrow",
+"${0} darbe bekleniyordu, ${1} bulundu": "${0} pulses expected, ${1} found",
+"darbe zamanları sıralı değil": "pulse times are not in order",
+"darbe zamanları dosyadaki min/maks ile uyuşmuyor": "pulse times do not match the min/max stored in the file",
+"Bu dosya LDSF başlığı taşımıyor.": "This file has no LDSF header.",
+"Bu LDSF bayt sırası desteklenmiyor.": "The byte order of this LDSF file is not supported.",
+"Grup ${0}: blok yapısı tanınmadı.": "Group ${0}: block structure not recognised.",
+"Grup ${0}: sabit örnekleme hızı yok, ${1} kanal atlandı (genelde ham takometre darbeleri).": "Group ${0}: no constant sampling rate, ${1} channels skipped (usually raw tacho pulses).",
+"Kanal ${0}": "Channel ${0}",
+"${0}: örnek sayısı bilinmiyor, atlandı.": "${0}: number of samples unknown, skipped.",
+"Grup ${0}: ${1} Hz": "Group ${0}: ${1} Hz",
+"Tako ${0}": "Tacho ${0}",
+"${0}: ham takometre kaydında ${1} darbe var, devir hesaplanamadı.": "${0}: the raw tacho record holds ${1} pulses, speed could not be computed.",
+"bilinmeyen sayıda": "an unknown number of",
+"${0}: ham takometre süresi bilinmiyor, atlandı.": "${0}: raw tacho duration unknown, skipped.",
+" (darbe)": " (pulses)",
+"Grup ${0}: takometre darbeleri, ${1} darbe/tur": "Group ${0}: tacho pulses, ${1} pulses/rev",
+"${0}: devir ham takometre darbelerinden hesaplanır (${1} darbe, ${2}).": "${0}: speed is computed from raw tacho pulses (${1} pulses, ${2}).",
+" darbe/tur": " pulses/rev",
+"darbe/tur bilgisi yok, 1 varsayıldı": "no pulses/rev value, 1 assumed",
+"Okunabilir zaman kanalı bulunamadı. ": "No readable time channel found. ",
+"sabit hız yok": "no constant rate",
+"Grup ${0} | ${1} | ${2} | ${3} | ${4} örnek | ham min ${5}, maks ${6} | ${7}${8} | tip ${9}, ${10} blok": "Group ${0} | ${1} | ${2} | ${3} | ${4} samples | raw min ${5}, max ${6} | ${7}${8} | type ${9}, ${10} blocks",
+" | ${0} darbe/tur": " | ${0} pulses/rev",
+"Grup ${0} | kanal tanımı yok | ${1} kayıt, ${2} blok": "Group ${0} | no channel definition | ${1} records, ${2} blocks",
+"DEVİR / TAKOMETRE (${0})\n${1}\n\nDİĞER (${2})\n${3}": "SPEED / TACHO (${0})\n${1}\n\nOTHER (${2})\n${3}",
+"geçersiz veri bloğu ofseti": "invalid data block offset",
+"veri bloğu başlığı bulunamadı": "data block header not found",
+"veri bloğu boyutu bulunamadı": "data block size not found",
+"geçersiz blok örnek sayısı": "invalid block sample count",
+"SI (${0} değil)": "SI (not ${0})",
+"birim ${0} çevrilemedi, değerler SI.": "unit ${0} could not be converted, values are SI.",
+"birim bilgisi yok.": "no unit information.",
+"geçersiz örnek aralığı": "invalid sample range",
+"NaN/Infinity örneği": "NaN/Infinity sample",
+"geçersiz ölçekli örnek": "invalid scaled sample",
+"desteklenmeyen veri tipi ${0}": "unsupported data type ${0}",
+"${0} örnek bekleniyordu, ${1} bulundu": "${0} samples expected, ${1} found",
+"min/maks kaydı yok, doğrulanamadı. ": "no min/max record, could not be verified. ",
+"okunan değerler dosyadaki min/maks ile uyuşmuyor": "the values read do not match the min/max stored in the file",
+"Seçilen alanda blok yok": "No blocks in the selected area",
+"Okuma notları (${0})": "Reading notes (${0})",
+"Analiz kullanılabilir. Zaman grafiği hazırlanıyor ve doğrulanıyor: ${0}": "Analysis is ready to use. The time chart is being prepared and verified: ${0}",
+"${0}: ${1}. Bu kanala dayanan sonuçlar kaldırıldı.": "${0}: ${1}. Results that depend on this channel were removed.",
+"Aynı anda en fazla 8 kanal gösterilir. Önce birini kapat.": "At most 8 channels can be shown at once. Close one first.",
+"${0}: ${1}. Kanal gösterilmedi.": "${0}: ${1}. Channel not shown.",
+"${0} gösterilmedi: ${1}": "${0} not shown: ${1}",
+"${0} okunuyor, %${1}": "${0} loading, ${1}%",
+"Örnek veri gösteriliyor. Kendi LDSF dosyanı açabilir veya sayfaya sürükleyebilirsin.": "Sample data is shown. Open your own LDSF file or drag it onto the page.",
+"${0}: ${1} kanal, ${2} s.": "${0}: ${1} channels, ${2} s.",
+" Büyük kayıt: analiz önce ilk bölümde yapılır, aralığı grafikten değiştirebilirsin.": " Large record: analysis starts with the first section, you can change the range on the chart.",
+"Turbofan run-up · DEMO": [
+"Turbofan run-up · DEMO",
+"Turbofan hızlanma · DEMO"
+],
+"Sentetik veri": "Synthetic data",
+"Küçük dosya": "Small file",
+"${0} açılıyor": "Opening ${0}",
+"${0} taranıyor, %${1}": "Scanning ${0}, ${1}%",
+"Tüm dosya tarandı: ${0} grup, ilk açılışta ${1}. ${2}": "Whole file scanned: ${0} groups, ${1} at first opening. ${2}",
+"Yeni bulunan kanallar listeye eklendi.": "Newly found channels were added to the list.",
+"Dosyada başka kanal yok.": "There are no other channels in the file.",
+"Dosya okunamadı. Taşınmış, değişmiş veya izni kapalı olabilir.": "The file could not be read. It may have been moved or changed, or access may be blocked.",
+"Bellek yetmedi. Diğer sekmeleri kapatıp yeniden dene.": "Out of memory. Close other tabs and try again.",
+"Time [s]": [
+"Time [s]",
+"Zaman [s]"
+],
+"Acceleration / signal [": [
+"Acceleration / signal [",
+"İvme / sinyal ["
+],
+"Dosya okunamadı: ${0}": "The file could not be read: ${0}",
+"Zaman [s]": "Time [s]",
+"birim yok": "no unit",
+"Listeden bir kanal seç.": "Pick a channel from the list.",
+"Renk sınırı geçersiz, otomatik kullanıldı": "Invalid colour limit, automatic used",
+"Renk alt sınırı üst sınırdan küçük olmalı, otomatik kullanıldı": "The colour lower limit must be below the upper limit, automatic used",
+"Renk üst sınır ${0}": "Colour upper limit ${0}",
+"Renk alt sınır ${0}": "Colour lower limit ${0}",
+"Kanal yükleniyor…": "Loading channel…",
+"Hesaplanıyor, %${0}": "Calculating, ${0}%",
+"Hesaplanıyor": "Calculating",
+"${0}: seçim çok kısa": "${0}: selection too short",
+"${0}: seçim kısa, blok ${1}": "${0}: short selection, block ${1}",
+"Analiz yapılamadı: ${0}": "Analysis failed: ${0}",
+"Hız ivmeden hesaplandı, ${0} Hz altı hariç": "Velocity computed from acceleration, below ${0} Hz excluded",
+"İvme olmayan kanal kendi biriminde": "Channels that are not acceleration stay in their own unit",
+"Frekans [Hz]": "Frequency [Hz]",
+"Genlik, ${0} [${1}]": "Amplitude, ${0} [${1}]",
+"Çözünürlük ${0}, overlap %${1}": "Resolution ${0}, overlap ${1}%",
+"Yok": "None",
+"${0} okunamadı (${1}), zaman ekseni kullanıldı": "${0} could not be read (${1}), time axis used",
+"Soldan bir titreşim kanalı seç.": "Pick a vibration channel on the left.",
+"EO kesiti için devir kanalı seç veya sabit devir gir.": "For an EO cut choose a speed channel or enter a constant speed.",
+"Hız alt frekansı, en yüksek frekanstan küçük olmalı.": "The velocity low cut-off must be below the maximum frequency.",
+", zaman ekseni kullanıldı": ", time axis used",
+". EO kesiti için başka devir seç.": ". Choose another speed for the EO cut.",
+"Seçilen aralık çok kısa.": "The selected range is too short.",
+"Devir [rpm]": "Speed [rpm]",
+"Devir seçilmedi, zaman ekseni kullanıldı": "No speed selected, time axis used",
+"Seçilen aralıkta devir verisi yok": "No speed data in the selected range",
+"Devir yüzde 10 altında değişiyor, zaman ekseni kullanıldı": "Speed changes by less than 10 percent, time axis used",
+"Çözünürlük ${0} Hz, blok ${1} s, ${2}": "Resolution ${0} Hz, block ${1} s, ${2}",
+"${0} bloğun tamamı hesaplandı (overlap %${1}), sütunlar güç ortalaması": "all ${0} blocks computed (overlap ${1}%), columns are power averages",
+"${0} blok devire göre dağıtıldı; boş sütun, seçimde o devrin olmadığını gösterir": "${0} blocks spread by speed; an empty column means that speed is not in the selection",
+"blok aralığı ${0} s${1}": "block spacing ${0} s${1}",
+" (overlap %${0})": " (overlap ${0}%)",
+"Seçilen %${0} overlap bu uzunlukta uygulanamadı; bu grafikte daha kısa aralık seç": "The chosen ${0}% overlap could not be applied at this length; pick a shorter range for this chart",
+"Uzun kayıt: bloklar arasındaki kısım atlandı, kısa olaylar için aralığı daralt": "Long record: data between blocks was skipped, narrow the range for short events",
+"Devir bir blok içinde hızlı değişiyor, EO ${0} düşük çıkabilir; daha küçük blok seç": "Speed changes quickly within a block, EO ${0} may read low; choose a smaller block",
+"frekans [Hz]": "frequency [Hz]",
+"${0}, genlik ${1} [${2}], en yüksek ${3}${4}": "${0}, amplitude ${1} [${2}], highest ${3}${4}",
+", 60 dB logaritmik": ", 60 dB logarithmic",
+"Toplam RMS [${0}]": "Overall RMS [${0}]",
+"veri yok": "no data",
+"ENGINEERING ANALYSIS": [
+"ENGINEERING ANALYSIS",
+"MÜHENDİSLİK ANALİZİ"
+],
+"SPECTRAL ANALYSIS": [
+"SPECTRAL ANALYSIS",
+"SPEKTRAL ANALİZ"
+],
+"Sabit N1": "Constant N1",
+"Peak AC": [
+"Peak AC",
+"Tepe AC"
+],
+"Crest factor": [
+"Crest factor",
+"Crest (tepe) faktörü"
+],
+"Dominant frequency": [
+"Dominant frequency",
+"Baskın frekans"
+],
+"ÜSTÜNDE": "ABOVE",
+"ALTINDA": "BELOW",
+"Grafik CSV için 1 milyon satır sınırı: zaman/frekans aralığını daraltın.": "Chart CSV is limited to 1 million rows: narrow the time/frequency range.",
+"İki farklı kanal seçin.": "Choose two different channels.",
+"Örnekleme hızları aynı olmalı; resampling yapılmaz.": "Sampling rates must match; no resampling is done.",
+"Kanalların zaman eksenleri eşzamanlı değil.": "The channels' time axes are not simultaneous.",
+"Eşzamanlı veri yetersiz.": "Not enough simultaneous data.",
+"Coherence için en az 3 FFT bloğu gerekir.": "Coherence needs at least 3 FFT blocks.",
+"Order tracking için en fazla 2 milyon örnek seçin. Aralığı daraltın.": "Select at most 2 million samples for order tracking. Narrow the range.",
+"Geçerli sabit RPM girin.": "Enter a valid constant RPM.",
+"RPM kanalı seçili aralığı tam kapsamıyor.": "The RPM channel does not fully cover the selected range.",
+"RPM sıfır veya negatif.": "RPM is zero or negative.",
+"Kesintisiz pozitif RPM gerekir.": "Continuous positive RPM is required.",
+"Açısal örnek sınırı aşıldı.": "Angular sample limit exceeded.",
+"Yeterli devir yok.": "Not enough revolutions.",
+"Titreşim kanalı seçin.": "Choose a vibration channel.",
+"Geçerli frekans bandı girin.": "Enter a valid frequency band.",
+"Birim": "Unit",
+"Referans": "Reference",
+"Welch PSD enerji integrali · DC hariç · hız/yer değiştirme yalnızca ivme ve pozitif alt frekanstan hesaplanır. Limit kullanıcı referansıdır.": "Welch PSD energy integral · DC excluded · velocity/displacement only from acceleration and a positive low frequency. The limit is the user's reference.",
+"Frequency [Hz]": [
+"Frequency [Hz]",
+"Frekans [Hz]"
+],
+"Peak amplitude [": [
+"Peak amplitude [",
+"Tepe genliği ["
+],
+"Frekans Hz": "Frequency Hz",
+"Genlik 0-pk": "Amplitude 0-pk",
+"Yakın referans": "Nearest reference",
+"N1/N2 ve BPF çizgileri kullanıcı girdisidir; yakın frekans eşleşmesi arıza teşhisi değildir.": "N1/N2 and BPF lines are user input; a close frequency match is not a fault diagnosis.",
+"XY için aynı birimli kanallar seçin.": "Choose channels with the same unit for XY.",
+" · seçimin ortasından ": " · from the middle of the selection ",
+" devir, ": " revs, ",
+" (devir kanalı yok)": " (no speed channel)",
+"XY ivme Lissajous — şaft yer değiştirme orbiti değildir.": [
+"XY acceleration Lissajous, not a shaft displacement orbit.",
+"XY ivme Lissajous eğrisidir, şaft yer değiştirme orbiti değildir."
+],
+"XY eşzamanlı sinyal · gerçek şaft orbiti için kalibre edilmiş X/Y proximity probları gerekir.": "XY simultaneous signal · a real shaft orbit needs calibrated X/Y proximity probes.",
+"Phase Y/X [°]": [
+"Phase Y/X [°]",
+"Faz Y/X [°]"
+],
+"H1 gain [": [
+"H1 gain [",
+"H1 kazancı ["
+],
+" Hann blok · ": " Hann blocks · ",
+"Bloklar seyrek örneklendi. ": "Blocks were sampled sparsely. ",
+"H1, referans/yanıt oranıdır; kuvvet girişi yoksa yapısal FRF değildir.": [
+"H1 is the response/reference ratio; without a force input it is not a structural FRF.",
+"H1, yanıt/referans oranıdır; kuvvet girişi yoksa yapısal FRF değildir."
+],
+"Genlik 0-pk [": "Amplitude 0-pk [",
+"SABİT ": "CONSTANT ",
+" rpm varsayıldı": " rpm assumed",
+"Devir: ": "Speed: ",
+" blok · ": " blocks · ",
+" · Mutlak tach fazı yok; bant sınırlı (anti-alias) yeniden örnekleme.": " · No absolute tach phase; band-limited (anti-alias) resampling.",
+"Kanal ve geçerli Nyquist içi bant seçin.": "Choose a channel and a valid band below Nyquist.",
+" Hz · FFT bin merkezleri · ": " Hz · FFT bin centres · ",
+"Blok aralarında veri atlandı. ": "Data between blocks was skipped. ",
+"Referans limit kullanıcı tanımlıdır.": "The reference limit is set by the user.",
+"Channel": [
+"Channel",
+"Kanal"
+],
+"Unit": [
+"Unit",
+"Birim"
+],
+"Sample rate Hz": [
+"Sample rate Hz",
+"Örnekleme hızı Hz"
+],
+"Start s": [
+"Start s",
+"Başlangıç s"
+],
+"End s": [
+"End s",
+"Bitiş s"
+],
+"Mean": [
+"Mean",
+"Ortalama"
+],
+"Önce analiz tamamlanmalı.": "The analysis must finish first.",
+"01 · SPECTRAL": [
+"01 · SPECTRAL",
+"01 · SPEKTRAL"
+],
+"Hann spektrumu, RMS / peak / peak-to-peak ve peak hold.": [
+"Hann spectrum, RMS / peak / peak-to-peak and peak hold.",
+"Hann spektrumu; RMS, tepe, tepe-tepe ve peak hold."
+],
+"Tek taraflı güç spektral yoğunluğu.": "One-sided power spectral density.",
+"Bant enerjisi ve ivmeden hesaplanan hız/deplasman.": "Band energy, and velocity/displacement computed from acceleration.",
+"Tepe listesi, iki şaft referansı ve BPF.": "Peak list, two shaft references and BPF.",
+"Trend / Cut": [
+"Trend / Cut",
+"Trend / Kesit"
+],
+"Seçilen frekans bandının zaman trendi.": "Time trend of the chosen frequency band.",
+"02 · ROTORDYNAMICS": [
+"02 · ROTORDYNAMICS",
+"02 · ROTORDİNAMİK"
+],
+"Devir veya zaman ekseninde renk haritası.": "Colour map against speed or time.",
+"Waterfall": [
+"Waterfall",
+"Şelale"
+],
+"Blok spektrumlarının birlikte görünümü.": "Block spectra shown together.",
+"EO cut": [
+"EO cut",
+"EO kesiti"
+],
+"Sabit FFT ile order bant genliği.": "Order band amplitude with a fixed FFT.",
+"Overall": [
+"Overall",
+"Toplam seviye"
+],
+"Devir veya zamana göre toplam RMS.": "Overall RMS against speed or time.",
+"RPM entegre açı ile yaklaşık order resampling.": "Approximate order resampling with RPM-integrated angle.",
+"1PPR keyphasor ile senkron order genlik/faz.": "Synchronous order amplitude/phase with a 1PPR keyphasor.",
+"Ölçülen keyphasor kenarına göre EO genlik ve faz.": "EO amplitude and phase relative to the measured keyphasor edge.",
+"Eşzamanlı iki kanalın XY izi.": "XY trace of two simultaneous channels.",
+"03 · DIAGNOSTICS": [
+"03 · DIAGNOSTICS",
+"03 · TEŞHİS"
+],
+"Bant seçimi ve analitik sinyal zarfı.": "Band selection and analytic signal envelope.",
+"Rulman geometrisinden BPFO/BPFI/BSF/FTF referansları.": "BPFO/BPFI/BSF/FTF references from bearing geometry.",
+"SDOF mutlak ivme şok yanıtı, sönüm ayarlı.": "SDOF absolute acceleration shock response with adjustable damping.",
+"Coherence, H1, cross PSD ve faz.": "Coherence, H1, cross PSD and phase.",
+"Kuvvet referansı ile FRF ve yarı güç tahmini.": "FRF with a force reference and half-power estimate.",
+"04 · REVIEW": [
+"04 · REVIEW",
+"04 · DEĞERLENDİRME"
+],
+"Compare tests": [
+"Compare tests",
+"Test karşılaştırma"
+],
+"İki yerel test kaydının aynı birimde spektrum karşılaştırması.": "Spectrum comparison of two local test records in the same unit.",
+"Kullanıcı tanımlı kanal/bant RMS referansları.": "User-defined channel/band RMS references.",
+"Maks. EO": "Max EO",
+"Grafiği göster": "Show chart",
+"Rulman geometrisi geçersiz.": "Invalid bearing geometry.",
+"Envelope bandı Nyquist altında ve blok 2^n olmalı.": [
+"The envelope band must be below Nyquist and the block must be 2^n.",
+"Zarf bandı Nyquist altında ve blok 2^n olmalı."
+],
+"Geçersiz SRS frekans aralığı.": "Invalid SRS frequency range.",
+"En fazla 240 SRS noktası.": "At most 240 SRS points.",
+"Tach eşiği geçersiz.": "Invalid tach threshold.",
+"Senkron order ayarı geçersiz.": "Invalid synchronous order setting.",
+"Maksimum order geçersiz.": "Invalid maximum order.",
+"Geçerli tach senkron blok bulunamadı.": "No valid tach-synchronous block found.",
+"tek satırda pozitif bir rpm değeri yazın": "write one positive rpm value on a single line",
+". satır \"saniye ; rpm\" biçiminde değil": ": this line is not in the form \"seconds ; rpm\"",
+". satırdaki sayı geçersiz": ": invalid number on this line",
+". satırda zaman artmıyor": ": time does not increase on this line",
+"Elle girilen devir": "Speed entered by hand",
+"Limit satırı ": "Limit row ",
+" geçersiz.": " is invalid.",
+"Rapor yalnız LDSF dosyası açıkken hazırlanır.": "The report is available only while an LDSF file is open.",
+"${0}: ${1} grup. ${2}": "${0}: ${1} groups. ${2}",
+"Tüm dosya tarandı.": "The whole file was scanned.",
+"Dosyanın başı ve sonu tarandı; beklediğin kanal burada yoksa tüm dosyayı tara.": "The start and end of the file were scanned; if a channel you expect is missing here, scan the whole file.",
+"Kanal yükleniyor, biraz sonra yeniden dene.": "A channel is loading, try again in a moment.",
+"Titreşim kanalı seç.": "Choose a vibration channel.",
+"Devir, pay (en çok 50) ve EO değerlerini kontrol et.": "Check the speed, range (at most 50) and EO values.",
+"Takip ediliyor, %${0}": "Tracking, ${0}%",
+"Durdur": "Stop",
+"Durduruldu.": "Stopped.",
+"İz bulunamadı: kaydın yalnız %${0} kadarında belirgin çizgi var. Başka bir kanal veya daha geniş pay dene.": "No line found: only ${0}% of the record has a clear line. Try another channel or a wider range.",
+" (titreşimden)": " (from vibration)",
+"Titreşimden tahmin": "Estimate from vibration",
+"${0}: orta değer ${1} rpm, %90'ı ${2} ile ${3} arasında. Kaydın %${4} kadarında iz net; kalan yerler boş.": "${0}: median ${1} rpm, 90% of it between ${2} and ${3}. The line is clear in ${4}% of the record; the rest is left empty.",
+"UYARI: bulunan iz ${0} ile birlikte değişiyor (oran ${1}). Bu ${2} değil, ${3} miline bağlı bir dişli veya aksesuar çizgisi. Kanal eklenmedi; payı daralt veya başka kanal dene.": "WARNING: the line found changes together with ${0} (ratio ${1}). It is not ${2} but a gear or accessory line tied to the ${3} shaft. No channel was added; narrow the range or try another channel.",
+" ${0} ${1} kademesi karşılaştırıldı, ${2} ile birlikte değişen ${3} çizgi elendi${4}.": " ${0} ${1} speed levels were compared, ${3} lines that change with ${2} were removed${4}.",
+" (oran ": " (ratio ",
+" UYARI: ${0} için izin ${1}'den bağımsız olduğu doğrulanamadı.": " WARNING: because ${0}, it could not be verified that the line is independent of ${1}.",
+" yeterince farklı devirde durmadığı": " does not hold enough different speeds",
+"karşılaştırılacak devir olmadığı": "there is no speed to compare with",
+" Campbell için Campbell referans veya Devir kutusundan \"${0}\" seç.": [
+" For the Campbell choose \"${0}\" in the Campbell reference or Speed box.",
+" Campbell için Campbell referansı veya Devir kutusundan \"${0}\" seç."
+],
+"Çıkarılamadı: ": "Could not extract: ",
+"Rapor kopyalandı.": "Report copied.",
+"Zaman aralığını kontrol et.": "Check the time range.",
+"En az bir kanal seç.": "Choose at least one channel.",
+"${0} kanal, yaklaşık ${1}": "${0} channels, about ${1}",
+"Aksi küçük dosya": "Aksi small file",
+"Kaydediliyor, %${0}": "Saving, ${0}%",
+"Kaydedildi: ${0}, ${1} s.": "Saved: ${0}, ${1} s.",
+"Durduruldu, dosya kaydedilmedi.": "Stopped, the file was not saved.",
+"Kaydedilemedi: ${0}": "Could not save: ${0}",
+"diskte yer yok": "not enough disk space",
+"Referans LDSF okunuyor…": "Reading reference LDSF…",
+"Referans taranıyor ": "Scanning reference ",
+"Referans: ": "Reference: ",
+" kanal": " channels",
+"Referans okunamadı: ": "The reference could not be read: ",
+"Profil dosyası geçersiz.": "Invalid profile file.",
+"Profil biçimi geçersiz.": "Invalid profile format.",
+"Kanal ve OEM referans bandı/limiti girin (demo kural opsiyonel).": "Enter a channel and an OEM reference band/limit (the demo rule is optional).",
+"VERİ/BİRİM EKSİK": "DATA/UNIT MISSING",
+"BANT GEÇERSİZ": "INVALID BAND",
+"Oran": "Ratio",
+"Referans karşılaştırma": "Reference comparison",
+"Referans 1": "Reference 1",
+"Kural no": "Rule no",
+"Profil: ": "Profile: ",
+" · OEM limitlerini kullanıcı girmelidir. ALTINDA ifadesi motor kabulü değildir.": " · OEM limits must be entered by the user. BELOW does not mean the engine is accepted.",
+"Seçili aralık yetersiz.": "The selected range is too short.",
+"Zarf bandını düzeltin: 0 < alt < üst < Nyquist.": "Correct the envelope band: 0 < low < high < Nyquist.",
+"Envelope frequency [Hz]": [
+"Envelope frequency [Hz]",
+"Zarf frekansı [Hz]"
+],
+"Envelope amplitude [0-pk ": [
+"Envelope amplitude [0-pk ",
+"Zarf genliği [0-pk "
+],
+"Hesaplanan Hz": "Calculated Hz",
+"Bulunan tepe Hz": "Peak found Hz",
+"Kayma % (— : belirgin tepe yok)": "Slip % (— : no clear peak)",
+"FFT analytic envelope · ": [
+"FFT analytic envelope · ",
+"FFT analitik zarf · "
+],
+" örnek (seçimin merkezinden) · ": " samples (from the middle of the selection) · ",
+" Hz. Kenar etkileri ve sabit RPM varsayımı; rulman referansları teşhis değildir.": " Hz. Edge effects and a constant RPM assumption apply; bearing references are not a diagnosis.",
+"SRS için kalibre edilmiş ivme kanalı gerekli.": "SRS needs a calibrated acceleration channel.",
+"SRS için kısa transient seçin (≤250.000 örnek).": "Select a short transient for SRS (≤250,000 samples).",
+"SRS: sönüm 0–100%, üst frekans ≤ fs/20 olmalı.": "SRS: damping must be 0–100% and the high frequency ≤ fs/20.",
+"SRS hesap boyutu çok büyük. Aralığı veya nokta/oktavı azaltın.": "The SRS calculation is too large. Reduce the range or the points/octave.",
+"Alt frekans örneklemeye göre çok düşük.": "The low frequency is too low for this sampling.",
+"Max abs": [
+"Max abs",
+"Maks mutlak"
+],
+"Positive": [
+"Positive",
+"Pozitif"
+],
+"Negative": [
+"Negative",
+"Negatif"
+],
+"Natural frequency [Hz]": [
+"Natural frequency [Hz]",
+"Doğal frekans [Hz]"
+],
+"Absolute acceleration [": [
+"Absolute acceleration [",
+"Mutlak ivme ["
+],
+"Natural Hz": [
+"Natural Hz",
+"Doğal Hz"
+],
+"Negative abs": [
+"Negative abs",
+"Negatif mutlak"
+],
+"Primary": [
+"Primary",
+"Birincil"
+],
+"Residual": [
+"Residual",
+"Artık"
+],
+"Newmark β=1/4, γ=1/2 · sönüm ": "Newmark β=1/4, γ=1/2 · damping ",
+"% · sıfır başlangıç · serbest sönüm 10 periyoda kadar; DC çıkarılmaz. Transient dışındaki kullanım MRS benzeridir, standart kabul hesabı değildir.": "% · zero initial state · free decay up to 10 periods; DC is not removed. Use beyond transients is MRS-like and is not a standard acceptance calculation.",
+"Ayrı 1PPR tach kanalı seçin.": "Choose a separate 1PPR tach channel.",
+"Tach ve titreşim aralığı ≤2 milyon örnek ve örtüşmeli.": "Tach and vibration ranges must be ≤2 million samples and overlap.",
+"Power averaged": [
+"Power averaged",
+"Güç ortalaması"
+],
+"Coherent average": [
+"Coherent average",
+"Koherent ortalama"
+],
+"Engine order [EO]": [
+"Engine order [EO]",
+"Motor mertebesi [EO]"
+],
+"Power avg 0-pk": [
+"Power avg 0-pk",
+"Güç ort. 0-pk"
+],
+"Coherent avg 0-pk": [
+"Coherent avg 0-pk",
+"Koherent ort. 0-pk"
+],
+"Phase deg": [
+"Phase deg",
+"Faz derece"
+],
+"1PPR gerçek kenar referansı · ": "1PPR real edge reference · ",
+" senkron blok · ": " synchronous blocks · ",
+" atlanan blok · faz cosine/kenar referanslı; bant sınırlı yeniden örnekleme; tach gecikmesi doğrulanmalı.": " blocks skipped · phase is cosine/edge referenced; band-limited resampling; tach delay must be verified.",
+"Yeterli geçerli tach devri yok. Eşik, PPR ve zaman aralığını kontrol edin.": "Not enough valid tach revolutions. Check the threshold, PPR and time range.",
+"Complex amplitude": [
+"Complex amplitude",
+"Karmaşık genlik"
+],
+"In-phase [": [
+"In-phase [",
+"Eş fazlı ["
+],
+"Quadrature [": [
+"Quadrature [",
+"Dik fazlı ["
+],
+"Shaft speed [rpm]": [
+"Shaft speed [rpm]",
+"Şaft devri [rpm]"
+],
+"Phase [deg]": [
+"Phase [deg]",
+"Faz [derece]"
+],
+"Time s": [
+"Time s",
+"Zaman s"
+],
+"In phase": [
+"In phase",
+"Eş fazlı"
+],
+"Quadrature": [
+"Quadrature",
+"Dik fazlı"
+],
+" yükselen kenar · 1 pulse/rev varsayımı · ": " rising edges · 1 pulse/rev assumed · ",
+" devir/blok · ": " revs/block · ",
+" geçersiz blok. Faz cosine/kenar referanslı; tach sensörü gecikmesi ve kaçan/çift darbe doğrulanmalı.": " invalid blocks. Phase is cosine/edge referenced; tach sensor delay and missed/double pulses must be verified.",
+"Referans LDSF seçin veya demo referans açın.": "Choose a reference LDSF or open the demo reference.",
+"Referans kanal seçin.": "Choose a reference channel.",
+"Ana kanal spektrumu hazır değil.": "The main channel spectrum is not ready.",
+"İki testte sensör birimleri aynı olmalı.": "Sensor units must be the same in both tests.",
+"Referans ivme birimi eşleştirilemedi.": "The reference acceleration unit could not be matched.",
+"Referans ": "Reference ",
+"Referans seçim yetersiz.": "The reference selection is too short.",
+"Current ": [
+"Current ",
+"Güncel "
+],
+"Baseline ": [
+"Baseline ",
+"Referans test "
+],
+"Current Hz": [
+"Current Hz",
+"Güncel Hz"
+],
+"Current": [
+"Current",
+"Güncel"
+],
+"Nearest baseline Hz": [
+"Nearest baseline Hz",
+"En yakın referans Hz"
+],
+"Baseline": [
+"Baseline",
+"Referans test"
+],
+"Ratio": [
+"Ratio",
+"Oran"
+],
+"İki test bağımsız FFT gridinde · CSV en yakın referans binini içerir · çalışma noktası, sensör konumu ve kalibrasyon eşdeğerliği kullanıcı tarafından doğrulanmalı.": "Two tests on independent FFT grids · CSV holds the nearest reference bin · equal operating point, sensor position and calibration must be verified by the user.",
+"N biriminde kuvvet referansı gerekli (modal tarama).": "A force reference in N is required (modal screening).",
+"Coherence sınırı 0–1 olmalı.": "The coherence limit must be 0–1.",
+"Peak Hz": [
+"Peak Hz",
+"Tepe Hz"
+],
+"Damping % estimate": [
+"Damping % estimate",
+"Sönüm % tahmini"
+],
+"Low Hz": [
+"Low Hz",
+"Alt Hz"
+],
+"High Hz": [
+"High Hz",
+"Üst Hz"
+],
+"Bant / Δf": "Band / Δf",
+"Sönüm güveni": "Damping confidence",
+"DÜŞÜK: üst sınır": "LOW: upper bound",
+" tepede çözünürlük yetersiz: sönüm olduğundan büyük çıkar, FFT bloğunu büyütün. ": " peaks lack resolution: damping reads higher than it is, increase the FFT block. ",
+"Uygun tepe bulunamadı: FFT bloğunu büyütün veya coherence sınırını düşürün. ": "No suitable peak found: increase the FFT block or lower the coherence limit. ",
+"H1 + yarı güç bant genişliği: izole, hafif sönümlü rezonanslar için ilk tahmin. Modal curve fitting / mode shapes değildir; gerçek kuvvet, uyarım ve coherence doğrulanmalıdır.": "H1 + half-power bandwidth: a first estimate for isolated, lightly damped resonances. It is not modal curve fitting / mode shapes; the real force, excitation and coherence must be verified.",
+"Kokpit görünümü": "Cockpit view",
+"Eşleştirilmedi": "Not mapped",
+"Zaman / devir yok": "Time / no speed",
+"COMPRESSOR": [
+"COMPRESSOR",
+"KOMPRESÖR"
+],
+"COMBUSTOR": [
+"COMBUSTOR",
+"YANMA ODASI"
+],
+"TURBINE": [
+"TURBINE",
+"TÜRBİN"
+],
+"EXHAUST": [
+"EXHAUST",
+"EGZOZ"
+],
+"REDÜKTÖR": "GEARBOX",
+"GİRİŞ": "INLET",
+"KOMPRESÖR": "COMPRESSOR",
+"YANMA ODASI": "COMBUSTOR",
+"NG TÜRBİNİ": "NG TURBINE",
+"NP TÜRBİNİ": "NP TURBINE",
+"EGZOZ": "EXHAUST",
+"Sensör yerleşimi bu tarayıcıda saklanamadı.": "The sensor layout could not be stored in this browser.",
+"Kendi görselin için \"Görsel seç\"e bas. Görsel yalnız bu tarayıcıda saklanır.": "Press \"Choose picture\" to use your own picture. It is stored only in this browser.",
+"Temsili motor. \"＋ Sensör ekle\"ye basıp motorda yerini tıkla. Noktayı sürükleyerek taşı, tıklayarak düzenle; A/R/T düğmesi o ekseni grafiklere ekler.": "Representative engine. Press \"＋ Add sensor\" and click its place on the engine. Drag a point to move it, click to edit; the A/R/T button adds that axis to the charts.",
+"Görsel saklanamadı, daha küçük bir dosya seç.": "The picture could not be stored, choose a smaller file.",
+"Görsel açılamadı. PNG veya JPEG dene.": "The picture could not be opened. Try PNG or JPEG.",
+"Şimdi motorun üzerinde sensörün yerini tıkla.": "Now click the sensor's place on the engine.",
+"Sensör seç": "Choose sensor",
+"Elle seçilmiş": "Chosen by hand",
+" · yerleştirildi": " · placed",
+"Önce en az bir kanal seç": "Choose at least one channel first",
+"<svg viewBox=\"-26 -26 52 52\"><title>${0}: sürükle = taşı, tıkla = düzenle</title><circle r=\"24\" fill=\"transparent\"/>${1}<circle r=\"5\" fill=\"${2}\" stroke=\"#02101a\" stroke-width=\"1.5\"/></svg>": "<svg viewBox=\"-26 -26 52 52\"><title>${0}: drag = move, click = edit</title><circle r=\"24\" fill=\"transparent\"/>${1}<circle r=\"5\" fill=\"${2}\" stroke=\"#02101a\" stroke-width=\"1.5\"/></svg>",
+" · grafiğe ekle": " · add to charts",
+"${0} bu dosyada yok": "${0} is not in this file",
+"Göster": "Show",
+" (elle)": " (by hand)",
+"Elle girilen devir yok.": "No speed entered by hand.",
+"Kanal eşleştir veya elle gir": "Map a channel or enter by hand",
+"RPM kanalı gerekli": "RPM channel required",
+"Zaman kapsamı dışında": "Outside the time range",
+" · UYARI: kayıt boyunca en yüksek ": " · WARNING: highest value in the record ",
+" rpm, kanalda devir verisi yok": " rpm, the channel holds no speed data",
+". Devir kanalları'ndan \"": ". Choose \"",
+" (darbe)\" seç": " (pulses)\" from the speed channels",
+" · kayıtta ": " · in the record ",
+" ile ": " to ",
+" rpm arası": " rpm",
+"; seçilen anda dönmüyor": "; not turning at the selected moment",
+"Campbell hesaplanıyor ": "Calculating Campbell ",
+"Kanal seçin": "Choose a channel",
+"Peak amplitude": [
+"Peak amplitude",
+"Tepe genliği"
+],
+"Seçili aralık çok kısa.": "The selected range is too short.",
+"Yetersiz örnek": "Not enough samples",
+"Campbell hesaplanıyor": "Calculating Campbell",
+" blok": " blocks",
+" · devire göre dağıtıldı": " · spread by speed",
+" · seyrek blok": " · sparse blocks",
+" · devir seçilmedi, zaman ekseni": " · no speed selected, time axis",
+" · bu aralıkta devir yok veya 0, zaman ekseni": " · no speed or 0 in this range, time axis",
+" · devir ~sabit, zaman ekseni": " · speed ~constant, time axis",
+"Campbell çizilemedi, nedeni aşağıda.": "The Campbell could not be drawn, the reason is below.",
+"CSV 1 milyon satırı aşıyor. Aralığı daraltın.": "The CSV exceeds 1 million rows. Narrow the range.",
+"Önce Campbell hesabının bitmesini bekle.": "Wait for the Campbell calculation to finish first.",
+"Önce haritada fareyle sürükleyip bir alan seç, sonra Bölgeyi netleştir'e bas.": "First drag an area on the map with the mouse, then press Sharpen region.",
+"Bölge netleştiriliyor, %${0}": "Sharpening region, ${0}%",
+"Alan çok dar, biraz genişlet.": "The area is very narrow, make it a little wider.",
+"Bölge netleştirildi: ${0} blok, overlap %${1}, FFT ${2} (${3} Hz, ${4} s), ${5} sütun, ${6} s. Uzaklaştırınca ilk harita döner.": "Region sharpened: ${0} blocks, overlap ${1}%, FFT ${2} (${3} Hz, ${4} s), ${5} columns, ${6} s. Zoom out to return to the first map.",
+"Bölge netleştirilemedi: ${0}": "The region could not be sharpened: ${0}",
+"${0}: ${1} ile ${2} ${3}": "${0}: ${1} to ${2} ${3}",
+"Önce bir kanal seç.": "Choose a channel first.",
+"Yalnızca aynı gruptaki kanallar birlikte kaydedilir.": "Only channels of the same group are saved together.",
+"Seçim CSV için çok büyük. Daha kısa bir aralık seç.": "The selection is too large for CSV. Choose a shorter range.",
+"Bu görünümde dosya kaydedilemiyor. Sayfayı claude.ai üzerinde aç.": "Files cannot be saved in this view. Open the page on claude.ai.",
+"Dosya kaydedilmedi.": "The file was not saved.",
+"TİTREŞİM ANALİZİ · ": "VIBRATION ANALYSIS · ",
+"Seçilen alan: ": "Selected area: ",
+"Δy ${0} kat (${1} dB)": "Δy ${0}× (${1} dB)",
+"Bu grafik henüz hazır değil veya ayrı pencerede açılamıyor.": "This chart is not ready yet or cannot be opened in a new window.",
+"Tarayıcı ayrı pencereyi engelledi. Adres çubuğundan açılır pencerelere izin verip yeniden dene.": "The browser blocked the new window. Allow pop-ups from the address bar and try again.",
+"Sürükle: kutu ile yaklaş · Tekerlek: yaklaş/uzaklaş · Shift + sürükle: kaydır · Çift tık: tümü": "Drag: box zoom · Wheel: zoom in/out · Shift + drag: pan · Double-click: all",
+"Tümünü göster": "Show all",
+"PNG kaydet": "Save PNG",
+"Ctrl + tekerlek: yaklaş/uzaklaş · Shift + sürükle: kaydır · Çift tık: tümü": "Ctrl + wheel: zoom in/out · Shift + drag: pan · Double-click: all",
+"Örnek grup: ${0} Hz": "Sample group: ${0} Hz",
+"DEMO: sentetik sinyal, gerçek motor verisi değildir.": "DEMO: synthetic signal, not real engine data.",
+"Engineering Cockpit": [
+"Engineering cockpit",
+"Mühendislik kokpiti"
+],
+"Türkçe": "Türkçe",
+"Ctrl + tekerlek: yaklaş/uzaklaş · Shift + sürükle: kaydır · Çift tık: tümü · Sürükle: kutu ile yaklaş": "Ctrl + wheel: zoom in/out · Shift + drag: pan · Double-click: all · Drag: box zoom",
+"${0} kanal · ${1} s · ${2}": "${0} channels · ${1} s · ${2}",
+"${0} darbe/tur": "${0} pulses/rev",
+"N${0}: ${1} rpm sabit": "N${0}: ${1} rpm constant",
+"N${0}: ${1} nokta, ${2}–${3} s": "N${0}: ${1} points, ${2}–${3} s",
+"${0}. EO analizleri ${1} ile hesaplanıyor; Devir kutusundan değiştirebilirsin.": "${0}. EO analyses use ${1}; you can change it in the Speed box.",
+"${0} (elle)": "${0} (by hand)",
+"${0} (darbe)": "${0} (pulses)",
+"${0} (titreşimden)": "${0} (from vibration)",
+" (oran ${0})": " (ratio ${0})"
+},
+"testverisi": {
+"Test Verisi Analizi": "Test Data Analysis",
+"＋ TXT ekle": "＋ Add TXT",
+"Bir veya birkaç TXT dosyası aç ya da buraya sürükle. Veri bilgisayardan çıkmaz.": "Open one or more TXT files, or drag them here. The data stays on your computer.",
+"Testler": "Tests",
+"Hizala": "Align",
+"Sıfırla": "Reset",
+"X ekseni (tüm grafikler)": "X axis (all charts)",
+"Y ekseni (seçili grafiğe)": "Y axis (selected chart)",
+"Listelenenleri ekle": "Add listed",
+"Temizle": "Clear",
+"Hesaplanan kanal": "Calculated channel",
+"Ekle": "Add",
+"Şablon": "Template",
+"Kaydet": "Save",
+"Sil": "Delete",
+"Dışa aktar": "Export",
+"İçe aktar": "Import",
+"＋ Grafik": "＋ Chart",
+"Zoom/imleç sıfırla": "Reset zoom/cursors",
+"Açık tema": "Light theme",
+"Yazdır/PDF": "Print/PDF",
+"Tablo CSV": "Table CSV",
+"Veri CSV": "Data CSV",
+"Çizginin üstüne gel: değer çıkar. Sağ tık: çizgiyi ayarla. Tık: A, ikinci tık: B. Sürükle: zoom. Shift+sürükle: kaydır. Teker: X zoom (eksen üstünde Y zoom). Çift tık: sıfırla.": "Hover a line: value. Right-click: line settings. Click: A, second click: B. Drag: zoom. Shift+drag: pan. Wheel: X zoom (Y zoom over the axis). Double-click: reset.",
+"Hizalama parametresi": "Alignment parameter",
+"eşik": "threshold",
+"Türe veya birime göre süz": "Filter by type or unit",
+"Ara: ad, birim, sıcaklık…": "Search: name, unit, temperature…",
+"Ad, ör. dT": "Name, e.g. dT",
+"Formül, ör. {T2}-{T1}": "Formula, e.g. {T2}-{T1}",
+"Birim": "Unit",
+"oto": "auto",
+"Düz": "Solid",
+"Kesikli": "Dashed",
+"Noktalı": "Dotted",
+"Kesik-nokta": "Dash-dot",
+"Tarayıcı kayda izin vermedi; Dışa aktar ile sakla.": "The browser did not allow saving; use Export to keep it.",
+"Başlıkta sekme, noktalı virgül veya virgül ayırıcı bulunamadı.": "No tab, semicolon or comma separator found in the header.",
+"Sütun ${0}": "Column ${0}",
+"${0}: okunuyor %${1}": "${0}: reading ${1}%",
+"Formülde tanınmayan ifade: ${0} (parametre adı {} içinde, ondalık nokta ile)": "Unknown expression in formula: ${0} (parameter names go in {}, with a decimal point)",
+"${0}: ${1}${2} sütun": "${0}: ${1}${2} columns",
+" satır, ": " rows, ",
+" · Bazı testlerde yok: ${0}": " · Missing in some tests: ${0}",
+"Dosya UTF-16 kodlu. Notepad++ ile UTF-8 olarak kaydedip aç.": "The file is UTF-16. Save it as UTF-8 with Notepad++ and open it again.",
+"Dosyada veri satırı bulunamadı.": "No data rows found in the file.",
+"Zaman kaydırma, saniye": "Time shift, seconds",
+"Testi kaldır": "Remove test",
+"Kaydır (s) ": "Shift (s) ",
+"Hizalama parametresi…": "Alignment parameter…",
+"Sıcaklık": "Temperature",
+"Basınç": "Pressure",
+"Devir": "Speed",
+"Titreşim": "Vibration",
+"Debi": "Flow",
+"Kuvvet / tork": "Force / torque",
+"Elektrik": "Electrical",
+"Yüzde": "Percent",
+"Diğer": "Other",
+"Tüm türler": "All types",
+"Birim: ${0} (${1})": "Unit: ${0} (${1})",
+"Bir grafiğe en fazla ${0} parametre eklenir. Yeni grafik aç.": "A chart takes at most ${0} parameters. Open a new chart.",
+"Çizgi": "Line",
+"Bar": [
+"Bar",
+"Çubuk"
+],
+"Nokta": "Points",
+"Bar sayısı ": [
+"Number of bars ",
+"Çubuk sayısı "
+],
+"⧉ Ayrı pencere": "⧉ New window",
+"✕ Grafiği kaldır": "✕ Remove chart",
+"＋ Yatay çizgi": "＋ Horizontal line",
+"＋ Dikey çizgi": "＋ Vertical line",
+"Grafik ${0}": "Chart ${0}",
+"Tarayıcı yeni pencereyi engelledi; açılır pencereye izin ver.": "The browser blocked the new window; allow pop-ups.",
+"↩ Geri al": "↩ Put back",
+"Soldan Y parametresi seç": "Pick a Y parameter on the left",
+"TXT ekle veya Demo": "Add a TXT file or press Demo",
+"dilim ortalaması": "interval average",
+"Yatay ${0} ${1}": "Horizontal ${0} ${1}",
+"Dikey ${0}": "Vertical ${0}",
+"Renk": "Colour",
+"Kalınlık": "Width",
+"Tür": "Type",
+"Geçerli bir değer gir.": "Enter a valid value.",
+"Değer ": "Value ",
+"Eksen ": "Axis ",
+"Varsayılan": "Default",
+"Çizgiyi sil": "Delete line",
+"Çizgi ": "Line ",
+"Grafikte ${0} çizginin yerine tıkla. Sonra sürükleyerek taşıyabilirsin.": "Click the place for the ${0} line on the chart. You can drag it afterwards.",
+"Çizgi eklendi. Değerini, rengini ve türünü grafiğin üstündeki \"Çizgi\" satırından değiştir.": "Line added. Change its value, colour and type in the \"Line\" row above the chart.",
+"Parametre": "Parameter",
+"Maks": "Max",
+"Ortalama": "Mean",
+"Δ ort. (ilk teste göre)": "Δ mean (vs. first test)",
+"İmleç": "Cursor",
+"Alt limit": "Low limit",
+"Üst limit": "High limit",
+"Sağ tık: çizgi ayarı. Tık: A, ikinci tık: B. Sürükle: zoom. Shift+sürükle: kaydır. Teker: zoom.": "Right-click: line settings. Click: A, second click: B. Drag: zoom. Shift+drag: pan. Wheel: zoom.",
+"Şablon seç…": "Choose template…",
+"Şablon adı": "Template name",
+"\"${0}\" şablonunun üzerine yazılsın mı?": "Overwrite the template \"${0}\"?",
+"\"${0}\" şablonu silinsin mi?": "Delete the template \"${0}\"?",
+"${0} şablon alındı.": "${0} templates loaded.",
+"Şablon dosyası okunamadı.": "The template file could not be read.",
+"Koyu tema": "Dark theme",
+"Ad ve formül gir.": "Enter a name and a formula.",
+"Bu adda kanal zaten var.": "A channel with this name already exists.",
+"Dosyada böyle parametre yok: ${0}": "No such parameter in the file: ${0}",
+"Formülde en az bir {parametre} olmalı.": "The formula needs at least one {parameter}.",
+"Hizalama için parametre ve eşik gir.": "Enter a parameter and a threshold for alignment.",
+"Hizalama için Duration sütunu gerekli.": "Alignment needs a Duration column.",
+"Eşik geçilmedi: ${0}": "Threshold not crossed: ${0}",
+"Geçerli görünüm": "Current view"
+}
+}

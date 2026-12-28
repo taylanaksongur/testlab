@@ -1,4 +1,6 @@
-# Titreşim Analizi v5.1
+# Titreşim Analizi v5.2
+
+[English](README.en.md)
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -8,13 +10,28 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
 
+## Türkçe / İngilizce (v5.2)
+
+- Sağ üstteki **TR / EN** düğmesi iki bölümün de dilini değiştirir. Açık dosya kapanmaz, seçim hatırlanır.
+- Campbell, FFT, PSD, Overlap, EO, RMS, Bode, Orbit, SRS gibi terimler iki dilde de aynıdır. Kanal adları dosyada nasılsa öyle kalır.
+
+### Kodu değiştirenler için
+
+`ldsf-goruntuleyici.html` üretilen dosyadır, elle düzenlenmez. Kaynaklar:
+
+- `kaynak/titresim.html`: titreşim bölümü (Türkçe yazılır)
+- `test-data-grafik.html`: test verisi bölümü (Türkçe yazılır)
+- `kaynak/dil.json`: Türkçe metin → İngilizcesi
+
+Biri değişince `python3 birlestir.py` çalıştırılır (Node.js gerekir). Çevirisi olmayan metinleri ekrana yazar.
+
 ## Tek program, iki bölüm (v5.0)
 
-Üstteki **Titreşim (LDSF)** ve **Test verisi (TXT)** düğmeleri iki bölüm arasında geçer. İkisinde açık olan veri geçişte kaybolmaz. Test verisi bölümü `test-data-grafik.html` dosyasından gelir; o dosya değişince `python3 birlestir.py` çalıştırılır.
+Üstteki **Titreşim (LDSF)** ve **Test verisi (TXT)** düğmeleri iki bölüm arasında geçer. İkisinde açık olan veri geçişte kaybolmaz. 
 
 ## Devri titreşimden çıkarma (v4.19)
 
-- **Analysis settings → Devri titreşimden çıkar**: yaklaşık devrin (ör. NP 23000 rpm) çevresindeki titreşim çizgisini bütün kayıtta izler ve `NP (titreşimden)` kanalını ekler. Sonuç tahmindir, ölçüm değildir.
+- **Analiz ayarları → Devri titreşimden çıkar**: yaklaşık devrin (ör. NP 23000 rpm) çevresindeki titreşim çizgisini bütün kayıtta izler ve `NP (titreşimden)` kanalını ekler. Sonuç tahmindir, ölçüm değildir.
 - NG en az üç farklı devir kademesinde duruyorsa, NG ile orantılı değişen çizgiler (aksesuar, dişli) önce bulunup elenir. Kademe yetersizse uyarı yazar.
 - İz net değilse o bölüm boş kalır; hiç iz yoksa kanal eklenmez.
 - Yapay kayıtta sınandı (1154 s, basamaklı NG, NG'ye bağlı güçlü çizgi, gürültü): ortalama sapma 8-9 rpm, en çok 119 rpm. Gerçek NP ölçümüyle karşılaştırılmadı.
@@ -117,7 +134,7 @@ FFT, PSD, Campbell, Waterfall, EO cut ve Overall ekranlarında **Büyüklük** k
 
 ## N1 / N2 devrini elle girme (v4.4)
 
-Sağdaki **Analysis settings** panelinde **N1 / N2 devrini elle gir** bölümünü aç. Sabit devir için tek sayı (`9600`), değişen devir için her satıra `saniye ; rpm` yaz veya Excel'den iki sütun yapıştır. Noktalar arası doğrusal hesaplanır; girilen zaman aralığının dışında devir yok sayılır.
+Sağdaki **Analiz ayarları** panelinde **N1 / N2 devrini elle gir** bölümünü aç. Sabit devir için tek sayı (`9600`), değişen devir için her satıra `saniye ; rpm` yaz veya Excel'den iki sütun yapıştır. Noktalar arası doğrusal hesaplanır; girilen zaman aralığının dışında devir yok sayılır.
 
 ## v4.3 düzeltmeleri
 

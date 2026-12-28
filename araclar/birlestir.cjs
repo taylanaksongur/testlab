@@ -1,0 +1,54 @@
+// kaynak/titresim.html + test-data-grafik.html + kaynak/dil.json -> ldsf-goruntuleyici.html (TR/EN)
+const fs=require('fs'),path=require('path'),acorn=require('acorn'),R=path.join(__dirname,'..')+'/';
+const D=JSON.parse(fs.readFileSync(R+'kaynak/dil.json','utf8')),RT=fs.readFileSync(R+'araclar/dil-calisma.js','utf8');
+const HARF=/[çğıöşüÇĞİÖŞÜ]/,coz=t=>t.replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n)).replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+let hata=0;
+function cevir(html,ad){
+  const S=new Map(Object.entries(D[ad]).map(([k,v])=>[k,Array.isArray(v)?{en:v[0],tr:v[1]}:{en:v,tr:k}])),kul=new Set(),eksik=new Set();
+  const js=c=>{
+    const ast=acorn.parse(c,{ecmaVersion:'latest'}),ek=[];
+    const q=s=>JSON.stringify(s).replace(/<\/(script)/gi,'<\\/$1'),bt=s=>s.replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$\{/g,'\\${');
+    const kids=n=>{const o=[];for(const k in n){const v=n[k];if(Array.isArray(v))v.forEach(x=>x&&typeof x.type==='string'&&o.push(x));else if(v&&typeof v.type==='string')o.push(v)}return o.sort((a,b)=>a.start-b.start)};
+    const karsi=(n,p)=>p&&(p.type==='SwitchCase'&&p.test===n||p.type==='CallExpression'&&/^(includes|startsWith|endsWith|getItem|setItem|getElementById|querySelector(All)?|addEventListener)$/.test(p.callee.property?.name||p.callee.name||''));
+    let cevrildi=0;
+    const g=(n,p)=>{
+      if(n.type==='Literal'&&typeof n.value==='string'){const e=S.get(n.value);if(e){kul.add(n.value);if(!karsi(n,p)&&(e.en!==e.tr)){cevrildi++;const y=`(LG==='en'?${q(e.en)}:${q(e.tr)})`;return p?.type==='Property'&&p.key===n&&!p.computed?`[${y}]`:y}if(karsi(n,p))console.log(ad,'atlandı (karşılaştırma):',n.value)}else if(HARF.test(n.value)&&n.value.length<4000)eksik.add(n.value);return c.slice(n.start,n.end)}
+      if(n.type==='TemplateLiteral'){let k='';n.quasis.forEach((a,i)=>{k+=a.value.cooked;if(i<n.expressions.length)k+='${'+i+'}'});const e=S.get(k);if(e){kul.add(k);cevrildi++;const x=n.expressions.map(y=>g(y,n)),y=t=>'`'+t.split(/(\$\{\d+\})/).map(z=>{const m=z.match(/^\$\{(\d+)\}$/);return m?'${'+x[m[1]]+'}':bt(z)}).join('')+'`';return`(LG==='en'?${y(e.en)}:${y(e.tr)})`}if(HARF.test(k))eksek(k)}
+      let o='',i=n.start;
+      // bir kez hesaplanan metinli sabitler dil değişince yeniden kurulsun
+      if(n.type==='VariableDeclaration'&&n.kind==='const'&&(p.type==='Program'||p.ust)){const y=[];let b='';for(const d of n.declarations){const o1=cevrildi,t=d.init?g(d.init,d):'';b+=(b?',':'')+c.slice(d.start,d.init?d.init.start:d.end)+t;if(cevrildi>o1&&/^(Array|Object)Expression$/.test(d.init.type)&&d.id.type==='Identifier')y.push(`${d.id.name}=${t}`)}return(y.length?'let ':'const ')+b+';'+(y.length?`dilSabit.push(()=>{${y.join(';')}});`:'')}
+      for(const k of kids(n)){if(k.start<i)continue;if(n.type==='Program'&&k.type==='BlockStatement')k.ust=true;o+=c.slice(i,k.start)+g(k,n);i=k.end}
+      return o+c.slice(i,n.end)};
+    const eksek=k=>eksik.add(k);
+    ast.start=0;ast.end=c.length;const y=g(ast,null);acorn.parse(y,{ecmaVersion:'latest'});return y};
+  // html
+  const parca=html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->)/);let ilk=true;
+  const say=t=>{const e=S.get(t);if(e){kul.add(t);return e.tr}if(HARF.test(t))eksik.add(t);return t};
+  let s=parca.map(b=>{
+    if(/^<script/.test(b))return b.replace(/^(<script[^>]*>)([\s\S]*)(<\/script>)$/,(_,a,c,z)=>{let y=js(c);if(ilk){ilk=false;y="let LG='tr';try{LG=localStorage.aksiDil==='en'?'en':'tr'}catch{}const dilSabit=[];\n"+y}return a+y+z});
+    if(/^<(style|!--)/.test(b))return b;
+    return b.replace(/>([^<]+)(?=<)/g,(m,t)=>{const k=t.trim();return k?'>'+t.replace(k,()=>say(k)):m}).replace(/(\s(?:title|placeholder|aria-label|alt)=")([^"]*)"/g,(_,a,t)=>a+say(t)+'"').replace(/(\svalue=")(Custom reference)"/g,(_,a,t)=>a+say(t)+'"')}).join('');
+  for(const k of S.keys())if(!kul.has(k)&&!/^(\$\{0\} [^$]{1,14}| \(oran \$\{0\}\))$/.test(k))console.log(ad,'sözlükte fazla:',k.slice(0,80));
+  for(const k of eksik){hata++;console.log(ad,'ÇEVİRİSİ YOK:',k.slice(0,120))}
+  const cift=[...S.values()].filter(e=>e.en!==e.tr).map(e=>[coz(e.tr),coz(e.en)]);
+  return[s,'<script>\n'+RT.replace('/*SOZLUK*/[]',()=>JSON.stringify(cift).replace(/</g,'\\u003c'))+'</script>'];
+}
+let[a,ra]=cevir(fs.readFileSync(R+'kaynak/titresim.html','utf8'),'titresim');
+let t=fs.readFileSync(R+'test-data-grafik.html','utf8');const link='<a href="ldsf-goruntuleyici.html">Titreşim (LDSF) →</a>';
+if(t.split(link).length!==2)throw Error('test-data-grafik.html içinde geri bağlantı bulunamadı');
+let[b,rb]=cevir(t.replace(link,''),'testverisi');
+const son=(s,x)=>{const i=s.lastIndexOf('</body>');return s.slice(0,i)+x+s.slice(i)};b=son(b,rb);
+const blok=`<!--TD-->${ra}
+<script type="application/json" id="tdSrc">${JSON.stringify(b).replace(/</g,'\\u003c')}</script>
+<script>
+{const f=document.getElementById('tdFrame'),b=[document.getElementById('appLdsf'),document.getElementById('appTd')],l={tr:document.getElementById('dilTr'),en:document.getElementById('dilEn')};
+const tab=k=>{document.body.classList.toggle('td',k===1);b.forEach((e,i)=>e.setAttribute('aria-selected',i===k));if(k===1&&!f.srcdoc)f.srcdoc=JSON.parse(document.getElementById('tdSrc').textContent);
+requestAnimationFrame(()=>{if(k===1)f.contentWindow?.dispatchEvent(new Event('resize'));else dispatchEvent(new Event('resize'))})};
+b.forEach((e,i)=>e.onclick=()=>tab(i));
+const isaret=()=>{for(const k in l)l[k].setAttribute('aria-selected',LG===k)};
+f.onload=()=>f.contentWindow.dilSec?.(LG);
+for(const k in l)l[k].onclick=()=>{dilSec(k);f.contentWindow?.dilSec?.(k);isaret()};isaret()}
+</script>
+<!--/TD-->`;
+a=a.replace('<!--TD-->','');a=son(a,blok);
+fs.writeFileSync(R+'ldsf-goruntuleyici.html',a);console.log('birleştirildi:',Buffer.byteLength(a),'bayt');if(hata){console.log(hata,'metnin çevirisi yok; kaynak/dil.json dosyasına ekle');process.exitCode=1}
