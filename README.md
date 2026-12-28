@@ -8,6 +8,10 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
 
+## Test data grafik
+
+`test-data-grafik.html`: sekme ayırıcılı TXT test çıktısını (rpm, sıcaklık, basınç, zaman) grafik yapar. X ekseni seçilir, Y eksenine en fazla 12 parametre eklenir, her birim kendi eksenini alır. Bar, çizgi ve nokta grafik; PNG ve CSV kaydı. İki HTML dosyasını aynı klasöre indirirsen aralarındaki bağlantı çalışır.
+
 ## Dosya raporu (v4.18)
 
 - **Dosya raporu**: dosyadaki bütün grupları ve kanalları, programın atladıkları dahil, örnek sayısı ve ham min/maks ile listeler. Devir ve takometre kayıtları en üsttedir.
