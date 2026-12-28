@@ -35,7 +35,7 @@ body.drag header{outline:4px dashed #fff;outline-offset:-10px}
 #msg{margin:0;padding:10px max(16px,2.5vw);background:var(--zone);overflow-wrap:anywhere}#msg.bad{color:var(--warn);font-weight:600}
 #notes{padding:0 max(16px,2.5vw);background:var(--zone)}#notes summary{padding:8px 0;cursor:pointer}#notes ul{margin:0;padding:0 0 12px 20px}
 </style>
-<header><div class="brand"><span class="mark">∿</span><div><h1>AKSI <span>TURBINE LAB</span></h1><p>Engineering Cockpit · v4.14</p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf,.aksi" aria-label="LDSF dosyası aç"></label></div></header>
+<header><div class="brand"><span class="mark">∿</span><div><h1>AKSI <span>TURBINE LAB</span></h1><p>Engineering Cockpit · v4.15</p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf,.aksi" aria-label="LDSF dosyası aç"></label></div></header>
 <dialog id="smallDlg" style="background:#122033;color:#e6eef5;border:1px solid #35506a;border-radius:8px;width:min(520px,92vw);max-height:88vh"><h2 style="margin:0 0 6px">Küçük dosya kaydet</h2><p class="sub">Yalnız seçtiğin kanallar ve zaman aralığı kaydedilir. Örnekler olduğu gibi kopyalanır, değer değişmez.</p>
 <div class="bar"><button id="smAll">Hepsi</button><button id="smNone">Hiçbiri</button></div><div id="smList" style="max-height:38vh;overflow:auto;margin:8px 0;border:1px solid #35506a;border-radius:6px;padding:6px"></div>
 <div class="bar"><label>Başlangıç <input id="smA" type="text" inputmode="decimal" size="9"> s</label><label>Bitiş <input id="smB" type="text" inputmode="decimal" size="9"> s</label><button id="smFull">Tüm kayıt</button></div><p id="smInfo" role="status"></p><div class="bar"><button id="smSave">Kaydet</button><button id="smOpen" hidden>Küçük dosyayı aç</button><button id="smClose">Kapat</button></div></dialog>
@@ -361,6 +361,12 @@ async function prep(c){
   if(!c.acc)c.unit=unit;c.k=(isF||!t[0x1b]?1:num(t[0x1b]))*f;c.c=(isF||!t[0x1c]?0:num(t[0x1c]))*f;
   await index(c.f,c.d);if(c.d.at.at(-1)<c.n)fail(`${c.n} örnek bekleniyordu, ${c.d.at.at(-1)} bulundu`);
   return un;
+}
+// Dosyada kayıtlı kanal boyu [en düşük, en yüksek], kanalın biriminde; kayıt yoksa null. Önce prep gerekir
+function recorded(c){
+  const m=c.s?.[0x37],M=c.s?.[0x38];if(!m||!M||c.k===undefined)return null;
+  const conv=u=>c.code===7||c.code===8?(u.length===4?view(u).getFloat32(0,true):num(u)):c.code<3?uint(u):sint(u),a=conv(m)*c.k+c.c,b=conv(M)*c.k+c.c;
+  return Number.isFinite(a)&&Number.isFinite(b)?[Math.min(a,b),Math.max(a,b)]:null;
 }
 // Okunan ham min/maks, dosyada kayıtlı değerlerle aynı mı
 function verify(c,lo,hi,un){
@@ -971,7 +977,7 @@ $('campFull').onclick=()=>{setCockMode(false);S.tab='spec';$('sp').value=$('cock
 $('timeFocus').onclick=()=>{if(cockMode==='time'){setCockMode(S.cock);analyse()}else{cockMode='time';$('work').classList.add('time-only');$('timeFocus').textContent='↙';$('timeGraph').hidden=false}drawTime()};
 $('railReport').onclick=()=>{$('resultDetails').open=true;window.print()};
 for(const id of ['cockSpeed','cockMax','cockOrders','shaft1','shaft2'])$(id).onchange=()=>{cockCache=null;analyse()};
-function cockpitKpi(label,value,note,cls=''){const e=document.createElement('div');e.className='kpi '+cls;const a=document.createElement('small'),b=document.createElement('strong'),c=document.createElement('div');a.textContent=label;b.textContent=value;c.className='kpi-sub';c.textContent=note;e.append(a,b,c);return e}
+function cockpitKpi(label,value,note,cls=''){const e=document.createElement('div');e.className='kpi '+cls;const a=document.createElement('small'),b=document.createElement('strong'),c=document.createElement('div');a.textContent=label;b.textContent=value;c.className='kpi-sub';c.style.whiteSpace='normal';c.textContent=note;e.append(a,b,c);return e}
 function fillSpeedSelects(){
   const l=S.ch.filter(c=>c.spd).map(c=>[c.name,S.ch.indexOf(c)]);
   for(const[id,...head]of[['sp',['Yok',''],['Sabit devir','c']],['cockSpeed',['Zaman / devir yok','']],['shaft1',['Eşleştirilmedi','']],['shaft2',['Eşleştirilmedi','']]]){const e=$(id),v=e.value;e.replaceChildren(...[...head,...l].map(([n,x])=>new Option(n,x)));e.value=[...e.options].some(o=>o.value===v)?v:''}
@@ -989,7 +995,7 @@ $('manApply').onclick=()=>{
   const say1=(p,i)=>p?'N'+(i+1)+': '+(p.length===1?f4(p[0][1])+' rpm sabit':p.length+' nokta, '+f4(p[0][0])+'–'+f4(p.at(-1)[0])+' s'):null,out=P.map(say1).filter(Boolean);
   info(out.length?out.join(' · ')+'. EO analizleri '+main.name+' ile hesaplanıyor; Devir kutusundan değiştirebilirsin.':'Elle girilen devir yok.');refresh();
 };
-async function shaftPoint(id,mid){const v=$(id).value;if(v==='')return{value:'—',note:'Kanal eşleştir veya elle gir'};let c=S.ch[v];if(!c||!c.spd)return{value:'—',note:'RPM kanalı gerekli'};try{await need(c)}catch(e){return{value:'—',note:e.message}}const i=Math.round((mid-c.t0)/c.dt);if(i<0||i>=c.n)return{value:'—',note:'Zaman kapsamı dışında'};let y=await read(c,i,i+1);return{value:Number.isFinite(y[0]*c.spd)?Math.round(y[0]*c.spd).toLocaleString('en-US'):'—',note:c.name+' @ '+f4(mid)+' s'}}
+async function shaftPoint(id,mid){const v=$(id).value;if(v==='')return{value:'—',note:'Kanal eşleştir veya elle gir'};let c=S.ch[v];if(!c||!c.spd)return{value:'—',note:'RPM kanalı gerekli'};try{await need(c)}catch(e){return{value:'—',note:e.message}}const i=Math.round((mid-c.t0)/c.dt);if(i<0||i>=c.n)return{value:'—',note:'Zaman kapsamı dışında'};let y=await read(c,i,i+1);const v0=y[0]*c.spd,rpmText=x=>Math.abs(x)<10?f4(x):Math.round(x).toLocaleString('en-US'),q=recorded(c)?.map(x=>x*c.spd),top=q&&Math.max(...q.map(Math.abs));return{value:Number.isFinite(v0)?rpmText(v0):'—',note:c.name+' @ '+f4(mid)+' s'+(!q?'':top<1?' · UYARI: kayıt boyunca en yüksek '+rpmText(top)+' rpm, kanalda devir verisi yok':' · kayıtta '+rpmText(q[0])+' ile '+rpmText(q[1])+' rpm arası'+(Math.abs(v0)<.01*top?'; seçilen anda dönmüyor':''))}}
 async function updateCockpit(run){if(!S.cock||cockMode==='time'||S.busy)return;const token=++cockRevision,valid=()=>run===S.run&&token===cockRevision&&S.cock,alive=async p=>{if(!valid())return false;$('cockCampStatus').textContent='Campbell hesaplanıyor '+Math.round(p*100)+'%';await pause();return valid()};try{const c=S.on.find(c=>!c.spd&&c.acc)||S.on.find(c=>!c.spd),mid=(S.sel[0]+S.sel[1])/2,sp1=await shaftPoint('shaft1',mid),sp2=await shaftPoint('shaft2',mid);if(!valid())return;$('kpis').replaceChildren(cockpitKpi('N1 (rpm)',sp1.value,sp1.note),cockpitKpi('N2 (rpm)',sp2.value,sp2.note,'n2'),cockpitKpi('AC RMS',c?.p&&c.st?f4(c.st.rms)+' '+c.unit:'—',c?.name||'Kanal seçin'),cockpitKpi('Peak amplitude',c?.p&&c.st?f4(c.st.peak)+' '+c.unit:'—',c?.name||'Kanal seçin'));if(!c){S.cockMap=null;const[g]=canvas('cockCamp',290);g.fillStyle=css('--dim');g.fillText('Titreşim kanalı seçin.',L,40);return}
  const [a,b]=idx(c,S.sel);if(b-a<1024){S.cockMap=null;const[g]=canvas('cockCamp',290);g.fillStyle=css('--dim');g.fillText('Seçili aralık çok kısa.',L,40);$('cockCampStatus').textContent='Yetersiz örnek';return}
  const N=Math.min(fitN(b-a),2**Math.floor(Math.log2((b-a)/2))),fm=Math.max(1/(N*c.dt),Math.min(+$('cockMax').value||3000,.5/c.dt)),sp=$('cockSpeed').value===''?null:S.ch[$('cockSpeed').value],key=[S.ch.indexOf(c),a,b,N,fm,$('cockSpeed').value,c.fac].join();let F=cockCache?.key===key?cockCache.F:null;S.cockMap=null;$('campCsv').disabled=true;$('campPng').disabled=true;
