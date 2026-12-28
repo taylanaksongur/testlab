@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.19
+# Aksi Turbine Lab v5.0
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -8,12 +8,27 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
 
+## Tek program, iki bölüm (v5.0)
+
+Üstteki **Titreşim (LDSF)** ve **Test verisi (TXT)** düğmeleri iki bölüm arasında geçer. İkisinde açık olan veri geçişte kaybolmaz. Test verisi bölümü `test-data-grafik.html` dosyasından gelir; o dosya değişince `python3 birlestir.py` çalıştırılır.
+
 ## Devri titreşimden çıkarma (v4.19)
 
 - **Analysis settings → Devri titreşimden çıkar**: yaklaşık devrin (ör. NP 23000 rpm) çevresindeki titreşim çizgisini bütün kayıtta izler ve `NP (titreşimden)` kanalını ekler. Sonuç tahmindir, ölçüm değildir.
 - NG en az üç farklı devir kademesinde duruyorsa, NG ile orantılı değişen çizgiler (aksesuar, dişli) önce bulunup elenir. Kademe yetersizse uyarı yazar.
 - İz net değilse o bölüm boş kalır; hiç iz yoksa kanal eklenmez.
 - Yapay kayıtta sınandı (1154 s, basamaklı NG, NG'ye bağlı güçlü çizgi, gürültü): ortalama sapma 8-9 rpm, en çok 119 rpm. Gerçek NP ölçümüyle karşılaştırılmadı.
+
+## Test data grafik
+
+`test-data-grafik.html`: sekme ayırıcılı TXT test çıktılarını (rpm, sıcaklık, basınç, zaman) grafik ve tablo yapar.
+
+- Birden fazla test üst üste karşılaştırılır. Zaman kaydırma elle ya da bir parametrenin eşiği geçtiği ana göre yapılır.
+- X ekseni seçilir; en fazla 8 grafik açılır, her birine 12 parametre eklenir. Her birim kendi Y eksenini alır.
+- Şablon: parametre seçimi, grafik düzeni, limitler ve hesaplanan kanallar adla kaydedilir, JSON olarak dışa aktarılır.
+- Tablo: min, maks, ortalama, std, testler arası fark, A/B imleç değerleri, alt/üst limit.
+- Mouse: tık A/B imleci, sürükle zoom, Shift+sürükle kaydırma, teker zoom, çift tık sıfırlama.
+- Grafik ayrı pencerede açılabilir. PNG, yazdır/PDF, CSV çıktısı.
 
 ## Dosya raporu (v4.18)
 
