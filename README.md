@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.12
+# Aksi Turbine Lab v4.13
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,12 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Overlap ayarı (v4.13)
+
+- **Overlap** kutusu FFT bloklarının örtüşmesini belirler: %0, 25, 50, 66,7, 75, 80, 90, 95. **Otomatik**: FFT, PSD ve coherence'ta %50, haritalarda (Campbell, Waterfall, EO kesiti, seviye) %75.
+- Haritada blok sayısı sınırlıdır. Uzun seçimde istenen overlap uygulanamazsa grafiğin altında yazar.
+- Order tracking (açısal örnekleme) ve Bode kendi blok düzenini kullanır, bu ayardan etkilenmez.
 
 ## Campbell renk skalası (v4.12)
 
