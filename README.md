@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.10
+# Aksi Turbine Lab v4.11
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,11 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Campbell'da devir boşlukları ve yön kutusu (v4.11)
+
+- Uzun kayıtta Campbell ve Waterfall blokları zamana değil devire göre dağıtılır; motorun hızlı geçtiği devirler de haritada görünür. Kalan boş sütun, seçilen aralıkta o devrin olmadığını gösterir.
+- **Campbell yönü** kutusu odak görünümünde de görünür (önceden yalnız kokpit görünümündeydi).
 
 ## Campbell düzeltmesi (v4.10)
 
