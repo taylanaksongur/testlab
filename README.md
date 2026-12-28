@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.13
+# Aksi Turbine Lab v4.14
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,13 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Küçük dosya kaydetme ve uzun aralıkta overlap (v4.14)
+
+- **Küçük dosya kaydet**: seçilen kanalları ve zaman aralığını `.aksi` dosyasına yazar. Örnekler dosyadaki ham haliyle kopyalanır. Dosyayı yalnız bu program açar (**LDSF aç** ile); Testlab açmaz. Kaynak LDSF dosyasını silme.
+- 20 GB deneme dosyasından 3 kanalın tamamı (3,4 GB) 20 s'de kaydedildi; küçük dosyada ilk kanal, zaman grafiğiyle birlikte 0,6 s'de açıldı.
+- **Overlap** elle seçilirse Campbell ve Waterfall uzun aralıkta da bütün blokları hesaplar; sütunlar kendi bloklarının güç ortalamasıdır. 370 milyon örnekte %75 için 60 s, %90 için 134 s sürdü. **Otomatik** hızlı örneklemeyi kullanır.
+- Overview'daki küçük Campbell, EO kesiti ve Overall uzun aralıkta yine sınırlı sayıda blok kullanır.
 
 ## Overlap ayarı (v4.13)
 
