@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.11
+# Aksi Turbine Lab v4.12
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,12 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Campbell renk skalası (v4.12)
+
+- **Renk üst sınır** ve **Renk alt sınır** renk skalasının uçlarını belirler. Boş bırakılan sınır otomatiktir. Üst sınırı aşan değerler en üst renkle, alt sınırın altındakiler en alt renkle gösterilir.
+- Sınırlar her birim için ayrı saklanır (mm/s, mm/s², g) ve seçili **Genlik** türüne (0-tepe, RMS, tepe-tepe) göre okunur.
+- **Renk paleti**: Mor-yeşil-sarı veya Mavi-yeşil-kırmızı. **Renk**: dB (logaritmik) veya doğrusal.
 
 ## Campbell'da devir boşlukları ve yön kutusu (v4.11)
 
