@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.3
+# Titreşim Analizi v5.4
 
 [English](README.en.md)
 

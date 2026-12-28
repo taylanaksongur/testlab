@@ -1,4 +1,4 @@
-# Vibration Analysis v5.3
+# Vibration Analysis v5.4
 
 [Türkçe](README.md)
 
