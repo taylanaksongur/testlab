@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.5
+# Aksi Turbine Lab v4.6
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,10 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Titreşim hızı (v4.6)
+
+FFT, PSD, Campbell, Waterfall, EO cut ve Overall ekranlarında **Büyüklük** kutusundan **Titreşim hızı mm/s** seçilir. Hız, ivmeden frekans alanında hesaplanır (v = a / 2πf). **Hız alt frekansı** altındaki kısım dışarıda bırakılır (başlangıç değeri 10 Hz, en az 3 FFT çizgisi); üst sınır **En yüksek frekans** kutusudur. Overall her zaman RMS değeridir. Zaman grafiği ivme olarak kalır.
 
 ## Yakınlaştırma, ayrı pencere ve fare değerleri (v4.5)
 
