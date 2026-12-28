@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.7
+# Aksi Turbine Lab v4.8
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,10 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Campbell yönü (v4.8)
+
+Sağdaki **Campbell yönü** kutusu renk haritasının eksenlerini değiştirir: **Frekans dikey** (devir yatayda) veya **Frekans yatay** (devir dikeyde). Overview'daki harita, 02 menüsündeki Campbell ve ayrı pencereler birlikte döner; seçim hatırlanır.
 
 ## Büyük dosyada hızlı açılış (v4.7)
 
