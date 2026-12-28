@@ -35,7 +35,7 @@ body.drag header{outline:4px dashed #fff;outline-offset:-10px}
 #msg{margin:0;padding:10px max(16px,2.5vw);background:var(--zone);overflow-wrap:anywhere}#msg.bad{color:var(--warn);font-weight:600}
 #notes{padding:0 max(16px,2.5vw);background:var(--zone)}#notes summary{padding:8px 0;cursor:pointer}#notes ul{margin:0;padding:0 0 12px 20px}
 </style>
-<header><div class="brand"><span class="mark">∿</span><div><h1>AKSI <span>TURBINE LAB</span></h1><p>Engineering Cockpit · v4.9</p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf" aria-label="LDSF dosyası aç"></label></div></header>
+<header><div class="brand"><span class="mark">∿</span><div><h1>AKSI <span>TURBINE LAB</span></h1><p>Engineering Cockpit · v4.10</p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf" aria-label="LDSF dosyası aç"></label></div></header>
 <p id="msg" role="status">Hazırlanıyor</p>
 <details id="notes" hidden><summary></summary><ul></ul></details>
 <style>
@@ -487,7 +487,7 @@ async function toggle(c,on){
     }else{ // büyük kanal: analiz hemen başlar, zaman grafiği arka planda dolar
       const un=await prep(c);if(ch!==S.ch)return;
       const job=envelope(c,un,p=>{c.prog=p;scanStatus();if(S.on.includes(c))later('time',drawTime)});show();scanStatus();
-      job.then(note=>{c.prog=null;if(ch!==S.ch)return;if(note)S.notes.push(`${c.name}: ${note}`);showNotes();scanStatus();if(S.on.includes(c)){drawTime();if(S.cock)updateCockpit()}},e=>{c.prog=null;bad(e);if(ch===S.ch&&e.message==='iptal')scanStatus()});
+      job.then(note=>{c.prog=null;if(ch!==S.ch)return;if(note)S.notes.push(`${c.name}: ${note}`);showNotes();scanStatus();if(S.on.includes(c))drawTime()},e=>{c.prog=null;bad(e);if(ch===S.ch&&e.message==='iptal')scanStatus()});
     }
   }catch(e){bad(e)}
   showNotes();
@@ -628,23 +628,28 @@ function speeds(){
 }
 function halo(g,t,x,y){g.lineWidth=4;g.strokeStyle='#000a';g.lineJoin='round';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y);g.lineWidth=1}
 function table(head,rows){S.table={head,rows};$('gc').disabled=false}
+// Devir kanalı okunamazsa harita kaybolmaz: zaman ekseniyle çizilir ve nedeni yazılır
+async function framesSafe(c,a,b,N,maxM,sp,...rest){
+  try{return[await frames(c,a,b,N,maxM,sp,...rest),'']}
+  catch(e){if(sp===null||typeof sp==='number')throw e;return[await frames(c,a,b,N,maxM,null,...rest),`${sp.name} okunamadı (${e.message.replace(sp.name+': ','')}), zaman ekseni kullanıldı`]}
+}
 async function drawMap(alive){
   if($('freq').clientWidth<100)return;controls();S.fr=null;$('eo2').replaceChildren();
   const tab=S.tab,msg=t=>{const[g]=canvas('freq',90);g.fillStyle=css('--dim');g.fillText(t,L,40);$('fr').textContent=S.ft=t};
   const list=tab==='lvl'?vib():[S.ch[$('mc').value]].filter(Boolean);if(!list.length)return msg('Soldan bir titreşim kanalı seç.');
   const v=$('sp').value,sp=v===''?null:v==='c'?+$('rc').value||null:S.ch[v],ratio=+$('rr').value||1,EO=parseEO($('eo').value);
   if(tab==='ord'&&sp===null)return msg('EO kesiti için devir kanalı seç veya sabit devir gir.');
-  const res=[],Ns=[];
+  const res=[],Ns=[];let why='';
   for(const c of list){
     const[a,b]=idx(c,S.sel);if(b-a<1024)continue;
     const N=Math.min(fitN(b-a),2**Math.floor(Math.log2((b-a)/2))),fm=Math.max(1/(N*c.dt),Math.min(+$('fm').value||1e12,.5/c.dt)),keep=tab!=='lvl',vlo=velOn(c)?velLo(c,N):0;if(vlo&&vlo>=fm)return msg('Hız alt frekansı, en yüksek frekanstan küçük olmalı.');Ns.push(N);const key=[vlo,S.ch.indexOf(c),a,b,N,v,sp===null||typeof sp==='number'?sp:'',ratio,fm,c.fac].join();
     let F=keep&&S.F?.key===key&&S.F.ch===S.ch?S.F.F:null;
-    if(!F){F=await frames(c,a,b,N,keep?Math.min(800,Math.floor(2e7/(N/2+1))):800,sp,ratio,fm,keep,alive,vlo);if(!F)return;if(keep)S.F={key,F,ch:S.ch}}
+    if(!F){[F,why]=await framesSafe(c,a,b,N,keep?Math.min(800,Math.floor(2e7/(N/2+1))):800,sp,ratio,fm,keep,alive,vlo);if(!F)return;if(tab==='ord'&&why)return msg(why.replace(', zaman ekseni kullanıldı','')+'. EO kesiti için başka devir seç.');F.why=why;if(keep)S.F={key,F,ch:S.ch}}
     res.push([vlo?{...c,unit:'mm/s'}:c,F]);
   }
   if(!res.length)return msg('Seçilen aralık çok kısa.');
   const F0=res[0][1],r=(F0.rpm||[]).filter(isFinite),r0=Math.min(...r),r1=Math.max(...r),varies=r.length>8&&r1-r0>.1*r1,byRpm=$('xa').value==='r'&&varies,xl=byRpm?'Devir [rpm]':'Zaman [s]',notes=[];
-  if(sp===null)notes.push('Devir seçilmedi, zaman ekseni kullanıldı');else if(!r.length)notes.push('Seçilen aralıkta devir verisi yok');else if($('xa').value==='r'&&!varies)notes.push('Devir yüzde 10 altında değişiyor, zaman ekseni kullanıldı');
+  if(F0.why)notes.push(F0.why);else if(sp===null)notes.push('Devir seçilmedi, zaman ekseni kullanıldı');else if(!r.length)notes.push('Seçilen aralıkta devir verisi yok');else if($('xa').value==='r'&&!varies)notes.push('Devir yüzde 10 altında değişiyor, zaman ekseni kullanıldı');
   notes.push(`Çözünürlük ${f4(F0.df)} Hz, blok ${f4(F0.w)} s, blok aralığı ${f4(F0.step)} s`);
   notes.push(...velNote(res.map(q=>q[0]),Ns));
   if(F0.hop>F0.N)notes.push('Uzun kayıt: bloklar arasındaki kısım atlandı, kısa olaylar için aralığı daralt');
@@ -843,9 +848,9 @@ async function shaftPoint(id,mid){const v=$(id).value;if(v==='')return{value:'�
 async function updateCockpit(run){if(!S.cock||cockMode==='time'||S.busy)return;const token=++cockRevision,valid=()=>run===S.run&&token===cockRevision&&S.cock,alive=async p=>{if(!valid())return false;$('cockCampStatus').textContent='Campbell hesaplanıyor '+Math.round(p*100)+'%';await pause();return valid()};try{const c=S.on.find(c=>!c.spd&&c.acc)||S.on.find(c=>!c.spd),mid=(S.sel[0]+S.sel[1])/2,sp1=await shaftPoint('shaft1',mid),sp2=await shaftPoint('shaft2',mid);if(!valid())return;$('kpis').replaceChildren(cockpitKpi('N1 (rpm)',sp1.value,sp1.note),cockpitKpi('N2 (rpm)',sp2.value,sp2.note,'n2'),cockpitKpi('AC RMS',c?.p&&c.st?f4(c.st.rms)+' '+c.unit:'—',c?.name||'Kanal seçin'),cockpitKpi('Peak amplitude',c?.p&&c.st?f4(c.st.peak)+' '+c.unit:'—',c?.name||'Kanal seçin'));if(!c){S.cockMap=null;const[g]=canvas('cockCamp',290);g.fillStyle=css('--dim');g.fillText('Titreşim kanalı seçin.',L,40);return}
  const [a,b]=idx(c,S.sel);if(b-a<1024){S.cockMap=null;const[g]=canvas('cockCamp',290);g.fillStyle=css('--dim');g.fillText('Seçili aralık çok kısa.',L,40);$('cockCampStatus').textContent='Yetersiz örnek';return}
  const N=Math.min(fitN(b-a),2**Math.floor(Math.log2((b-a)/2))),fm=Math.max(1/(N*c.dt),Math.min(+$('cockMax').value||3000,.5/c.dt)),sp=$('cockSpeed').value===''?null:S.ch[$('cockSpeed').value],key=[S.ch.indexOf(c),a,b,N,fm,$('cockSpeed').value,c.fac].join();let F=cockCache?.key===key?cockCache.F:null;S.cockMap=null;$('campCsv').disabled=true;$('campPng').disabled=true;
- if(!F){F=await frames(c,a,b,N,Math.min(180,Math.floor(4e6/(N/2+1))),sp,1,fm,true,alive);if(!F||!valid())return;cockCache={key,F}}
- if(!valid())return;const rr=(F.rpm||[]).filter(v=>Number.isFinite(v)&&v>0),byRpm=rr.length>8&&Math.max(...rr)-Math.min(...rr)>.1*Math.max(...rr),EO=$('cockOrders').checked?parseEO($('eo').value):[];$('cockCampName').textContent=c.name+' · '+(byRpm?sp.name:'Time');mapPlot([c,F],byRpm,byRpm?'Shaft speed [rpm]':'Time [s]',EO,rr.length>0,'cockCamp');$('cockCampStatus').textContent='Δf '+f4(F.df)+' Hz · '+F.M+' blok'+(F.hop>F.N?' · seyrek blok':'')+(rr.length&&!byRpm?' · devir ~sabit, zaman ekseni':'');$('campCsv').disabled=!S.cockMap;$('campPng').disabled=!S.cockMap;
- }catch(e){if(valid()){$('cockCampStatus').textContent='Campbell: '+e.message;S.cockMap=null;$('campCsv').disabled=true;$('campPng').disabled=true}}}
+ if(!F){let why;$('cockCampStatus').textContent='Campbell hesaplanıyor';[F,why]=await framesSafe(c,a,b,N,Math.min(180,Math.floor(4e6/(N/2+1))),sp,1,fm,true,alive);if(!F||!valid())return;F.why=why;cockCache={key,F}}
+ if(!valid())return;const rr=(F.rpm||[]).filter(v=>Number.isFinite(v)&&v>0),byRpm=rr.length>8&&Math.max(...rr)-Math.min(...rr)>.1*Math.max(...rr),EO=$('cockOrders').checked?parseEO($('eo').value):[];$('cockCampName').textContent=c.name+' · '+(byRpm?sp.name:'Time');mapPlot([c,F],byRpm,byRpm?'Shaft speed [rpm]':'Time [s]',EO,rr.length>0,'cockCamp');$('cockCampStatus').textContent='Δf '+f4(F.df)+' Hz · '+F.M+' blok'+(F.hop>F.N?' · seyrek blok':'')+(F.why?' · '+F.why:!sp?' · devir seçilmedi, zaman ekseni':!rr.length?' · bu aralıkta devir yok veya 0, zaman ekseni':!byRpm?' · devir ~sabit, zaman ekseni':'');$('campCsv').disabled=!S.cockMap;$('campPng').disabled=!S.cockMap;
+ }catch(e){if(valid()){$('cockCampStatus').textContent='Campbell: '+e.message;const[g]=canvas('cockCamp',90);g.fillStyle=css('--dim');g.fillText('Campbell çizilemedi, nedeni aşağıda.',L,40);S.cockMap=null;$('campCsv').disabled=true;$('campPng').disabled=true}}}
 $('campPng').onclick=()=>{if(S.cockMap)pngExport('cockCamp','_cockpit_campbell')};
 $('campCsv').onclick=()=>{const q=S.cockMap;if(!q)return;const {c,F,C,byRpm,A}=q;if(C.cols.filter(Boolean).length*(F.K+1)>1000000){say('CSV 1 milyon satırı aşıyor. Aralığı daraltın.',true);return}let rows=[(byRpm?'RPM':'Time_s')+';RPM;Frequency_Hz;'+csvText('Amplitude '+c.unit)];for(const col of C.cols){if(!col)continue;for(let k=0;k<=F.K;k++)rows.push([col.x,Number.isFinite(col.rpm)?col.rpm:'',k*F.df,A*Math.sqrt((k===0||k===F.N/2?1:2)*col.p[k])].map(csvNum).join(';'))}save('_cockpit_campbell','.csv','\ufeff'+rows.join('\r\n'))};
 
