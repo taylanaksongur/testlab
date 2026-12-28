@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.0
+# Titreşim Analizi v5.1
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
