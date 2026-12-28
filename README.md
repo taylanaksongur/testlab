@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.18
+# Titreşim Analizi v4.18
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
