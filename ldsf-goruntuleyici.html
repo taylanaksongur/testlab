@@ -35,7 +35,7 @@ body.drag header{outline:4px dashed #fff;outline-offset:-10px}
 #msg{margin:0;padding:10px max(16px,2.5vw);background:var(--zone);overflow-wrap:anywhere}#msg.bad{color:var(--warn);font-weight:600}
 #notes{padding:0 max(16px,2.5vw);background:var(--zone)}#notes summary{padding:8px 0;cursor:pointer}#notes ul{margin:0;padding:0 0 12px 20px}
 </style>
-<header><div class="brand"><span class="mark">∿</span><div><h1>AKSI <span>TURBINE LAB</span></h1><p>Engineering Cockpit · v4.6</p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf" aria-label="LDSF dosyası aç"></label></div></header>
+<header><div class="brand"><span class="mark">∿</span><div><h1>AKSI <span>TURBINE LAB</span></h1><p>Engineering Cockpit · v4.7</p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf" aria-label="LDSF dosyası aç"></label></div></header>
 <p id="msg" role="status">Hazırlanıyor</p>
 <details id="notes" hidden><summary></summary><ul></ul></details>
 <style>
@@ -223,6 +223,12 @@ async function index(f,d){
     for(let q=m+13;q+6<=b.length;q+=6)if(b[q]===0x59&&b[q+1]===4)return uint(b.subarray(q+2,q+6));
     fail('veri bloğu boyutu bulunamadı');
   };
+  // Kestirme: hiçbir blok N'den uzun olamaz. Son blok tam kalan sayıda örnek taşıyorsa öncekilerin hepsi doludur; tek tek okumaya gerek kalmaz
+  const B=d.blocks,L=B.length-1,n=Math.max(0,...Object.keys(d.ch).map(i=>count(d,i)).filter(Number.isFinite));
+  if(L>200){
+    const got=await Promise.all([L,0,1,L>>2,L>>1,L-1].map(i=>one(B[i])));
+    if(got[0]===n-L*d.N&&got.slice(1).every(v=>v===d.N)){d.at=Array.from({length:L+1},(_,i)=>i*d.N);d.at.push(n);return}
+  }
   for(let i=0;i<d.blocks.length;i+=64)rows.push(...await Promise.all(d.blocks.slice(i,i+64).map(one)));
   const at=[0];for(const r of rows){if(!Number.isSafeInteger(r)||r<=0||r>d.N)fail("geçersiz blok örnek sayısı");at.push(at.at(-1)+r)}d.at=at;
 }
@@ -259,28 +265,72 @@ async function each(c,a,b,cb,range){
   }
   return true;
 }
-// Kanalı bir kez baştan sona okur: doğrular, küçükse saklar, büyükse min/maks özeti çıkarır
-async function load(c,tick){
-  if(c.make){const y=c.make();c.ready=true;if(c.acc)for(let i=0;i<y.length;i++)y[i]*=c.fac/c.orig[1];c.seg={a:0,b:c.n,y};return''}
+// [k0,k1) bloklarının ham min/maks özeti. Ana sayfada ve Worker içinde aynı kod çalışır
+async function scanBlocks(c,bin,k0,k1){
+  const w=SIZE[c.code],at=c.at,n=c.n,j0=Math.floor(at[k0]/bin),j1=Math.floor((Math.min(n,at[k1])-1)/bin),lo=new Float64Array(j1-j0+1).fill(Infinity),hi=new Float64Array(j1-j0+1).fill(-Infinity);
+  const get=k=>k<k1&&at[k]<n?bytes(c.f,c.blocks[k]+c.off,c.blocks[k]+c.off+(Math.min(n,at[k+1])-at[k])*w):null;let next=get(k0);
+  for(let k=k0;k<k1&&next;k++){
+    const u=await next,s=at[k],m=u.length/w;next=get(k+1);next?.catch(()=>{});
+    const y=c.code===4?null:new TYPES[c.code](u.buffer);
+    for(let i=0;i<m;){
+      const j=Math.floor((s+i)/bin),e=Math.min(m,(j+1)*bin-s);let l=lo[j-j0],h=hi[j-j0];
+      if(!y)for(let p=i*3,q=e*3;p<q;p+=3){const v=(u[p]<<8|u[p+1]<<16|u[p+2]<<24)>>8;if(v<l)l=v;if(v>h)h=v}
+      else if(c.code===6)for(;i<e;i++){const v=Number(y[i]);if(v<l)l=v;if(v>h)h=v}
+      else for(;i<e;i++){const v=y[i];if(v-v!==0)fail('NaN/Infinity örneği');if(v<l)l=v;if(v>h)h=v}
+      lo[j-j0]=l;hi[j-j0]=h;i=e;
+    }
+  }
+  return{j0,lo,hi};
+}
+// Okuma işçileri: çekirdek sayısına göre 1-4. Worker açılamazsa aynı iş ana sayfada yapılır
+const pool={free:null,size:1,wait:[],id:0};
+function startPool(){
+  pool.free=[];pool.size=Math.max(1,Math.min(4,(globalThis.navigator?.hardwareConcurrency||2)-1));
+  try{
+    const url=URL.createObjectURL(new Blob([document.getElementById('core').textContent+';onmessage=async e=>{const{c,bin,k0,k1}=e.data;try{const r=await scanBlocks(c,bin,k0,k1);postMessage({r},[r.lo.buffer,r.hi.buffer])}catch(x){postMessage({err:x.message})}}'],{type:'text/javascript'}));
+    for(let i=0;i<pool.size;i++)pool.free.push(new Worker(url));
+  }catch{pool.free=Array(1).fill(null);pool.size=1}
+}
+async function scanJob(m){
+  if(!pool.free)startPool();const w=pool.free.length?pool.free.pop():await new Promise(ok=>pool.wait.push(ok));
+  const give=v=>pool.wait.length?pool.wait.shift()(v):pool.free.push(v);
+  if(!w){try{return await scanBlocks(m.c,m.bin,m.k0,m.k1)}finally{give(null)}}
+  let back=w;try{return await new Promise((ok,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):ok(e.data.r);w.onerror=e=>{e.preventDefault?.();back=null;no(Error('worker'))};w.postMessage(m)})}
+  catch(e){if(e.message!=='worker')throw e;return scanBlocks(m.c,m.bin,m.k0,m.k1)}finally{give(back)}
+}
+// Ölçek, birim ve blok dizini: bundan sonra istenen aralık doğrudan okunabilir
+async function prep(c){
   if(!TYPES[c.code]&&c.code!==4)fail(`desteklenmeyen veri tipi ${c.code}`);
   const isF=c.code===7||c.code===8,[unit,f0,un]=unitOf(c.g),f=c.acc?c.fac:f0,t=c.types;
   if(!c.acc)c.unit=unit;c.k=(isF||!t[0x1b]?1:num(t[0x1b]))*f;c.c=(isF||!t[0x1c]?0:num(t[0x1c]))*f;
   await index(c.f,c.d);if(c.d.at.at(-1)<c.n)fail(`${c.n} örnek bekleniyordu, ${c.d.at.at(-1)} bulundu`);
-  const big=c.n>KEEP,bin=Math.ceil(c.n/ENV),r=[Infinity,-Infinity],y=big?null:new(arr(c))(c.n);
-  const env=big?{bin,lo:new Float32Array(Math.ceil(c.n/bin)).fill(Infinity),hi:new Float32Array(Math.ceil(c.n/bin)).fill(-Infinity)}:null;
-  let last=Date.now();
-  await each(c,0,c.n,async(p,s)=>{
-    if(!big)y.set(p,s);
-    else for(let i=0;i<p.length;){const j=Math.floor((s+i)/bin),e=Math.min(p.length,(j+1)*bin-s);let l=env.lo[j],h=env.hi[j];for(;i<e;i++){const v=p[i];if(v<l)l=v;if(v>h)h=v}env.lo[j]=l;env.hi[j]=h}
-    if(Date.now()-last>80){await tick?.((s+p.length)/c.n);last=Date.now()}
-  },r);
-  let note=un;const m=c.s[0x37],M=c.s[0x38];
-  if(m&&M){
-    const conv=u=>isF?(u.length===4?view(u).getFloat32(0,true):num(u)):c.code<3?uint(u):sint(u),tol=1e-6*Math.max(Math.abs(conv(m)),Math.abs(conv(M))),near=(x,z)=>Math.abs(x-z)<=tol;
-    if(!near(r[0],conv(m))||!near(r[1],conv(M)))fail('okunan değerler dosyadaki min/maks ile uyuşmuyor');
-  }else note=('min/maks kaydı yok, doğrulanamadı. '+note).trim();
-  c.ready=true;if(big)c.env=env;else c.seg={a:0,b:c.n,y};
-  return note;
+  return un;
+}
+// Okunan ham min/maks, dosyada kayıtlı değerlerle aynı mı
+function verify(c,lo,hi,un){
+  const isF=c.code===7||c.code===8,m=c.s[0x37],M=c.s[0x38];if(!m||!M)return('min/maks kaydı yok, doğrulanamadı. '+un).trim();
+  const conv=u=>isF?(u.length===4?view(u).getFloat32(0,true):num(u)):c.code<3?uint(u):sint(u),tol=1e-6*Math.max(Math.abs(conv(m)),Math.abs(conv(M))),near=(x,z)=>Math.abs(x-z)<=tol;
+  if(!near(lo,conv(m))||!near(hi,conv(M)))fail('okunan değerler dosyadaki min/maks ile uyuşmuyor');return un;
+}
+// Büyük kanalın min/maks özetini paralel çıkarır; bitince doğrular. Aynı kanal için ikinci çağrı aynı işi bekler
+function envelope(c,un,tick){
+  if(c.scan){if(tick)c.ticks.push(tick);return c.scan}
+  const bin=Math.ceil(c.n/ENV),len=Math.ceil(c.n/bin),env=c.env={bin,lo:new Float32Array(len).fill(Infinity),hi:new Float32Array(len).fill(-Infinity)},job={f:c.f,blocks:c.d.blocks,at:c.d.at,off:c.off,code:c.code,n:c.n};
+  let last=c.d.at.findIndex(v=>v>=c.n);if(last<0)last=c.d.blocks.length;const step=Math.max(1,Math.round(2e6/c.d.N)),token=c.token={},live=()=>c.token===token;
+  c.ticks=tick?[tick]:[];let done=0,lo=Infinity,hi=-Infinity,k=0,shown=0;
+  const run=async()=>{while(k<last&&live()){const k0=k,k1=k=Math.min(last,k+step),q=await scanJob({c:job,bin,k0,k1});if(!live())return;
+    for(let i=0;i<q.lo.length;i++){const a=q.lo[i],b=q.hi[i];if(!(b>=a))continue;if(a<lo)lo=a;if(b>hi)hi=b;const x=a*c.k+c.c,y=b*c.k+c.c,j=q.j0+i;if(Math.min(x,y)<env.lo[j])env.lo[j]=Math.min(x,y);if(Math.max(x,y)>env.hi[j])env.hi[j]=Math.max(x,y)}
+    done+=k1-k0;if(Date.now()-shown>200){shown=Date.now();for(const t of c.ticks)await t(done/last)}}};
+  return c.scan=(async()=>{try{if(!pool.free)startPool();await Promise.all(Array.from({length:pool.size+1},run));if(!live())fail('iptal');const note=verify(c,lo,hi,un);c.ready=true;return note}catch(e){if(live()){c.env=null;c.token=null}throw e}finally{if(live()||c.ready)c.scan=null}})();
+}
+// Kanalı tamamen hazırlar: küçükse örnekleri saklar, büyükse özetini bekler
+async function load(c,tick){
+  if(c.make){const y=c.make();c.ready=true;if(c.acc)for(let i=0;i<y.length;i++)y[i]*=c.fac/c.orig[1];c.seg={a:0,b:c.n,y};return''}
+  if(c.ready&&c.env)return'';if(c.scan)return envelope(c,'',tick);
+  const un=await prep(c);if(c.n>KEEP)return envelope(c,un,tick);
+  const r=[Infinity,-Infinity],y=new(arr(c))(c.n);let last=Date.now();
+  await each(c,0,c.n,async(p,s)=>{y.set(p,s);if(Date.now()-last>80){await tick?.((s+p.length)/c.n);last=Date.now()}},r);
+  const note=verify(c,...r,un);c.ready=true;c.seg={a:0,b:c.n,y};return note;
 }
 // İvme kanalını seçilen birime çevirir (null: dosyadaki birim); okunmuş veriler yeniden okunmadan ölçeklenir
 const ACC={'g':1/9.80665,'m/s²':1,'mm/s²':1000};
@@ -289,7 +339,9 @@ function setAcc(c,name){
   c.k*=k;c.c*=k;for(const a of[c.seg?.y,c.env?.lo,c.env?.hi])if(a)for(let i=0;i<a.length;i++)a[i]*=k;
   if(c.p)c.p=c.p.map(v=>v*k*k);if(c.mx)c.mx=c.mx.map(v=>v*k*k);if(c.st)for(const q of['mean','rms','peak','p2p'])c.st[q]*=k
 }
-const drop=c=>{c.seg=c.env=c.p=c.cache=null};
+// Kapatılan kanalın özeti bellekte kalır (en çok 20 kanal, kanal başına ~8 MB); yeniden açınca dosya okunmaz
+const kept=[];
+const drop=c=>{c.seg=c.p=c.cache=null;if(c.ready&&c.env){const i=kept.indexOf(c);if(i>=0)kept.splice(i,1);kept.push(c);if(kept.length>20)kept.shift().env=null}else{c.env=null;c.token=null;c.scan=null}};
 async function read(c,a,b){
   if(c.make&&!c.seg)await load(c);if(c.seg&&a>=c.seg.a&&b<=c.seg.b)return c.seg.y.subarray(a-c.seg.a,b-c.seg.a);
   const y=new(arr(c))(b-a);await each(c,a,b,(p,s)=>{y.set(p,s-a)});return y;
@@ -403,19 +455,30 @@ function list(){
   $('list').replaceChildren(...out);
 }
 const pause=()=>new Promise(r=>setTimeout(r));
+function scanStatus(){
+  const l=S.ch.filter(c=>c.scan&&S.on.includes(c));
+  say(l.length?`Analiz kullanılabilir. Zaman grafiği hazırlanıyor ve doğrulanıyor: ${l.map(c=>`${c.name} %${Math.round((c.prog||0)*100)}`).join(', ')}`:S.title);
+}
 async function toggle(c,on){
-  if(!on){S.on=S.on.filter(x=>x!==c);drop(c);return}
+  if(!on){S.on=S.on.filter(x=>x!==c);drop(c);scanStatus();return}
   if(S.on.length>=8)return say('Aynı anda en fazla 8 kanal gösterilir. Önce birini kapat.',true);
-  const ch=S.ch;
+  const ch=S.ch,k0=kept.indexOf(c);if(k0>=0)kept.splice(k0,1);
+  const show=()=>{c.slot=[0,1,2,3,4,5,6,7].find(k=>!S.on.some(x=>x.slot===k));S.on.push(c)};
+  const bad=e=>{if(ch!==S.ch||e.message==='iptal')return;const had=S.on.includes(c);S.on=S.on.filter(x=>x!==c);c.ready=false;drop(c);S.notes.push(`${c.name}: ${e.message}. Kanal gösterilmedi.`);showNotes();if(had){list();refresh()}say(`${c.name} gösterilmedi: ${e.message}`,true)};
   try{
-    const note=await load(c,async p=>{if(ch!==S.ch)fail('iptal');say(`${c.name} okunuyor, %${Math.round(p*100)}`);await pause()});
-    if(ch!==S.ch)return drop(c);
-    if(note)S.notes.push(`${c.name}: ${note}`);c.slot=[0,1,2,3,4,5,6,7].find(k=>!S.on.some(x=>x.slot===k));S.on.push(c);say(S.title);
-  }catch(e){if(ch!==S.ch)return;drop(c);S.notes.push(`${c.name}: ${e.message}. Kanal gösterilmedi.`);say(`${c.name} gösterilmedi: ${e.message}`,true)}
+    if(c.make||c.n<=KEEP||c.ready&&c.env){
+      const note=await load(c,async p=>{if(ch!==S.ch)fail('iptal');say(`${c.name} okunuyor, %${Math.round(p*100)}`);await pause()});
+      if(ch!==S.ch)return drop(c);if(note)S.notes.push(`${c.name}: ${note}`);show();say(S.title);
+    }else{ // büyük kanal: analiz hemen başlar, zaman grafiği arka planda dolar
+      const un=await prep(c);if(ch!==S.ch)return;
+      const job=envelope(c,un,p=>{c.prog=p;scanStatus();if(S.on.includes(c))later('time',drawTime)});show();scanStatus();
+      job.then(note=>{c.prog=null;if(ch!==S.ch)return;if(note)S.notes.push(`${c.name}: ${note}`);showNotes();scanStatus();if(S.on.includes(c)){drawTime();if(S.cock)updateCockpit()}},e=>{c.prog=null;bad(e);if(ch===S.ch&&e.message==='iptal')scanStatus()});
+    }
+  }catch(e){bad(e)}
   showNotes();
 }
 async function start(r,name,sample){
-  S.ch.forEach(drop);S.run++;r.channels.forEach(c=>setAcc(c,$('au').value));Object.assign(S,{ch:r.channels,notes:r.notes,on:[],fname:name,busy:true});$('q').value='';
+  S.ch.forEach(c=>{c.ready=false;drop(c)});kept.length=0;S.run++;r.channels.forEach(c=>setAcc(c,$('au').value));Object.assign(S,{ch:r.channels,notes:r.notes,on:[],fname:name,busy:true});$('q').value='';
   const ch=S.ch,a=Math.min(...ch.map(c=>c.t0)),b=Math.max(...ch.map(end)),c0=ch.find(c=>!c.spd)||ch[0],s0=ch.find(c=>c.spd),big=c0.n>KEEP;
   S.view=[a,b];S.all=[a,b];S.sel=big?[a,Math.min(b,a+PIECE*c0.dt)]:[a,b];
   S.title=sample?'Örnek veri gösteriliyor. Kendi LDSF dosyanı açabilir veya sayfaya sürükleyebilirsin.':`${name}: ${ch.length} kanal, ${f4(b-a)} s.`+(big?' Büyük kayıt: analiz önce ilk bölümde yapılır, aralığı grafikten değiştirebilirsin.':'');
