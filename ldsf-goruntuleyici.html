@@ -37,7 +37,7 @@ body{background:#0b111b}header{padding:12px 20px}main{grid-template-columns:260p
 #engineLabels{display:flex!important}#rpmPanel{margin-bottom:8px;padding:8px 12px}#rpmPanel .sub{margin-left:auto;margin-right:8px}
 #list label,#smList label{font-size:var(--nm,11px)!important}#list label span{overflow-wrap:normal;word-break:normal;min-width:0;flex:1}.kpi .kpi-sub{font-size:max(9px,calc(var(--nm,11px)*.85))!important}
 #nmBar{display:inline-flex;gap:3px;margin:0 8px 0 auto}#nmBar button{min-height:22px!important;padding:1px 7px!important;font-size:11px}
-</style><style>.trk-row{display:grid;grid-template-columns:1fr 96px;gap:6px;align-items:center;margin:5px 0;font-size:11px}.trk-row input,.trk-row select{width:96px;min-width:0;font-size:11px}</style></head><body>
+</style><style>#trk .trk-row{display:grid!important;grid-template-columns:minmax(0,1fr) 92px;gap:6px;align-items:center;margin:5px 0;font-size:11px}#trk .trk-row input{width:92px;min-width:0;font-size:11px}#trk .trk-row:has(select){grid-template-columns:minmax(0,1fr)}#trk .trk-row select{display:block!important;width:100%;min-width:0;font-size:11px}</style></head><body>
 <style>
 header{background:var(--strip);color:#fff;padding:16px max(16px,2.5vw);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
 header h1{font-size:32px}header p{margin:0;flex:1 1 240px}
