@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.2
+# Titreşim Analizi v5.3
 
 [English](README.en.md)
 
@@ -9,6 +9,16 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Test verisinden devir alma (v5.3)
+
+Titreşim dosyasında NG ya da NP eksikse devir, test verisinden (TXT) alınır: **Analiz ayarları → Test verisinden devir al**.
+
+- TXT dosyası menüden ya da **Test verisi (TXT)** bölümünden açılır. NG ve NP parametreleri addan bulunur, değiştirilebilir.
+- **Eşle ve al**: titreşim dosyasındaki dolu devir (NG veya NP) test verisindekiyle karşılaştırılır, zaman farkı bulunur ve `(test)` kanalları eklenir. Dosyada ölçülmüş devir varsa o kalır.
+- Devir farkı %2'yi aşarsa ya da devir sabit olduğu için zaman farkı belirsizse kanal eklenmez, nedeni yazılır. **Bu farkla al** elle yazılan farkı kullanır.
+- Test verisi olmayan yerler boş kalır. İki sistemin saat hızı aynı kabul edilir.
+- Yapay kayıtlarda sınandı: 10 Hz test verisinde zaman farkı 0,01 s içinde bulundu. Gerçek motor kaydıyla denenmedi.
 
 ## Türkçe / İngilizce (v5.2)
 

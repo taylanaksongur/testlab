@@ -714,6 +714,22 @@ $('unalign').onclick=()=>{files.forEach(F=>F.offset=0);zoom=[null,null];curA=cur
 addEventListener('resize',draw);
 // Dil değişince (yalnız birleşik programda çağrılır) kutuları yeniden kur
 globalThis.dilYenile=()=>{const f=$('kind').selectedIndex;tplList($('tpl').value);refresh();$('kind').selectedIndex=f;list();draw();readout()};
+// Titreşim bölümü devirleri buradan okur
+globalThis.devirKaynagi={
+  dosyalar:()=>files.map(F=>({name:F.name,cols:[...F.cols.map(c=>[c.name,c.unit]),...T.formulas.map(f=>[f.name,f.unit])].filter(([n])=>!isTime(n)&&!isDur(n))})),
+  ac:async l=>{const n=files.length;await openFiles(l);return files.length>n||files.some(F=>F.file===l[l.length-1])?'':$('msg').textContent},
+  oku:async(k,names)=>{
+    const F=files[k];if(!F)throw Error('Test dosyası artık açık değil.');
+    const tc=F.cols.filter(c=>isTime(c.name)||isDur(c.name)).map(c=>c.name);if(!tc.length)throw Error('Test verisinde Time veya Duration sütunu yok.');
+    const need=new Set(tc);for(const n of names)if(n){const f=formula(n);if(f)compile(f.expr).deps.forEach(d=>need.add(d));else need.add(n)}
+    const want=[...need].filter(n=>!F.data.has(n));if(want.some(n=>!F.index.has(n)))throw Error('Seçilen parametre bu testte yok.');
+    if(want.length){await readColumns(F,want);ensure()}
+    // saniyesi en düzgün artan zaman sütunu
+    const kat={ms:.001,min:60,dk:60,h:3600,hr:3600,sa:3600},art=a=>{let q=0;for(let i=1;i<a.length;i++)if(a[i]>a[i-1])q++;return q};
+    const best=tc.map(n=>[n,art(F.data.get(n))]).sort((a,b)=>b[1]-a[1])[0][0],u=kat[(F.cols.find(c=>c.name===best).unit||'').toLowerCase()]||1,X=F.data.get(best),V=names.map(n=>n?values(F,n):null);
+    const t=[],v=names.map(()=>[]);for(let i=0;i<X.length;i++){const x=X[i]*u;if(!Number.isFinite(x)||(t.length&&x<=t[t.length-1]))continue;t.push(x);V.forEach((a,j)=>v[j].push(a?a[i]:NaN))}
+    return{t,v,unit:names.map(n=>allCols().get(n)??'')};
+  }};
 globalThis.dilPencereler=()=>ui.filter(u=>u.win).map(u=>u.win.document);
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});

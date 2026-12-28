@@ -1,4 +1,4 @@
-# Vibration Analysis v5.2
+# Vibration Analysis v5.3
 
 [Türkçe](README.md)
 
@@ -12,6 +12,10 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT)** button at the top opens the second section: it plots and compares tab-separated test exports (speed, temperature, pressure, time).
+
+## Speed from test data
+
+If NG or NP is missing in the vibration file, open **Analysis settings → Take speed from test data**. The speed present in both records gives the time difference, and the missing speed is added as a `(test)` channel. No channel is added if the records do not match or the speed is too constant to align.
 
 ## Limits
 
