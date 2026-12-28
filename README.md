@@ -10,7 +10,14 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 
 ## Test data grafik
 
-`test-data-grafik.html`: sekme ayırıcılı TXT test çıktısını (rpm, sıcaklık, basınç, zaman) grafik yapar. X ekseni seçilir, Y eksenine en fazla 12 parametre eklenir, her birim kendi eksenini alır. Bar, çizgi ve nokta grafik; PNG ve CSV kaydı. İki HTML dosyasını aynı klasöre indirirsen aralarındaki bağlantı çalışır.
+`test-data-grafik.html`: sekme ayırıcılı TXT test çıktılarını (rpm, sıcaklık, basınç, zaman) grafik ve tablo yapar.
+
+- Birden fazla test üst üste karşılaştırılır. Zaman kaydırma elle ya da bir parametrenin eşiği geçtiği ana göre yapılır.
+- X ekseni seçilir; en fazla 8 grafik açılır, her birine 12 parametre eklenir. Her birim kendi Y eksenini alır.
+- Şablon: parametre seçimi, grafik düzeni, limitler ve hesaplanan kanallar adla kaydedilir, JSON olarak dışa aktarılır.
+- Tablo: min, maks, ortalama, std, testler arası fark, A/B imleç değerleri, alt/üst limit.
+- Mouse: tık A/B imleci, sürükle zoom, Shift+sürükle kaydırma, teker zoom, çift tık sıfırlama.
+- Grafik ayrı pencerede açılabilir. PNG, yazdır/PDF, CSV çıktısı.
 
 ## Dosya raporu (v4.18)
 
