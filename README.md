@@ -1,4 +1,4 @@
-# Aksi Turbine Lab v4.17
+# Aksi Turbine Lab v4.18
 
 Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz programı. Kurulum ve internet gerekmez, veri bilgisayardan çıkmaz.
 
@@ -7,6 +7,12 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## Dosya raporu (v4.18)
+
+- **Dosya raporu**: dosyadaki bütün grupları ve kanalları, programın atladıkları dahil, örnek sayısı ve ham min/maks ile listeler. Devir ve takometre kayıtları en üsttedir.
+- **Tüm dosyayı tara ve yeniden aç**: başta ve sonda bulunamayan kanal başlıklarını bütün dosyada arar. Büyük dosyada uzun sürer.
+- Ondalıklı darbe/tur değeri (ör. 22,739) doğru okunur; v4.17 bunu yanlış okuyordu.
 
 ## Ham takometreden devir (v4.17)
 
