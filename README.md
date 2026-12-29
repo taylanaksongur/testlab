@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.6
+# Titreşim Analizi v5.7
 
 [English](README.en.md)
 
@@ -18,6 +18,8 @@ Test verisi bölümü TXT'nin yanında NI **TDMS** dosyalarını da açar (LabVI
 - `Duration` ve `Time` sütunları dosyadaki dalga bilgisinden (`wf_increment`, `wf_start_time`) kurulur. Saat, bilgisayarın yerel saatidir.
 - Doğrusal, polinom, tablo, toplama ve çıkarma ölçekleri uygulanır. Termokupl, RTD, strain ve termistör ölçeği ham kaydedilmiş kanallar atlanır ve adları yazılır.
 - Birimde büyük/küçük harf ayrımı yapılmaz (RPM = Rpm = rpm); MPa ile mPa ayrı kalır (v5.6).
+- Dosya açılırken ve veri okunurken ekranın altında, ne yapıldığını yazan ilerleme çubuğu çıkar (v5.7).
+- Grafiklerde kaydırma: **✋ Kaydır** düğmesi açıkken sol tuşla sürükle; düğmeye basmadan orta tuş veya Shift + sürükle de kaydırır. Devir / zaman grafiğine yakınlaştırma da eklendi (v5.7).
 - 4 milyondan uzun kanallarda her aralığın en düşük ve en yüksek değeri gösterilir.
 - Okuyucu, npTDMS'in sınama dosyalarından 242'si ile karşılaştırıldı: 510 kanalın değerleri aynı.
 - Titreşim bölümü (FFT, Campbell) TDMS açmaz.
@@ -66,7 +68,7 @@ Biri değişince `python3 birlestir.py` çalıştırılır (Node.js gerekir). Ç
 - X ekseni seçilir; en fazla 8 grafik açılır, her birine 12 parametre eklenir. Her birim kendi Y eksenini alır.
 - Şablon: parametre seçimi, grafik düzeni, limitler ve hesaplanan kanallar adla kaydedilir, JSON olarak dışa aktarılır.
 - Tablo: min, maks, ortalama, std, testler arası fark, A/B imleç değerleri, alt/üst limit.
-- Mouse: tık A/B imleci, sürükle zoom, Shift+sürükle kaydırma, teker zoom, çift tık sıfırlama.
+- Mouse: tık A/B imleci, sürükle zoom, Shift+sürükle, orta tuş veya ✋ Kaydır ile kaydırma (dikey sürükleme eksenleri de kaydırır), teker zoom, çift tık sıfırlama.
 - Yatay ve dikey referans çizgisi eklenir, sürüklenir. Her çizginin rengi, kalınlığı ve türü ayarlanır.
 - Parametreler türe (sıcaklık, basınç, devir) veya birime göre süzülür. Çizginin üstüne gelince değeri çıkar.
 - Grafik ayrı pencerede açılabilir. PNG, yazdır/PDF, CSV çıktısı.
@@ -151,7 +153,7 @@ FFT, PSD, Campbell, Waterfall, EO cut ve Overall ekranlarında **Büyüklük** k
 
 - Fareyi grafiğe getirince değer kutusu ve artı imleç çıkar; spektrumlarda yakındaki tepenin değeri ve frekansı yazar.
 - Sürükle: seçilen kutuya yaklaşır, sürüklerken Δx ve Δy gösterir. Ana ekrandaki zaman grafiğinde sürüklemek analiz aralığını seçer.
-- **Ctrl + tekerlek**: yaklaş/uzaklaş (ayrı pencerede Ctrl gerekmez). **Shift + sürükle**: kaydır. **Çift tık** veya **Tümü**: sıfırla.
+- **Ctrl + tekerlek**: yaklaş/uzaklaş (ayrı pencerede Ctrl gerekmez). **✋ Kaydır**, **orta tuş** veya **Shift + sürükle**: kaydır (önce yakınlaştır). **Çift tık** veya **Tümü**: sıfırla.
 - **Ayrı pencere**: grafiği ikinci ekrana taşınabilen bir pencerede açar. Aynı analiz ana ekranda yeniden hesaplanınca güncellenir. Yeni dosya açılınca kapanır.
 
 ## N1 / N2 devrini elle girme (v4.4)

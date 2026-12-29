@@ -1,4 +1,4 @@
-# Vibration Analysis v5.6
+# Vibration Analysis v5.7
 
 [Türkçe](README.md)
 
@@ -19,6 +19,8 @@ If NG or NP is missing in the vibration file, open **Analysis settings → Take 
 
 ## Limits
 
+- A progress bar at the bottom of the screen shows what is being loaded (v5.7).
+- Pan on all charts: turn on **✋ Pan** and drag with the left button, or drag with the middle button / Shift + drag. Zoom was added to the speed / time chart (v5.7).
 - This is not official Siemens software. Compare one channel with a Testlab result before critical decisions.
 - Speed extracted from vibration is an estimate, not a measurement.
 - Technical terms (Campbell, FFT, PSD, EO, RMS) are the same in both languages. Channel names stay as they are in the file.
