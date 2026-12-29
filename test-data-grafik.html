@@ -317,9 +317,15 @@ function compile(expr){
   return{deps,fn};
 }
 const formula=n=>T.formulas.find(f=>f.name===n);
+// RPM, Rpm ve rpm aynı birimdir. Mega/mili ayrımı (MPa, mPa) korunur
+const birimKey=u=>{u=u.trim().replace(/\s+/g,' ');const k=u.toLowerCase();return/^m(pa|w|v|n|hz|j|a|va|ohm|ω)$/.test(k)?u[0]+k.slice(1):k};
+let birimAd=new Map();
+const birim=u=>{const k=birimKey(u);if(!birimAd.has(k))birimAd.set(k,k==='rpm'?'rpm':u.trim());return birimAd.get(k)};
+// kayıtlı eksen sınırları ve çizgiler de aynı yazımı kullanır
+function birimDuzelt(){for(const p of T.panels){const l={};for(const u in p.lim){const b=birim(u);l[b]={...p.lim[u],...l[b]}}p.lim=l;for(const q of p.refs)q.unit=birim(q.unit)}}
 function allCols(){
-  const m=new Map();for(const F of files)for(const c of F.cols)if(!m.has(c.name))m.set(c.name,c.unit);
-  for(const f of T.formulas)m.set(f.name,f.unit);return m;
+  const m=new Map();for(const F of files)for(const c of F.cols)if(!m.has(c.name))m.set(c.name,birim(c.unit));
+  for(const f of T.formulas)m.set(f.name,birim(f.unit));return m;
 }
 function values(F,name){
   const f=formula(name);if(!f)return F.data.get(name);
@@ -414,6 +420,7 @@ function demo(){
 // ---- yan panel
 function refresh(){
   const C=allCols();
+  birimDuzelt();
   $('files').replaceChildren(...files.map((F,k)=>{
     const on=el('input',{type:'checkbox',checked:F.on,onchange:()=>{F.on=on.checked;draw()}});
     const off=el('input',{type:'number',step:'any',value:F.offset||'',placeholder:'0',title:'Zaman kaydırma, saniye',onchange:()=>{F.offset=+off.value||0;draw()}});

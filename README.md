@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.5
+# Titreşim Analizi v5.6
 
 [English](README.en.md)
 
@@ -17,6 +17,7 @@ Test verisi bölümü TXT'nin yanında NI **TDMS** dosyalarını da açar (LabVI
 - Aynı zaman eksenini paylaşan kanallar bir test olarak açılır; farklı hızdaki gruplar listede ayrı görünür.
 - `Duration` ve `Time` sütunları dosyadaki dalga bilgisinden (`wf_increment`, `wf_start_time`) kurulur. Saat, bilgisayarın yerel saatidir.
 - Doğrusal, polinom, tablo, toplama ve çıkarma ölçekleri uygulanır. Termokupl, RTD, strain ve termistör ölçeği ham kaydedilmiş kanallar atlanır ve adları yazılır.
+- Birimde büyük/küçük harf ayrımı yapılmaz (RPM = Rpm = rpm); MPa ile mPa ayrı kalır (v5.6).
 - 4 milyondan uzun kanallarda her aralığın en düşük ve en yüksek değeri gösterilir.
 - Okuyucu, npTDMS'in sınama dosyalarından 242'si ile karşılaştırıldı: 510 kanalın değerleri aynı.
 - Titreşim bölümü (FFT, Campbell) TDMS açmaz.
