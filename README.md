@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.4
+# Titreşim Analizi v5.5
 
 [English](README.en.md)
 
@@ -9,6 +9,17 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## TDMS dosyaları (v5.5)
+
+Test verisi bölümü TXT'nin yanında NI **TDMS** dosyalarını da açar (LabVIEW, DIAdem, DAQmx). Kurulum gerekmez, dosya bilgisayardan çıkmaz.
+
+- Aynı zaman eksenini paylaşan kanallar bir test olarak açılır; farklı hızdaki gruplar listede ayrı görünür.
+- `Duration` ve `Time` sütunları dosyadaki dalga bilgisinden (`wf_increment`, `wf_start_time`) kurulur. Saat, bilgisayarın yerel saatidir.
+- Doğrusal, polinom, tablo, toplama ve çıkarma ölçekleri uygulanır. Termokupl, RTD, strain ve termistör ölçeği ham kaydedilmiş kanallar atlanır ve adları yazılır.
+- 4 milyondan uzun kanallarda her aralığın en düşük ve en yüksek değeri gösterilir.
+- Okuyucu, npTDMS'in sınama dosyalarından 242'si ile karşılaştırıldı: 510 kanalın değerleri aynı.
+- Titreşim bölümü (FFT, Campbell) TDMS açmaz.
 
 ## Test verisinden devir alma (v5.3)
 

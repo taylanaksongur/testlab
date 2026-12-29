@@ -39,8 +39,8 @@ body.drag header{outline:3px dashed var(--key);outline-offset:-8px}
 @media print{header,#msg,aside,.tools,.phead button,.phead select,.chips,.ylim,.ledit{display:none!important}main{display:block}canvas{height:auto!important;min-height:0!important}.panel{break-inside:avoid;border:0}td input{border:0}}
 </style></head><body>
 <header><h1>Test Verisi Analizi</h1><a href="ldsf-goruntuleyici.html">Titreşim (LDSF) →</a>
-<label class="file">＋ TXT ekle<input id="file" type="file" accept=".txt,.csv,.tsv,.dat" multiple></label><button id="demo">Demo</button></header>
-<p id="msg" role="status">Bir veya birkaç TXT dosyası aç ya da buraya sürükle. Veri bilgisayardan çıkmaz.</p>
+<label class="file">＋ Dosya ekle<input id="file" type="file" accept=".txt,.csv,.tsv,.dat,.tdms" multiple></label><button id="demo">Demo</button></header>
+<p id="msg" role="status">Bir veya birkaç TXT ya da TDMS dosyası aç veya buraya sürükle. Veri bilgisayardan çıkmaz.</p>
 <main>
 <aside>
 <h3 style="margin-top:0">Testler</h3><div id="files"></div>
@@ -105,6 +105,7 @@ function parseHeader(line){
 }
 // Dosyayı parça parça okur, yalnız istenen sütunları sayıya çevirir
 async function readColumns(F,names){
+  if(F.tdms)return tdmsOku(F,names);
   const want=names.map(n=>F.index.get(n)),f=F.file,CHUNK=1<<23,out=new Map(want.map(i=>[i,[]])),dec=new TextDecoder('latin1');
   const need=new Set(want),times=new Set(want.filter(i=>isTime(F.cols[i].name))),last=Math.max(...want);
   let rest='',n=0,first=true;
@@ -137,6 +138,170 @@ async function readColumns(F,names){
   F.rows=n;want.forEach((i,k)=>F.data.set(names[k],Float64Array.from(out.get(i))));
 }
 
+// ---- TDMS (National Instruments) okuyucu: dosyanın tamamı belleğe alınmaz
+const TDT={1:[1,'getInt8',Int8Array],2:[2,'getInt16',Int16Array],3:[4,'getInt32',Int32Array],4:[8,'getBigInt64'],5:[1,'getUint8',Uint8Array],6:[2,'getUint16',Uint16Array],7:[4,'getUint32',Uint32Array],8:[8,'getBigUint64'],9:[4,'getFloat32',Float32Array],10:[8,'getFloat64',Float64Array],0x19:[4,'getFloat32',Float32Array],0x1A:[8,'getFloat64',Float64Array],0x21:[1,'getUint8',Uint8Array],0x44:[16],0x20:[0],0x08000C:[8],0x10000D:[16]};
+const DQT={0:5,1:1,2:6,3:2,4:7,5:3,6:8,7:4,8:9,9:10,0xFFFFFFFF:0x44},HAM=0xFFFFFFFF,E1904=2082844800,ENCOK=4e6;
+const yerel=t=>t-new Date(t*1000).getTimezoneOffset()*60;
+// Küçük parçaları tek tek değil, pencere halinde okur
+function pencere(file){
+  let a=0,b=0,buf=null,W=1<<16;
+  return async(pos,len)=>{
+    if(pos<a||pos+len>b){W=pos>=a&&pos<=b+W?Math.min(W*2,1<<23):1<<16;a=pos;const q=await file.slice(pos,Math.min(file.size,pos+Math.max(W,len))).arrayBuffer();buf=q;b=pos+q.byteLength;if(pos+len>b)throw Error('TDMS dosyası eksik veya bozuk.')}
+    return new DataView(buf,pos-a,len);
+  };
+}
+async function tdmsParse(file,tick){
+  const oku=pencere(file),obj=new Map(),utf=new TextDecoder();let pos=0,liste=[],duzen=null,say0=0;
+  const damga=(v,o,le)=>{const s=Number(v.getBigInt64(o+(le?8:0),le)),f=Number(v.getBigUint64(o+(le?0:8),le))/2**64;return s-E1904+f};
+  while(pos+28<=file.size){
+    let v=await oku(pos,28);const tag=String.fromCharCode(v.getUint8(0),v.getUint8(1),v.getUint8(2),v.getUint8(3));
+    if(tag!=='TDSm'){if(!pos)throw Error(tag==='TDSh'?'Bu bir tdms_index dosyası; asıl .tdms dosyasını aç.':'Bu dosya TDMS değil.');break}
+    const toc=v.getUint32(4,true),le=!(toc&64),nx=v.getBigUint64(12,le),ro=v.getBigUint64(20,le),bas=pos+28;
+    let son=nx===0xFFFFFFFFFFFFFFFFn?file.size:bas+Number(nx);const kesik=son>=file.size&&(nx===0xFFFFFFFFFFFFFFFFn||son>file.size);if(son>file.size)son=file.size;
+    if(ro===0xFFFFFFFFFFFFFFFFn)break;const ham=bas+Number(ro);if(ham>file.size)break;
+    if(toc&2){
+      v=await oku(bas,ham-bas);let o=0;const u32=()=>(o+=4,v.getUint32(o-4,le)),u64=()=>(o+=8,Number(v.getBigUint64(o-8,le))),str=()=>{const n=u32(),q=utf.decode(new Uint8Array(v.buffer,v.byteOffset+o,n));o+=n;return q};
+      const yeni=toc&4?[]:liste.slice(),yer=new Map(yeni.map((q,i)=>[q.ob,i]));
+      for(let n=u32();n>0;n--){
+        const yol=str();let ob=obj.get(yol);if(!ob)obj.set(yol,ob={yol,p:{},parca:[],n:0,ix:null});
+        const h=u32();let ix=null;
+        if(h===0)ix=ob.ix;
+        else if(h===0x1269||h===0x126A){
+          const tip=u32();u32();const say=u64(),sc=[];for(let q=u32();q>0;q--){const t=u32(),b=u32(),f=u32();if(h===0x126A){o+=1;sc.push({t:DQT[t],b,f:f>>3,bit:f&7,id:u32()})}else{u32();sc.push({t:DQT[t],b,f,id:u32()})}}
+          const w=[];for(let q=u32();q>0;q--)w.push(u32());ix={dq:true,tip,say,sc,w};
+        }else if(h!==HAM){const tip=u32();u32();const say=u64();if(!TDT[tip])throw Error(`Desteklenmeyen TDMS veri türü: ${tip}`);ix={tip,say,boy:tip===0x20?u64():say*TDT[tip][0]}}
+        if(ix?.sc?.some(c=>!c.t))throw Error('Desteklenmeyen DAQmx veri türü.');if(ix)ob.ix=ix;const kayit={ob,ix};if(yer.has(ob))yeni[yer.get(ob)]=kayit;else{yer.set(ob,yeni.length);yeni.push(kayit)}
+        for(let q=u32();q>0;q--){const ad=str(),t=u32();let d;if(t===0x20)d=str();else if(t===0x44){d=damga(v,o,le);o+=16}else{const T=TDT[t];if(!T||!T[1])throw Error(`Desteklenmeyen TDMS veri türü: ${t}`);d=Number(v[T[1]](o,le));o+=T[0]}ob.p[ad]=d}
+      }
+      liste=yeni;duzen=null;
+    }
+    if(toc&8&&son>ham){
+      const ara=!!(toc&32);
+      if(!duzen||duzen.ara!==ara){
+        const L=liste.filter(q=>q.ix&&q.ix.say>0),dq=L.some(q=>q.ix.dq);let boy=0;const K=[];
+        if(dq){
+          if(!L.every(q=>q.ix.dq&&String(q.ix.w)===String(L[0].ix.w)))throw Error('Bu TDMS dosyasında karışık DAQmx yapısı var, okunamıyor.');
+          const w=L[0].ix.w,nn=w.map((_,b)=>Math.max(0,...L.filter(q=>q.ix.sc.some(c=>c.b===b)).map(q=>q.ix.say))),yer=[];w.forEach((x,b)=>{yer.push(boy);boy+=x*nn[b]});
+          for(const q of L)K.push({ob:q.ob,say:q.ix.say,sc:q.ix.sc.map(c=>({...c,of:yer[c.b]+c.f,ad:w[c.b],bb:yer[c.b]})),tip:q.ix.tip});
+        }else if(ara){if(L.some(q=>q.ix.say!==L[0].ix.say||q.ix.tip===0x20))throw Error('TDMS dosyasının kanal düzeni desteklenmiyor.');const g=L.reduce((a,q)=>a+TDT[q.ix.tip][0],0);let of=0;for(const q of L){K.push({ob:q.ob,say:q.ix.say,tip:q.ix.tip,of,ad:g});of+=TDT[q.ix.tip][0]}boy=g*Math.max(0,...L.map(q=>q.ix.say))}
+        else for(const q of L){K.push({ob:q.ob,say:q.ix.say,tip:q.ix.tip,of:boy,ad:TDT[q.ix.tip][0],dolu:q.ix.boy});boy+=q.ix.boy}
+        duzen={ara,boy,K};
+      }
+      const{boy,K}=duzen;
+      if(boy>0){
+        const tum=Math.floor((son-ham)/boy),art=(son-ham)-tum*boy;
+        // tamamlanmış bölümde kısa son parça sıkıştırılmıştır: her kanal aynı oranda kısalır
+        if(art>0&&!kesik&&!ara&&!K.some(k=>k.sc||k.tip===0x20)){
+          let of=0;for(const k of K){const m=Math.floor(k.say*art/boy);if(tum){k.ob.parca.push({ham,tum,boy,k,ek:0,le});k.ob.n+=k.say*tum}if(m){k.ob.parca.push({ham:ham+tum*boy,tum:1,boy:art,k:{...k,say:m,of},ek:0,le});k.ob.n+=m}k.ob.tip=k.tip;of+=m*k.ad}
+        }else for(const k of K){
+          let n=k.say*tum,ek=0;
+          // yarım kalan son parça: yalnız tam yazılmış örnekler
+          if(art>0){if(k.sc)ek=k.say;else if(k.tip!==0x20)ek=Math.max(0,Math.min(k.say,Math.floor((art-(ara?0:k.of))/k.ad)));if(k.sc)for(const c of k.sc)ek=Math.max(0,Math.min(ek,Math.floor((art-c.bb)/c.ad)))}
+          if(n+ek){k.ob.parca.push({ham,tum,boy,k,ek,le});k.ob.n+=n+ek;k.ob.tip=k.tip}
+        }
+      }
+    }
+    if(son<=pos||kesik)break;pos=son;if(++say0%2000===0&&tick)tick(pos/file.size);
+  }
+  return obj;
+}
+const tdmsAd=y=>[...y.matchAll(/\/'((?:[^']|'')*)'/g)].map(m=>m[1].replace(/''/g,"'"));
+// NI ölçekleme zinciri; null: ham değer zaten son değer
+function tdmsOlcek(...P){
+  for(const p of P){
+    let n=p.NI_Number_Of_Scales;if(n===undefined){n=0;for(const k in p){const m=k.match(/^NI_Scale\[(\d+)\]_Scale_Type$/);if(m)n=Math.max(n,+m[1]+1)}}
+    if(!n||p.NI_Scaling_Status==='scaled')continue;
+    const S=[];
+    for(let i=0;i<n;i++){
+      const o=`NI_Scale[${i}]_`,t=p[o+'Scale_Type'],g=k=>p[o+t+'_'+k],src=g('Input_Source')??HAM;
+      if(t===undefined)S.push({id:i});
+      else if(t==='Linear'){const a=g('Slope'),b=g('Y_Intercept');S.push({src,f:x=>x*a+b})}
+      else if(t==='Polynomial'){const c=Array.from({length:g('Coefficients_Size')??4},(_,j)=>g(`Coefficients[${j}]`));S.push({src,f:x=>{let y=0;for(let j=c.length-1;j>=0;j--)y=y*x+c[j];return y}})}
+      else if(t==='Table'){const m=g('Pre_Scaled_Values_Size');let X=Array.from({length:m},(_,j)=>g(`Pre_Scaled_Values[${j}]`)),Y=X.map((_,j)=>g(`Scaled_Values[${j}]`));if(X[0]>X[m-1]){X.reverse();Y.reverse()}S.push({src,f:x=>{if(!(x>X[0]))return x===x?Y[0]:NaN;if(x>=X[m-1])return Y[m-1];let a=0,b=m-1;while(b-a>1){const q=(a+b)>>1;X[q]<=x?a=q:b=q}return Y[a]+(Y[b]-Y[a])*(x-X[a])/(X[b]-X[a])}})}
+      else if(t==='Add'||t==='Subtract')S.push({l:g('Left_Operand_Input_Source'),r:g('Right_Operand_Input_Source'),e:t==='Add'?1:-1});
+      else if(t==='AdvancedAPI')S.push({src,f:x=>x});
+      else return{yok:t};
+    }
+    const h=(i,D,q)=>{if(i===HAM)return D.ham[q];const s=S[i];return s.id!==undefined?D[s.id][q]:s.f?s.f(h(s.src,D,q)):h(s.r,D,q)+s.e*h(s.l,D,q)};
+    return{f:(D,q)=>h(n-1,D,q)};
+  }
+  return null;
+}
+function tdmsCoz(v,of,ad,tip,le,n,bit){
+  const out=new Float64Array(n);
+  if(tip===0x44){for(let i=0,o=of;i<n;i++,o+=ad)out[i]=Number(v.getBigInt64(o+(le?8:0),le))-E1904+Number(v.getBigUint64(o+(le?0:8),le))/2**64;return out}
+  const[b,g,A]=TDT[tip];
+  if(A&&le&&ad===b&&bit===undefined){const s=v.byteOffset+of;out.set(s%b?new A(v.buffer.slice(s,s+n*b)):new A(v.buffer,s,n));return out}
+  if(b===8&&tip!==10&&tip!==0x1A)for(let i=0,o=of;i<n;i++,o+=ad)out[i]=Number(v[g](o,le));else for(let i=0,o=of;i<n;i++,o+=ad)out[i]=v[g](o,le);
+  if(bit!==undefined)for(let i=0;i<n;i++)out[i]=out[i]>>bit&1;return out;
+}
+// Bir kanalı okur. adim>1 ise her aralığın en düşük ve en yüksek değeri tutulur
+async function tdmsKanal(file,c,adim,tick){
+  const oku=pencere(file),N=c.ob.n,out=new Float64Array(adim>1?2*Math.ceil(N/adim):N).fill(NaN);let w=0,lo=Infinity,hi=-Infinity,t0=0;
+  const koy=(D,n)=>{const f=c.olcek?.f;for(let q=0;q<n;q++){const y=f?f(D,q):D.ham[q];if(adim===1)out[w++]=y;else{if(y<lo)lo=y;if(y>hi)hi=y;if(++w%adim===0||w===N){const b=2*Math.floor((w-1)/adim);if(lo<=hi){out[b]=lo;out[b+1]=hi}lo=Infinity;hi=-Infinity}}}};
+  for(const p of c.ob.parca){
+    const{k,le}=p;
+    for(let j=0;j<p.tum+(p.ek?1:0);j++){
+      const n=j<p.tum?k.say:p.ek,s0=p.ham+j*p.boy;
+      if(k.tip===0x20){const v=await oku(s0+k.of,k.dolu),D={ham:new Float64Array(n)},d=new TextDecoder();for(let i=0,a=0;i<n;i++){const b=v.getUint32(4*i,le);D.ham[i]=stamp(d.decode(new Uint8Array(v.buffer,v.byteOffset+4*n+a,b-a)));a=b}koy(D,n);continue}
+      const AD=k.sc?Math.max(...k.sc.map(x=>x.ad)):k.ad,M=Math.max(1,Math.floor((1<<23)/AD));
+      for(let i=0;i<n;i+=M){
+        const m=Math.min(M,n-i),D={};
+        if(k.sc)for(const x of k.sc){const v=await oku(s0+x.of+i*x.ad,(m-1)*x.ad+TDT[x.t][0]);D[x.id]=tdmsCoz(v,0,x.ad,x.t,le,m,x.bit);D.ham??=D[x.id]}
+        else{const v=await oku(s0+k.of+i*k.ad,(m-1)*k.ad+TDT[k.tip][0]);D.ham=tdmsCoz(v,0,k.ad,k.tip,le,m)}
+        koy(D,m);const t=Date.now();if(tick&&t-t0>200){t0=t;tick(w/N);await new Promise(q=>setTimeout(q))}
+      }
+    }
+  }
+  return out;
+}
+// Dosyadaki kanalları, aynı zaman eksenini paylaşan takımlara ayırır; her takım bir test olur
+async function tdmsAc(file,tick){
+  const O=await tdmsParse(file,tick),kok=O.get('/')?.p||{},T0=new Map(),atla=[];
+  for(const ob of O.values()){
+    const a=tdmsAd(ob.yol);if(a.length!==2||!ob.n)continue;const[g,ad]=a,p=ob.p,gp=O.get("/'"+g.replace(/'/g,"''")+"'")?.p||{};
+    if(ob.tip===0x20&&!isTime(ad)||ob.tip===0x08000C||ob.tip===0x10000D){atla.push(ad);continue}
+    if(ob.parca.some(q=>(q.k.tip===0x20||q.k.tip===0x44)!==(ob.tip===0x20||ob.tip===0x44))){atla.push(ad);continue}
+    const olcek=ob.tip===0x20||ob.tip===0x44?null:tdmsOlcek(p,gp,kok);if(olcek?.yok||(ob.tip===HAM&&!olcek)){atla.push(`${ad} (${olcek?.yok||'DAQmx'})`);continue}
+    const inc=p.wf_increment>0?p.wf_increment:0,c={ob,g,ad,unit:String(p.unit_string||p.NI_UnitDescription||p.Unit||p.unit||'').trim(),olcek,inc,of:+p.wf_start_offset||0,t0:typeof p.wf_start_time==='number'&&p.wf_start_time>0?p.wf_start_time:null,xb:p.wf_xunit_string||'',xa:p.wf_xname||''};
+    const key=inc?`w|${ob.n}|${inc}|${c.of}|${c.t0}`:`g|${g}|${ob.n}`;if(!T0.has(key))T0.set(key,[]);T0.get(key).push(c);
+  }
+  // dalga bilgisi olmayan kanal, aynı gruptaki aynı uzunlukta dalga takımına katılır
+  for(const[k,l]of[...T0])if(k[0]==='g'){const h=[...T0].filter(([q,m])=>q[0]==='w'&&m[0].ob.n===l[0].ob.n&&m.some(c=>c.g===l[0].g));if(h.length===1){h[0][1].push(...l);T0.delete(k)}}
+  const out=[];
+  for(const l of T0.values()){
+    const n=l[0].ob.n,adim=n>ENCOK?Math.ceil(2*n/ENCOK):1,cols=[],ad=new Set(),coklu=new Set(l.map(c=>c.g)).size>1,ayni=new Map();for(const c of l)ayni.set(c.ad,(ayni.get(c.ad)||0)+1);
+    const ekle=(name,unit,c)=>{let q=name,i=2;while(ad.has(q))q=`${name} (${i++})`;ad.add(q);cols.push({i:cols.length,name:q,unit,...c})};
+    const w=l.find(c=>c.inc),sure=!w?.xb||/^(s|sec|saniye|seconds?|sn)$/i.test(w.xb),kan=[];let zam=null,dur=false;
+    for(const c of l){
+      let name=ayni.get(c.ad)>1&&coklu?`${c.g}/${c.ad}`:c.ad,z=null;
+      if(c.ob.tip===0x44||c.ob.tip===0x20){z=c.ob.tip===0x44?'d':'s';if(!isTime(name))name='Time '+name}
+      else if(isTime(name)){const kk={...c,ob:{...c.ob,n:Math.min(c.ob.n,c.ob.parca[0].k.say),parca:[{...c.ob.parca[0],tum:Math.min(1,c.ob.parca[0].tum),ek:c.ob.parca[0].tum?0:c.ob.parca[0].ek}]}};const y=kk.ob.n<=1e6?(await tdmsKanal(file,kk,1))[0]:NaN;z=y>2.2e9&&y<6e9?'n':y>1e9&&y<=2.2e9?'u':null;if(!z)name=`Duration (${name})`}
+      if(isDur(name))dur=true;const k={name,unit:c.unit,c,z};if(z)zam??=k;kan.push(k);
+    }
+    const on=[];
+    if(w&&!sure)on.push([w.xa||'X',w.xb,{tur:'x',inc:w.inc,of:w.of}]);
+    else if(!dur&&w){on.push(['Duration','s',{tur:'x',inc:w.inc,of:w.of}]);dur=true}
+    else if(!dur&&zam){on.push(['Duration','s',{tur:'fark',zam}]);dur=true}
+    if(!zam&&w&&sure&&w.t0!==null)on.push(['Time','',{tur:'x',inc:w.inc,of:yerel(w.t0)+w.of}]);
+    if(!on.length&&!dur&&!zam)on.push(['Index','',{tur:'x',inc:1,of:0}]);
+    for(const q of on)ekle(...q);for(const k of kan)ekle(k.name,k.unit,{tur:'k',c:k.c,z:k.z});
+    out.push({cols,adim,rows:adim>1?2*Math.ceil(n/adim):n,n,grup:[...new Set(l.map(c=>c.g))]});
+  }
+  if(!out.length)throw Error(atla.length?`Dosyada okunabilen sayısal kanal yok. Atlanan: ${atla.slice(0,8).join(', ')}`:'Dosyada veri bulunamadı.');
+  return{out:out.sort((a,b)=>b.cols.length-a.cols.length),atla};
+}
+async function tdmsOku(F,names){
+  const zamanla=async c=>{const y=await tdmsKanal(F.file,c.c,F.adim,p=>say(`${F.name}: okunuyor %${Math.min(100,Math.round(p*100))}`));if(c.z&&c.z!=='s')for(let i=0;i<y.length;i++)y[i]=yerel(c.z==='n'?y[i]-E1904:y[i]);return y};
+  for(const n of names){
+    const c=F.cols[F.index.get(n)];let y;
+    if(c.tur==='k')y=await zamanla(c);
+    else if(c.tur==='fark'){y=await zamanla(c.zam);let i=0;while(i<y.length&&!(y[i]===y[i]))i++;const a=y[i];for(i=0;i<y.length;i++)y[i]-=a}
+    else y=F.adim>1?Float64Array.from({length:F.rows},(_,i)=>c.of+((i>>1)*F.adim+(i&1?F.adim/2:0))*c.inc):Float64Array.from({length:F.rows},(_,i)=>c.of+i*c.inc);
+    F.data.set(n,y);
+  }
+}
+// ---- /TDMS
 // ---- hesaplanan kanal: yalnız sayı, işlem ve aşağıdaki fonksiyonlara izin verilir
 function compile(expr){
   const deps=[];
@@ -196,7 +361,7 @@ async function ensure(){
   busy=false;
   if(err)say(err,true);else if(files.length){
     const miss=[T.x,...selected()].filter(n=>!formula(n)&&files.some(F=>!F.index.has(n)));
-    say(files.map(F=>`${F.name}: ${F.rows?F.rows.toLocaleString(yer())+' satır, ':''}${F.cols.length} sütun`).join(' · ')+(miss.length?` · Bazı testlerde yok: ${miss.join(', ')}`:''),!!miss.length);
+    say(files.map(F=>`${F.name}: ${F.rows?F.rows.toLocaleString(yer())+' satır, ':''}${F.cols.length} sütun`).join(' · ')+(miss.length?` · Bazı testlerde yok: ${miss.join(', ')}`:'')+files.filter(F=>F.adim>1).map(F=>` ${F.name}: çok uzun kayıt; her ${F.adim} örnekten en düşük ve en yüksek olanı gösterilir, ortalama yaklaşıktır.`).join(''),!!miss.length);
   }
   draw();
 }
@@ -208,7 +373,17 @@ function defaults(){
   if(!C.has(T.x))T.x=[...C.keys()].find(isDur)||[...C.keys()][0];
 }
 async function openFiles(list){
+  let not='';
   for(const f of list)try{
+    const imza=String.fromCharCode(...new Uint8Array(await f.slice(0,4).arrayBuffer()));
+    if(imza==='TDSm'||imza==='TDSh'||/\.tdms(_index)?$/i.test(f.name)){
+      if(imza==='TDSh'&&list.length>1)continue;
+      const{out,atla}=await tdmsAc(f,p=>say(`${f.name}: okunuyor %${Math.min(100,Math.round(p*100))}`)),ad=f.name.replace(/\.[^.]+$/,'');
+      if(files.some(F=>!F.file))files=[];
+      for(const o of out)files.push(newFile(out.length>1?`${ad} · ${o.grup.slice(0,3).join(', ')}`:ad,o.cols,{file:f,tdms:true,adim:o.adim,rows:o.rows}));
+      if(atla.length)not+=` ${ad}: okunamayan ${atla.length} kanal atlandı: ${atla.slice(0,8).join(', ')}.`;
+      continue;
+    }
     const head=new Uint8Array(await f.slice(0,1<<20).arrayBuffer());
     if((head[0]===255&&head[1]===254)||(head[0]===254&&head[1]===255))throw Error('Dosya UTF-16 kodlu. Notepad++ ile UTF-8 olarak kaydedip aç.');
     let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(head,{stream:true})}catch{t=new TextDecoder('windows-1254').decode(head)}
@@ -219,7 +394,7 @@ async function openFiles(list){
     if(files.some(F=>!F.file))files=[];
     files.push(newFile(f.name.replace(/\.[^.]+$/,''),cols,{file:f,sep,decComma}));
   }catch(e){say(`${f.name}: ${e.message}`,true);return}
-  defaults();refresh();
+  defaults();refresh();if(not)ensure().then(()=>say($('msg').textContent+not,true));
 }
 const newFile=(name,cols,more)=>({name,cols,index:new Map(cols.map(c=>[c.name,c.i])),data:new Map(),calc:new Map(),rows:0,offset:0,on:true,...more});
 function demo(){
@@ -357,7 +532,7 @@ function drawPanel(u,p,R){
   const g=cv.getContext('2d'),c=TH[theme],P=PAL[theme];g.scale(dpr,dpr);g.fillStyle=c.bg;g.fillRect(0,0,W,H);g.font='12px system-ui,sans-serif';
   const S=R?makeSeries(p.y):[];
   u.chips.querySelectorAll('button').forEach((b,i)=>{const s=S.find(q=>q.n===p.y[i]);b.querySelector('i')?.remove();if(s)b.prepend(el('i',{className:'sw',style:`background:${p.y.length>1||T.styles[s.key]?.color?styleOf(s).color:P[7]}`},[],b.ownerDocument))});
-  if(!S.length){g.fillStyle=c.dim;g.textAlign='center';g.fillText(files.length?'Soldan Y parametresi seç':'TXT ekle veya Demo',W/2,H/2);editor(u,k,[]);return}
+  if(!S.length){g.fillStyle=c.dim;g.textAlign='center';g.fillText(files.length?'Soldan Y parametresi seç':'Dosya ekle veya Demo',W/2,H/2);editor(u,k,[]);return}
   const[x0,x1]=R,type=p.type,U=[...new Set(S.map(s=>s.unit))],scale={};
   const inside=s=>i=>s.X[i]>=x0&&s.X[i]<=x1;
   // bar: X aralığı eşit dilimlere bölünür, her dilimin ortalaması çizilir

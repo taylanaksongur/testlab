@@ -1,4 +1,4 @@
-# Vibration Analysis v5.4
+# Vibration Analysis v5.5
 
 [Türkçe](README.md)
 
@@ -11,7 +11,7 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 3. Press **Open LDSF**, tick channels on the left, and drag a range on the time chart.
 4. Pick an analysis from the left menu.
 
-The **Test data (TXT)** button at the top opens the second section: it plots and compares tab-separated test exports (speed, temperature, pressure, time).
+The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
 
 ## Speed from test data
 
