@@ -5,8 +5,10 @@ const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(t
 // kaydedilen denetimler: analiz alanındaki sabit denetimler (dosya seçiciler ve dosyaya bağlı yardımcılar hariç)
 const denetimler=()=>[...document.querySelectorAll('#work input[id], #work select[id], #work textarea[id]')].filter(e=>e.type!=='file'&&e.type!=='button'&&!e.closest('#modulBar, #tdv, #trk, dialog')&&!['ra','rb','man1','man2'].includes(e.id));
 const kanalMi=e=>e.tagName==='SELECT'&&/^\d+$/.test(e.value)&&S.ch[+e.value]?.name===e.selectedOptions[0]?.text;
+// ivme birimi ekranda çevrilmiş olabilir: kayıt ve denetim dosyadaki birimle yapılır
+const dosyaBirimi=c=>c.acc&&c.orig?c.orig[0]:c.unit;
 const dosyaBilgisi=()=>({ad:S.fname,boyut:S.demo?null:S.file?.size??null,degistirme:S.demo?null:S.file?.lastModified??null,ornek:!!S.demo,
-  kanallar:S.ch.map(c=>({ad:c.name,birim:c.unit,n:c.n,dt:c.dt}))});
+  kanallar:S.ch.map(c=>({ad:c.name,birim:dosyaBirimi(c),n:c.n,dt:c.dt}))});
 // çok satırlı elle devir girişi ölçüm verisi olabilir: projeye yalnız tek sabit değer yazılır
 const tekSayi=t=>/^\s*\d+([.,]\d+)?\s*$/.test(t)?t.trim():'';
 function topla(){
@@ -22,54 +24,55 @@ function topla(){
 }
 // proje kaydındaki dosya ile açık dosya arasındaki farklar (boş liste: uyuşuyor)
 function denetle(d){
-  const o=[],w=d||{};if(!S.ch.length)return['Açık dosya yok.'];
+  const o=[],w=d&&typeof d==='object'?d:{},kn=Array.isArray(w.kanallar)?w.kanallar.filter(k=>k&&typeof k==='object'):[];if(!S.ch.length)return['Açık dosya yok.'];
   if(w.ad!==S.fname)o.push(`Dosya adı farklı: projede "${w.ad}", açık olan "${S.fname}".`);
   if(w.boyut!=null&&S.file&&!S.demo&&w.boyut!==S.file.size)o.push(`Dosya boyutu farklı: projede ${w.boyut} bayt, açık olan ${S.file.size} bayt.`);
   else if(w.degistirme!=null&&S.file&&!S.demo&&w.degistirme!==S.file.lastModified)o.push('Dosyanın değiştirilme zamanı farklı (kopyalanmış veya yeniden yazılmış olabilir).');
   const var_=new Map(S.ch.map(c=>[c.name,c])),eksik=[],farkli=[];
-  for(const k of w.kanallar||[]){const c=var_.get(k.ad);if(!c)eksik.push(k.ad);else if(c.n!==k.n||Math.abs(c.dt-k.dt)>k.dt*1e-9||c.unit!==k.birim)farkli.push(k.ad)}
-  const fazla=S.ch.filter(c=>!(w.kanallar||[]).some(k=>k.ad===c.name)).map(c=>c.name);
+  for(const k of kn){const c=var_.get(k.ad);if(!c)eksik.push(k.ad);else if(c.n!==k.n||Math.abs(c.dt-k.dt)>k.dt*1e-9||dosyaBirimi(c)!==k.birim)farkli.push(k.ad)}
+  const fazla=S.ch.filter(c=>!kn.some(k=>k.ad===c.name)).map(c=>c.name);
   if(eksik.length)o.push(`Açık dosyada olmayan kanallar: ${eksik.join(', ')}`);
   if(farkli.length)o.push(`Örnek sayısı, örnekleme hızı veya birimi farklı kanallar: ${farkli.join(', ')}`);
   if(fazla.length)o.push(`Projede olmayan kanallar: ${fazla.join(', ')}`);
   return o;
 }
 const degistir=e=>{e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};
+const nesne=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 async function uygula(p){
-  if(!p||p.tur!==TUR||!(p.surum<=SURUM)||!p.ayarlar||!p.secim)fail('Bu dosya bir titreşim projesi değil veya daha yeni bir sürümle kaydedilmiş.');
+  if(!p||p.tur!==TUR||!(p.surum<=SURUM)||!nesne(p.ayarlar)||!nesne(p.secim))fail('Bu dosya bir titreşim projesi değil veya daha yeni bir sürümle kaydedilmiş.');
   if(S.busy)fail('Kanal yükleniyor, biraz sonra yeniden dene.');
   const notlar=denetle(p.dosya);
-  if(p.motor&&globalThis.aksiMotor){const m=globalThis.aksiMotor,h=m.dogrula(p.motor.cfg);
+  if(p.motor&&globalThis.aksiMotor){const m=globalThis.aksiMotor,h=(()=>{try{return m.dogrula(p.motor.cfg)}catch{return['Yapılandırma okunamadı.']}})();
     if(h.length)notlar.push(`Motor yapılandırması alınmadı: ${h.join(' ')}`);
     else{Object.assign(m.durum,{cfg:p.motor.cfg,acik:!!p.motor.acik,hz:['Hz','kHz','CPM'].includes(p.motor.hz)?p.motor.hz:'Hz'});try{localStorage.aksiMotor=JSON.stringify(m.durum)}catch{}
       if($('motorAc'))$('motorAc').checked=m.durum.acik;if($('hzBirim'))$('hzBirim').value=m.durum.hz}}
-  if(p.sensor&&p.sensor.pts){for(const k of['fan','shaft','own'])E.pts[k]=Array.isArray(p.sensor.pts[k])?p.sensor.pts[k]:[];
+  if(p.sensor&&p.sensor.pts){for(const k of['fan','shaft','own'])E.pts[k]=noktaTemiz(p.sensor.pts[k]);
     if(['fan','shaft','own'].includes(p.sensor.type))E.type=p.sensor.type;E.chosen=!!p.sensor.chosen;E.flip=!!p.sensor.flip;E.rpmHide=!!p.sensor.rpmHide;if(p.sensor.nm>=9&&p.sensor.nm<=20)E.nm=p.sensor.nm;engSave();engShow()}
   globalThis.aksiGrafik?.yukle(p.grafik);
-  const kayip=[],ata=(id,q)=>{
-    const e=$(id);if(!e||!q)return;
+  const izinli=new Set(denetimler().map(e=>e.id)),kayip=[],ata=(id,q)=>{ // yalnız kaydedilen denetimler yazılır
+    const e=$(id);if(!e||!nesne(q))return;if(!izinli.has(id)){kayip.push(id);return}
     if('c'in q){e.checked=!!q.c;return}
     if(e.tagName==='SELECT'){
       const o=[...e.options].find(o=>'kanal'in q?o.text===q.kanal:o.value===q.v);if(o)e.value=o.value;else if(q.v!=='')kayip.push('kanal'in q?q.kanal:`${id}=${q.v}`);
-    }else e.value=q.v??'';
+    }else e.value=['string','number'].includes(typeof q.v)?q.v:'';
   };
-  for(const[id,q]of Object.entries(p.ayarlar))if(!('kanal'in q))ata(id,q);
+  for(const[id,q]of Object.entries(p.ayarlar))if(!nesne(q)||!('kanal'in q))ata(id,q);
   for(const id of['theme','au','plotColor','ov'])if(p.ayarlar[id]&&$(id))degistir($(id));
   if(p.elleDevir&&(p.elleDevir.man1||p.elleDevir.man2)){$('man1').value=p.elleDevir.man1||'';$('man2').value=p.elleDevir.man2||'';$('manApply').click()}
   if(p.elleDevir?.kaydedilmeyen?.length)notlar.push('Zamana göre girilen elle devir tablosu projeye yazılmaz (ölçüm verisi sayılır): yeniden yapıştırın.');
   const ch=S.ch;
   if(ch.length){
-    const istenen=new Set(p.secim.kanallar||[]);
+    const istenen=new Set(Array.isArray(p.secim.kanallar)?p.secim.kanallar:[]);
     for(const c of[...S.on])if(!istenen.has(c.name))await toggle(c,false);
     for(const c of ch)if(istenen.has(c.name)&&!S.on.includes(c)){await toggle(c,true);if(ch!==S.ch)return notlar}
   }
   controls();advancedControls();
-  for(const[id,q]of Object.entries(p.ayarlar))if('kanal'in q)ata(id,q);
+  for(const[id,q]of Object.entries(p.ayarlar))if(nesne(q)&&'kanal'in q)ata(id,q);
   globalThis.aksiDurum.clear();
-  for(const[id,q]of Object.entries(p.moduller||{})){const o={};for(const[k,v]of Object.entries(q)){
+  for(const[id,q]of Object.entries(p.moduller||{})){if(!MODUL.has(id)||!nesne(q)){kayip.push(id);continue}const o={};for(const[k,v]of Object.entries(q)){
     if(v&&typeof v==='object'){const c=S.ch.find(c=>c.name===v.kanal);if(c)o[k]=c;else kayip.push(v.kanal)}else o[k]=v}globalThis.aksiDurum.set(id,o)}
   if(S.ch.length&&Array.isArray(p.secim.sel)){
-    const kis=([a,b],d)=>{const x=Math.max(S.all[0],a),y=Math.min(S.all[1],b);return y>x?[x,y]:d};
+    const kis=(q,d)=>{if(!Array.isArray(q)||!q.slice(0,2).every(Number.isFinite)||q.length<2)return d;const[a,b]=q,x=Math.max(S.all[0],a),y=Math.min(S.all[1],b);return y>x?[x,y]:d};
     const sel=kis(p.secim.sel,null);if(sel){S.sel=sel;if(sel[0]!==p.secim.sel[0]||sel[1]!==p.secim.sel[1])notlar.push('Zaman aralığı bu kaydın sınırlarına kırpıldı.')}else notlar.push('Projedeki zaman aralığı bu kayıtta yok.');
     S.view=kis(p.secim.view||S.all,[...S.all]);
   }

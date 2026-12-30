@@ -737,8 +737,9 @@ const ISLER={looIs,cokIs,iliskiIs,ikiliIs,genisIs,degisimNoktalari,persentilZarf
 // ==SAF2-BITIR==
 // ---- arka plan işleri: aynı anahtarla yeni iş eskisini iptal eder; İptal düğmesi işçiyi sonlandırır
 const ISCI_KOD=(()=>{const s=document.currentScript?.textContent||'',a=s.indexOf('// ==SAF-BASLA=='),b=s.indexOf('// ==SAF2-BITIR==');return a<0||b<a?'':s.slice(a,b)})();
-const IPTAL={iptal:true},ISLEMDE=new Map();
-function iptalEt(ad){const q=ISLEMDE.get(ad);if(!q)return;ISLEMDE.delete(ad);q.isci?.terminate();yuk('is-'+ad);q.red(IPTAL)}
+// IPTAL: kullanıcı durdurdu (panelde yazılır, eski sonuç silinir); YENILENDI: yeni ayar eski işin yerini aldı (sessiz)
+const IPTAL={iptal:true},YENILENDI={yeni:true},ISLEMDE=new Map();
+function iptalEt(ad,neden=YENILENDI){const q=ISLEMDE.get(ad);if(!q)return;ISLEMDE.delete(ad);q.isci?.terminate();yuk('is-'+ad);q.red(neden)}
 function isle(ad,baslik,fn,args){
   iptalEt(ad);
   return new Promise((tamam,red)=>{
@@ -747,8 +748,8 @@ function isle(ad,baslik,fn,args){
     const bitir=()=>{ISLEMDE.delete(ad);isci?.terminate();yuk('is-'+ad)};
     const burada=()=>{yuk('is-'+ad,baslik,'Bu tarayıcıda arka plan işçisi açılamadı: hesap bitene kadar ekran yanıt vermez, iptal edilemez');setTimeout(()=>{if(ISLEMDE.get(ad)!==q)return;try{const a=fn==='degisimNoktalari'||fn==='persentilZarfi'?args:[...args,()=>{}];const r=ISLER[fn](...a);bitir();tamam(r)}catch(e){bitir();red(e)}},30)};
     if(!isci||!ISCI_KOD)return burada();
-    yuk('is-'+ad,baslik,'Arka planda hesaplanıyor',0,()=>iptalEt(ad));
-    isci.onmessage=e=>{if(ISLEMDE.get(ad)!==q)return;const d=e.data;if('p'in d)return yuk('is-'+ad,baslik,'Arka planda hesaplanıyor',d.p,()=>iptalEt(ad));bitir();'h'in d?red(Error(d.h)):tamam(d.r)};
+    yuk('is-'+ad,baslik,'Arka planda hesaplanıyor',0,()=>iptalEt(ad,IPTAL));
+    isci.onmessage=e=>{if(ISLEMDE.get(ad)!==q)return;const d=e.data;if('p'in d)return yuk('is-'+ad,baslik,'Arka planda hesaplanıyor',d.p,()=>iptalEt(ad,IPTAL));bitir();'h'in d?red(Error(d.h)):tamam(d.r)};
     isci.onerror=e=>{e.preventDefault?.();if(ISLEMDE.get(ad)!==q)return;isci.terminate();q.isci=null;burada()};
     isci.postMessage({fn,args});
   });
@@ -760,7 +761,9 @@ async function looHazirla(ad,kanallarL){
     c.loo=await isle(ad,`Referans Δ hazırlanıyor (${i+1}/${kanallarL.length})`,'looIs',[c.refs.map(r=>({j:r.j,t:r.t,x:r.x,ph:r.ph,y:r.y,spd:r.spd})),c.o])}
 }
 // iptal sessizce yutulmaz: panelde yazar
-const hesapla2=(f,notId)=>(...a)=>f(...a).catch(e=>{if(e===IPTAL){if(notId&&!ISLEMDE.size)yaz(notId,['Hesap iptal edildi. Yeniden hesaplamak için ayarı değiştirin veya sekmeyi yeniden açın.']);return}say(e.message,true)});
+// ve önceki ayarın grafiği/tablosu yeni ayarın sonucu sanılmasın diye kaldırılır (hata durumunda da)
+function bosalt(cikti){for(const id of cikti||[]){const e=$(id);if(e.tagName==='CANVAS')e.hidden=true;else{e.replaceChildren();if(sonuc)delete sonuc.csv[id]}}}
+const hesapla2=(f,notId,cikti)=>(...a)=>f(...a).catch(e=>{if(e===YENILENDI)return;bosalt(cikti);if(e===IPTAL){if(notId)yaz(notId,['Hesap iptal edildi. Yeniden hesaplamak için ayarı değiştirin veya sekmeyi yeniden açın.']);return}if(notId)yaz(notId,[e.message]);say(e.message,true)});
 // ---- yükleme çubuğu (test-data-grafik.html ile aynı)
 const YUK=new Map();let yukKanca=null;
 function yuk(id,baslik,aciklama,p,iptal){
@@ -1556,16 +1559,16 @@ const genisTablo=hesapla2(async()=>{
   });
   tablo('genis',['Kanal','Birim','Test','n','Varyans','RMS','Crest','Çarpıklık','Basıklık','Eğim (birim/s)','Ort. |değişim hızı| (birim/s)','En büyük |değişim hızı| (birim/s)','Enerji ∫x²dt (birim²·s)','Entropi (bit)','P1','P5','P25','P50','P75','P95','P99','IQR dışı örnek (1,5×IQR)','Sınır aşım süresi (s)'],rows);
   yaz('genisNot',[`Taban: her testin kendi kaydının tamamındaki ham örnekler (evre ve çalışma noktası süzgeci yok). Crest = en büyük |x| / RMS. Çarpıklık m3/m2^1,5; basıklık m4/m2² (normal dağılımda 3). Eğim: zamana göre doğrusal regresyon; sensör kayması ile gerçek değişimi ayırmaz. Entropi: Shannon, ${kutu} eşit genişlikte kutu, kutu sınırları kanalın bütün testlerindeki en küçük–en büyük değer. IQR sınırı her testin kendi çeyreklerinden.`]);
-},'genisNot');
+},'genisNot',['genis']);
 const zarf=hesapla2(async()=>{
-  const S0=sonuc,c=simdiki(),a=sonuc.ayar,pa=sayiAl('pAlt',5),pu=sayiAl('pUst',95),C=TH[theme],G=c.r.izgara[evre()];
+  iptalEt('zarf');const S0=sonuc,c=simdiki(),a=sonuc.ayar,pa=sayiAl('pAlt',5),pu=sayiAl('pUst',95),C=TH[theme],G=c.r.izgara[evre()];
   if(!(pa>=0&&pu<=100&&pa<pu)){yaz('zarfNot',['Persentil sınırları 0 ≤ alt < üst ≤ 100 olmalı.']);$('cv-zarf').hidden=true;return}
   const Z=await isle('zarf','Persentil zarfı hesaplanıyor','persentilZarfi',[c.refs.map(r=>({t:r.t,x:r.x,ph:r.ph,y:r.y})),evre(),a.w,pa,pu,20]);if(sonuc!==S0)return;
   const k=[...Z.keys()].sort((p,q)=>p-q),x=k.map(q=>(q+.5)*a.w);
   yaz('zarfNot',[`Persentiller, her ortak eksen kutusundaki bütün referans ham örneklerinden (en az 20 örnek; azsa boşluk). Bant testten teste değişkenliği değil, örneklerin dağılımını gösterir; tek referansta yalnız o testin kutu içi saçılımıdır. Güven aralığı değildir.`,k.length?'':'Hiçbir kutuda 20 örnek yok: kutu genişliğini artır.']);
   cizim('cv-zarf',{baslik:`${c.ad} — referans persentil bandı${c.birim?` [${c.birim}]`:''}${EVRE_AD()}`,xAd:xAd(),bant:{x,alt:k.map(q=>Z.get(q).alt),ust:k.map(q=>Z.get(q).ust),ad:`P${fmt(pa)}–P${fmt(pu)}`},
     seriler:[{ad:'Referans medyanı',x,y:k.map(q=>Z.get(q).orta),renk:C.ref,bosluk:1.5*a.w},{ad:sonuc.invAd,x:G.x,y:G.inv,renk:C.inv,bosluk:1.5*a.w}]});
-},'zarfNot');
+},'zarfNot',['cv-zarf']);
 
 // ---- anomali: 0–100 skor
 const METRIK=['buyukluk','kalicilik','hiz','spektral','iliski'];
@@ -1677,7 +1680,7 @@ const anomali=hesapla2(async()=>{
   }
   satir.push(['Sınır dışı nokta',adet],['İncelenen nokta',sonlu(y).length],['İlk sınır dışı zaman (s)',Number.isFinite(ilk)?ilk:'-']);
   tablo('anT',['Büyüklük','Değer'],satir);yaz('anNot',not);
-},'anNot');
+},'anNot',['cv-an','cv-an2','anT']);
 
 // ---- çok değişkenli: Mahalanobis, PCA
 const cokDegisken=hesapla2(async()=>{
@@ -1715,7 +1718,7 @@ const cokDegisken=hesapla2(async()=>{
     ...oran.map((v,i)=>[`PC${i+1} açıklanan varyans (%)`,v]),...l.map((c,j)=>[`${c.ad}: T² katkısı`,secili.length?tk[j]:'-']),...l.map((c,j)=>[`${c.ad}: Q katkısı`,secili.length&&k<M.p?qk[j]:'-'])]);
   yaz('cokNot',[`Klasik istatistik (eğitilmiş yapay zekâ değil). Model yalnız sağlıklı tabandan kurulur; incelenen veri bu modele izdüşürülür. Sınırlar taban değerlerinin P${fmt(pct)} persentilidir: dağılım varsayımı yoktur, taban kendi modelinde sınandığı için sınır iyimserdir. Bileşen sayısı boş bırakılırsa birikimli varyans %90 olacak kadar alınır.`,
     elle?'Katkılar seçilen zaman aralığının ortalamasıdır.':'Katkılar T² veya Q sınırını aşan örneklerin ortalamasıdır. Katkı büyüklüğü nedensellik veya arıza kaynağı göstermez.',isaret==='ham'?'Ham sinyalde çalışma noktası değişimleri modele girer; farklı koşullarda Δ ile bak.':'']);
-},'cokNot');
+},'cokNot',['cv-md','cv-scree','cv-pc','cv-t2','cv-q','cv-katki','yuk2','cokT']);
 
 // ---- ilişkiler
 function veriIliski(c,hangi,isaret){
@@ -1746,7 +1749,7 @@ const iliski=hesapla2(async()=>{
   if(olcu==='kismi')not.push(kontrol.length?`Kontrol değişkenleri (doğrusal etkisi çıkarılan): ${kontrol.map(c=>c.ad).join(', ')}`:'Kontrol değişkeni seçilmedi: sonuç Pearson ile aynıdır.');
   if(olcu==='mi'){const n=havuz(l,'inv',isaret)[0].length;not.push(`Karşılıklı bilgi: her değişken eşit frekanslı ${K} kutu, doğrudan olasılık kestirimi, birim bit. Küçük örnekte yukarı yanlıdır: incelenen için yaklaşık yanlılık ${fmt((K-1)**2/(2*n*Math.LN2))} bit. En az ${5*K*K} örnek gerekir.`)}
   yaz('ilNot',not);
-},'ilNot');
+},'ilNot',['mRef','mInv','mFark']);
 const ikili=hesapla2(async()=>{
   iptalEt('ikili');iptalEt('ikiLoo');const S0=sonuc;
   const a=sonuc.KS[sec('ilA')],b=sonuc.KS[sec('ilB')],isaret=$('ilSinyal').value,C=TH[theme];
@@ -1778,7 +1781,7 @@ const ikili=hesapla2(async()=>{
   tablo('regT',['Test','n','Sabit a','Eğim b','R²','Artık std'],reg);
   tablo('grT',['Test','Yön','Adım (s)','Model derecesi','n','ADF t (kaynak)','ADF t (hedef)','İkisi de durağan','F','p-değeri','Not'],gr);
   yaz('ikiNot',[...not,'Granger: yalnız istatistiksel zamansal öncelik (geçmiş değerlerin öngörü katkısı); fiziksel nedensellik kanıtı değildir. Durağanlık: genişletilmiş Dickey-Fuller (sabit terimli, aynı derece), %5 asimptotik kritik değer −2,86. Koşullar sağlanmazsa p-değeri verilmez. F testi artıkların ilişkisiz olduğunu varsayar; çok sayıda çift denenirse yanlış pozitif artar.']);
-},'ikiNot');
+},'ikiNot',['cv-sac','cv-lag','cv-art','regT','grT']);
 
 // ---- spektrum farkı
 function spektrum(){

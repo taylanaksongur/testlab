@@ -1,4 +1,4 @@
-# Vibration Analysis v6.2
+# Vibration Analysis v6.3
 
 [Türkçe](README.md)
 
@@ -12,6 +12,15 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
+
+## v6.3
+
+- Opens CSV/text, WAV, UFF/UNV 58 and 58b, MAT v5/v7, JSON (HDF5, MAT v7.3 and v4 are not read)
+- Plot editor, JSON project save (no raw data), SVG/PNG/HTML/print report (vibration section only)
+- mm/s in cockpit, statistics table, order tracking, tach sync, Bode/Polar and envelope (from acceleration only)
+- Comparison analyses run in the background and can be cancelled
+- Fixed v6.2 bugs: blank Band RMS chart; the previous tab's plot stayed after a failed analysis
+- Not validated on real engine data or against Testlab/MATLAB
 
 ## v6.2
 

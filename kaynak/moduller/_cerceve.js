@@ -71,7 +71,7 @@ function seriCiz(g,X,Y,s,xr,w){
   if(s.sirali!==false&&b-a>=2*(w-L-R)){ // yoğun veri: her piksel sütununda min-maks çubuğu
     let c=null,lo,hi,oa,ob;const kal=globalThis.aksiGrafik?.kalinlik('freq',1.5)??(+$('lineWidth').value||1.5);
     const koy=()=>{if(c===null)return;let y1=Y(hi),y2=Y(lo);if(oa!==undefined){if(y1>ob)y1=ob;if(y2<oa)y2=oa}g.fillRect(c,y1-kal/2,Math.max(1,kal*.8),y2-y1+kal);oa=Y(hi);ob=Y(lo);c=null};
-    for(let i=a;i<b;i++){const v=s.y[i];if(!Number.isFinite(v)){koy();oa=ob=undefined;continue}const x=Math.floor(X(s.x[i]));if(x!==c){koy();c=x;lo=hi=v}else{if(v<lo)lo=v;if(v>hi)hi=v}}koy();return;
+    for(let i=a;i<b;i++){const v=s.y[i];if(!Number.isFinite(v)||!Number.isFinite(s.x[i])){koy();oa=ob=undefined;continue}const x=Math.floor(X(s.x[i]));if(x!==c){koy();c=x;lo=hi=v}else{if(v<lo)lo=v;if(v>hi)hi=v}}koy();return;
   }
   g.beginPath();let pen=false;
   for(let i=a;i<b;i++){if(!Number.isFinite(s.x[i])||!Number.isFinite(s.y[i])){pen=false;continue}pen?g.lineTo(X(s.x[i]),Y(s.y[i])):g.moveTo(X(s.x[i]),Y(s.y[i]));pen=true}
@@ -97,7 +97,8 @@ function logPanel(p){
   const A=globalThis.aksiGrafik,xlog=!!A?.logX('freq'),ylog=!!A?.logY('freq')&&!p.ylog;
   if(!cizgiPaneli(p)||!xlog&&!ylog)return p;
   const l=v=>v>0?Math.log10(v):NaN,sin=(q,f)=>q&&q[1]>0?[q[0]>0?Math.log10(q[0]):f,Math.log10(q[1])]:undefined,ms=Math.min(...p.seriler.map(s=>{for(const v of s.x)if(v>0)return v;return Infinity}));
-  return{...p,xlog,ylog:p.ylog||ylog,xlim:xlog?sin(p.xlim,Math.log10(ms)):p.xlim,ylim:ylog?sin(p.ylim):p.ylim,isaretler:xlog?(p.isaretler||[]).map(m=>({...m,x:l(m.x)})):p.isaretler,
+  let eksi=0;for(const s of p.seriler)for(let i=0;i<s.y.length;i++)if(Number.isFinite(s.x[i])&&Number.isFinite(s.y[i])&&(xlog&&!(s.x[i]>0)||ylog&&!(s.y[i]>0)))eksi++;
+  return{...p,eksi,xlog,ylog:p.ylog||ylog,xlim:xlog?sin(p.xlim,Math.log10(ms)):p.xlim,ylim:ylog?sin(p.ylim):p.ylim,isaretler:xlog?(p.isaretler||[]).map(m=>({...m,x:l(m.x)})):p.isaretler,
     okuma:p.okuma&&((x,y)=>p.okuma(xlog?10**x:x,ylog?10**y:y)),seriler:p.seriler.map(s=>({...s,x:xlog?Float64Array.from(s.x,l):s.x,y:ylog?Float64Array.from(s.y,l):s.y}))};
 }
 function cizimYap(spec){
@@ -111,7 +112,7 @@ function cizimYap(spec){
   let top=ch+22;const alanlar=[];
   P.forEach((p,k)=>{
     const h=lh[k],[ax,ay]=panelSinir(p);
-    const xr=p.xlog?zoomed('freq','x',ax,true):n===1?axisLimits('x',ax):zoomed('freq','x',ax),yr=n===1&&!p.isi&&!p.ylog?axisLimits('y',ay):zoomed('freq','y',ay,!!p.ylog);
+    const xr=n===1?axisLimits('x',ax,!!p.xlog):zoomed('freq','x',ax,!!p.xlog),yr=n===1&&!p.isi?axisLimits('y',ay,!!p.ylog):zoomed('freq','y',ay,!!p.ylog);if(p.eksi)A?.uyar('freq',logEksik(p.eksi));
     cv('freq').aksiXlog=!!p.xlog;
     const[X,Y]=frame(g,w,top,h,xr,yr,p.ylog?true:false,p.xetiket?'':p.xl||'',p.yl||'');
     if(p.xetiket){g.fillStyle=css('--dim');g.textAlign='center';g.textBaseline='top';let son=-1e9;for(const[v,ad]of p.xetiket){const x=X(v);if(x<L||x>w-R||x-son<g.measureText(ad).width+8)continue;son=x;g.fillText(ad,x,top+h+6)}g.fillText(p.xl||'',(L+w-R)/2,top+h+24)}

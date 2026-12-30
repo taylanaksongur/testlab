@@ -81,7 +81,7 @@ async function csvOku(f,tick){
   notlar.push(`Ayraç: ${ayrac==='\t'?'sekme':ayrac===' '?'boşluk':ayrac}; ondalık işareti: ${ondalikVirgul?'virgül':'nokta'}; kodlama: ${kod}.`);
   // zaman sütunu adı ve birimi dosyada ise adım doğrudan alınır
   const z=seriler.find(s=>s.zamanAdayi&&zamanKat(s.birim));
-  if(z){const q=esitAdim(z.y,zamanKat(z.birim),z.ad);for(const s of seriler)if(s!==z){s.dt=q.dt;s.t0=q.t0}seriler.splice(seriler.indexOf(z),1);notlar.push(`Örnekleme hızı "${z.ad}" sütunundan: ${+(1/q.dt).toPrecision(10)} Hz (zaman değerlerinin doğrudan sapması en çok adımın %${+(100*q.sap).toFixed(2)}'i).`)}
+  if(z){const q=esitAdim(z.y,zamanKat(z.birim),z.ad);for(const s of seriler)if(s!==z){s.dt=q.dt;s.t0=q.t0}seriler.splice(seriler.indexOf(z),1);notlar.push(`Örnekleme hızı "${z.ad}" sütunundan: ${+(1/q.dt).toPrecision(10)} Hz (zaman değerlerinin doğrudan sapması en çok adımın %${+(100*q.sap).toFixed(2)}'i).`);if(q.sap>.05)notlar.push(`Dikkat: "${z.ad}" değerleri eşit aralıktan belirgin sapıyor. Neden yuvarlama değil gerçek örnekleme düzensizliği ise spektrum hatalı olur; hesap eşit aralık kabul eder.`)}
   return{tur:'CSV',notlar,seriler,sor:seriler.some(s=>!s.dt||s.birim===null)};
 }
 
@@ -94,7 +94,7 @@ async function wavOku(f){
     const id=ad(p),n=v.getUint32(p+4,true);
     if(p+8+n>u.length)fail(`WAV dosyası eksik veya yarım ("${id}" bölümü dosya sonunu aşıyor).`);
     if(id==='fmt '){if(n<16)fail('WAV biçim bölümü bozuk.');let tag=v.getUint16(p+8,true);const kanal=v.getUint16(p+10,true),fs=v.getUint32(p+12,true),blok=v.getUint16(p+20,true),bit=v.getUint16(p+22,true);
-      if(tag===0xFFFE){if(n<40)fail('WAV genişletilmiş biçim bölümü bozuk.');tag=v.getUint16(p+32,true);const g=[0,0,16,0,128,0,0,170,0,56,155,113];if(g.some((b,i)=>u[p+34+i]!==b))fail('WAV alt biçimi tanınmadı.')}
+      if(tag===0xFFFE){if(n<40)fail('WAV genişletilmiş biçim bölümü bozuk.');tag=v.getUint16(p+32,true);const g=[0,0,0,0,16,0,128,0,0,170,0,56,155,113];if(g.some((b,i)=>u[p+34+i]!==b))fail('WAV alt biçimi tanınmadı.')}
       fmt={tag,kanal,fs,blok,bit}}
     else if(id==='data'){if(veri)fail('WAV dosyasında birden fazla veri bölümü var; desteklenmiyor.');veri=[p+8,n]}
     p+=8+n+(n&1);
@@ -137,7 +137,7 @@ async function uffOku(f){
     const id1=h[0].trim(),yonAd={1:'+X','-1':'-X',2:'+Y','-2':'-Y',3:'+Z','-3':'-Z'}[yon]||'';
     const ad=id1&&!/^none$/i.test(id1)?id1:`Düğüm ${dugum||0} ${yonAd}`.trim();
     if(![2,4,5,6].includes(veriTipi)||!Number.isSafeInteger(adet)||adet<0||(esit!==0&&esit!==1))fail(`UFF 58 "${ad}": veri tanımı tanınmadı (tip ${veriTipi}, ${adet} değer).`);
-    const karmasik=veriTipi>4,zamanMi=X.tip===17||sinif===1;
+    const karmasik=veriTipi>4,zamanMi=X.tip===17&&(sinif===0||sinif===1)||sinif===1&&(X.tip===0||X.tip===1);
     const neden=karmasik?'karmaşık veri (frekans tanım alanı)':!zamanMi?`zaman kaydı değil (fonksiyon tipi ${sinif}, yatay eksen tipi ${X.tip})`:adet<2?'2 örnekten az':'';
     if(ikili){
       const son=p+bayt;if(son>u.length)fail(`UFF 58b "${ad}": ikili veri eksik veya yarım.`);
@@ -162,6 +162,7 @@ async function uffOku(f){
   }
   for(const[k,v]of Object.entries(atlanan))notlar.push(`UFF veri kümesi ${k} (${v} adet) okunmadı.`);
   if(atlanan[164])notlar.push('UFF 164 (birim sistemi) çarpanları uygulanmadı: değerler 58 kümesinde yazıldığı gibi, birim etiketiyle gösterilir.');
+  notlar.push('UFF 58 örnekleme aralığını 6 anlamlı basamakla saklar: örnekleme hızı en çok milyonda 5 sapabilir.');
   if(ret.length)notlar.push(`Açılmayan UFF 58 kayıtları: ${ret.join('; ')}.`);
   if(!seriler.length)fail(`UFF dosyasında açılabilir zaman kaydı (veri kümesi 58) yok. ${ret.join('; ')}`);
   return{tur:'UFF',notlar,seriler,sor:seriler.some(s=>!s.dt||s.birim===null)};
@@ -176,9 +177,12 @@ function uffSeri(ad,y,X,Y,xmin,xinc){
 // ---------------- MATLAB MAT (v5 ve v7; v7.3 = HDF5 okunmaz)
 const MI={1:[1,'getInt8'],2:[1,'getUint8'],3:[2,'getInt16'],4:[2,'getUint16'],5:[4,'getInt32'],6:[4,'getUint32'],7:[4,'getFloat32'],9:[8,'getFloat64'],12:[8,'getBigInt64'],13:[8,'getBigUint64']};
 const HDF=()=>'Bu dosya HDF5 yapısında (MATLAB v7.3 MAT dosyaları da böyledir). HDF5 okunmuyor. MATLAB içinde save(\'dosya.mat\',\'-v7\') ile yeniden kaydet veya CSV olarak dışa aktar.';
-async function zlibAc(b){
+async function zlibAc(b,kalan){
   if(typeof DecompressionStream!=='function')fail('Bu tarayıcı sıkıştırılmış MAT öğelerini açamıyor (DecompressionStream yok). MATLAB içinde -v6 ile kaydet.');
-  try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())}catch{fail('MAT dosyasındaki sıkıştırılmış öğe açılamadı; dosya bozuk olabilir.')}
+  const parca=[];let n=0;
+  try{const o=new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();for(;;){const{done,value}=await o.read();if(done)break;n+=value.length;if(n>kalan){o.cancel().catch(()=>{});break}parca.push(value)}}catch{fail('MAT dosyasındaki sıkıştırılmış öğe açılamadı; dosya bozuk olabilir.')}
+  if(n>kalan)fail(BUYUK()); // küçük dosyadan çok büyük veri açılmasın: sınır açarken denetlenir
+  const u=new Uint8Array(n);let p=0;for(const q of parca){u.set(q,p);p+=q.length}return u;
 }
 function matOge(u,p,le){
   if(p+8>u.length)fail('MAT dosyası eksik veya yarım.');
@@ -188,14 +192,14 @@ function matOge(u,p,le){
   return{tip,d:u.subarray(veri,veri+n),son:Math.min(son,u.length)};
 }
 function matSayilar(o,le){
-  const T=MI[o.tip];if(!T)fail(`MAT veri tipi ${o.tip} desteklenmiyor.`);const[w,g]=T,n=o.d.length/w,v=new DataView(o.d.buffer,o.d.byteOffset,o.d.length),y=new Float64Array(n);
+  const T=MI[o.tip];if(!T)fail(`MAT veri tipi ${o.tip} desteklenmiyor.`);const[w,g]=T,n=o.d.length/w;if(!Number.isInteger(n))fail('MAT öğesi bozuk.');const v=new DataView(o.d.buffer,o.d.byteOffset,o.d.length),y=new Float64Array(n);
   if(w===8&&o.tip!==9)for(let i=0;i<n;i++)y[i]=Number(v[g](i*w,le));else for(let i=0;i<n;i++)y[i]=v[g](i*w,le);return y;
 }
 const MSINIF={1:'cell',3:'object',4:'char',5:'sparse',16:'function',17:'opaque (table, string, datetime…)'};
 // miMATRIX gövdesi -> out'a sayısal değişkenler
 function matDizi(d,le,out,atlanan,onad,derin){
   if(!d.length)return;let p=0;const al=()=>{const o=matOge(d,p,le);p=o.son;return o};
-  const bayrak=matSayilar(al(),le)[0],sinif=bayrak&255;
+  const bayrak=matSayilar(al(),le)[0];if(bayrak===undefined)fail('MAT öğesi bozuk.');const sinif=bayrak&255;
   if(sinif===17){const a=onad??new TextDecoder().decode(al().d);atlanan.push(`${a||'?'}: ${MSINIF[17]}`);return}
   const boyut=[...matSayilar(al(),le)],kendi=new TextDecoder().decode(al().d),ad=onad??kendi,adet=boyut.reduce((a,b)=>a*b,1);
   if(sinif===2){
@@ -221,7 +225,7 @@ async function matOku(f){
   const out=[],atlanan=[];let p=128,toplam=0;
   while(p<u.length){
     let o=matOge(u,p,le);p=o.son;
-    if(o.tip===15){const a=await zlibAc(o.d);toplam+=a.length;if(toplam>SINIR)fail(BUYUK());o=matOge(a,0,le)}
+    if(o.tip===15){const a=await zlibAc(o.d,SINIR-toplam);toplam+=a.length;o=matOge(a,0,le)}
     if(o.tip===14)matDizi(o.d,le,out,atlanan,null,0);else atlanan.push(`öğe tipi ${o.tip}`);
   }
   const r=diziler('MAT',out,atlanan.length?[`Açılmayan MAT değişkenleri: ${atlanan.join('; ')}.`]:[]);
@@ -258,11 +262,13 @@ async function jsonOku(f){
     if(t&&ust)fail('JSON: hem "time" hem "sampleRate" var; hangisinin geçerli olduğu bilinemez.');
     if(t&&j.timeUnit!==undefined&&!tk)fail(`JSON: zaman birimi "${j.timeUnit}" tanınmadı.`);
     const z=t&&tk?esitAdim(t,tk,'time'):null;
+    const yok=new Set(Object.keys(j).filter(k=>!['channels','sampleRate','fs','time','timeUnit','t0'].includes(k)));
     const seriler=j.channels.map((c,i)=>{
-      if(!c||typeof c!=='object')fail(JSEMA());const ad=String(c.name??`Kanal ${i+1}`),y=dizi(c.data,ad),h=hizOku(c)??ust;
+      if(!c||typeof c!=='object')fail(JSEMA());for(const k of Object.keys(c))if(!['name','unit','data','sampleRate','fs','t0'].includes(k))yok.add('channels.'+k);const ad=String(c.name??`Kanal ${i+1}`),y=dizi(c.data,ad),h=hizOku(c)??ust;
       if(t){if(y.length!==t.length)fail(`${ad}: örnek sayısı "time" dizisiyle aynı değil.`);if(hizOku(c))fail('JSON: hem "time" hem "sampleRate" var; hangisinin geçerli olduğu bilinemez.')}
       return{ad,birim:temizBirim(c.unit),y,dt:z?z.dt:h?1/h:null,t0:z?z.t0:typeof c.t0==='number'?c.t0:typeof j.t0==='number'?j.t0:0,zamanAdayi:false,grup:''};
     });
+    if(yok.size)notlar.push(`JSON: şu alanlar kullanılmadı: ${[...yok].join(', ')}. Ölçek (scale, gain, offset) varsa uygulanmadı.`);
     if(!seriler.length)fail(`JSON: "channels" boş. ${JSEMA()}`);
     if(t&&!z)seriler.unshift({ad:'time',birim:null,y:t,dt:null,t0:0,zamanAdayi:true,grup:''});
     return{tur:'JSON',notlar,seriler,sor:seriler.some(s=>!s.dt||s.birim===null)};
@@ -402,7 +408,7 @@ function sor(r,dosya){
 globalThis.aksiGirdi={
   tanir,
   async ac(oku,f,tick){
-    let r=await oku(f,tick);
+    let r;try{r=await oku(f,tick)}catch(e){if(e instanceof RangeError&&!/allocation|array length/i.test(e.message)||e instanceof TypeError)fail('Dosya yapısı bozuk: okunamadı.');throw e}
     if(r.sor){yuk('ac');yuk('ref');say('');r=await sor(r,f.name)} // soru penceresi açıkken tarama çubuğu kalmasın
     return kanallar(r,f.name);
   },

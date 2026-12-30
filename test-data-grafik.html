@@ -121,7 +121,7 @@ function sureSutunlari(cols,sep,decComma,satirlar){
     if(!/^(time|zaman)/i.test(c.name))continue;
     let v='';for(const l of satirlar){v=(l.split(sep)[c.i]||'').trim();if(v)break}
     if(decComma)v=v.replace(',','.');if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(v))continue;
-    c.name=`Duration (${c.name})`;const k=KAT[c.unit.toLowerCase()];if(k){c.kat=k;c.unit='s'}
+    c.name=`Duration (${c.name})`;const k=KAT[c.unit.toLowerCase()];if(k){c.kat=k;c.unit='s'}else c.birimsiz=true
   }
 }
 // Dosyayı parça parça okur, yalnız istenen sütunları sayıya çevirir
@@ -941,7 +941,8 @@ globalThis.devirKaynagi={
     if(want.length){try{await readColumns(F,want)}finally{yuk('oku')}ensure()}
     // saniyesi en düzgün artan zaman sütunu
     const kat={ms:.001,min:60,dk:60,h:3600,hr:3600,sa:3600},art=a=>{let q=0;for(let i=1;i<a.length;i++)if(a[i]>a[i-1])q++;return q};
-    const best=tc.map(n=>[n,art(F.data.get(n))]).sort((a,b)=>b[1]-a[1])[0][0],u=kat[(F.cols.find(c=>c.name===best).unit||'').toLowerCase()]||1,X=F.data.get(best),V=names.map(n=>n?values(F,n):null);
+    const best=tc.map(n=>[n,art(F.data.get(n))]).sort((a,b)=>b[1]-a[1])[0][0];if(F.cols.find(c=>c.name===best).birimsiz)throw Error('Zaman sütununun birimi yazılı değil: saniye varsayılmaz. Başlığa [s] veya [ms] gibi birim ekle.');
+    const u=kat[(F.cols.find(c=>c.name===best).unit||'').toLowerCase()]||1,X=F.data.get(best),V=names.map(n=>n?values(F,n):null);
     const t=[],v=names.map(()=>[]);for(let i=0;i<X.length;i++){const x=X[i]*u;if(!Number.isFinite(x)||(t.length&&x<=t[t.length-1]))continue;t.push(x);V.forEach((a,j)=>v[j].push(a?a[i]:NaN))}
     return{t,v,unit:names.map(n=>allCols().get(n)??'')};
   }};

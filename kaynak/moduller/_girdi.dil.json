@@ -132,5 +132,9 @@
 "bilinmiyor": "unknown",
 "Dosya açma iptal edildi.": "Opening the file was cancelled.",
 "${0}: eksik bilgiler": "${0}: missing information",
-"Program örnekleme hızını ve birimi varsaymaz. Dosyada yazılı olmayanları gir; bilmediğin birimi boş bırak.": "The sample rate and units are never assumed. Enter what the file does not state; leave a unit empty if you do not know it."
+"Program örnekleme hızını ve birimi varsaymaz. Dosyada yazılı olmayanları gir; bilmediğin birimi boş bırak.": "The sample rate and units are never assumed. Enter what the file does not state; leave a unit empty if you do not know it.",
+"Dikkat: \"${0}\" değerleri eşit aralıktan belirgin sapıyor. Neden yuvarlama değil gerçek örnekleme düzensizliği ise spektrum hatalı olur; hesap eşit aralık kabul eder.": "Caution: the \"${0}\" values deviate noticeably from even spacing. If the cause is real sampling irregularity rather than rounding, the spectrum will be wrong; the calculation assumes even spacing.",
+"UFF 58 örnekleme aralığını 6 anlamlı basamakla saklar: örnekleme hızı en çok milyonda 5 sapabilir.": "UFF 58 stores the sampling interval with 6 significant digits: the sample rate can be off by up to 5 parts per million.",
+"JSON: şu alanlar kullanılmadı: ${0}. Ölçek (scale, gain, offset) varsa uygulanmadı.": "JSON: these fields were not used: ${0}. Any scale, gain or offset was not applied.",
+"Dosya yapısı bozuk: okunamadı.": "The file structure is damaged: it could not be read."
 }

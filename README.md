@@ -1,4 +1,4 @@
-# Titreşim Analizi v6.2
+# Titreşim Analizi v6.3
 
 [English](README.en.md)
 
@@ -9,6 +9,15 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## v6.3: yeni dosya formatları, grafik düzenleyici, proje ve rapor
+
+- CSV/metin, WAV, UFF/UNV 58 ve 58b, MAT v5/v7, JSON açılır (HDF5, MAT v7.3 ve v4 okunmaz)
+- Grafik düzenleyici, JSON proje kaydı (ham veri saklanmaz), SVG/PNG/HTML/yazdırma raporu (yalnız Titreşim bölümü)
+- Kokpit, istatistik tablosu, order takibi, tako senkron, Bode/Polar ve envelope'ta mm/s (yalnız ivmeden)
+- Karşılaştırma analizleri arka planda çalışır, iptal edilebilir
+- v6.2 hataları düzeltildi: Band RMS grafiği boş çıkıyordu; analiz hata verince önceki sekmenin grafiği kalıyordu
+- Gerçek motor verisi ve Testlab/MATLAB karşılaştırması yapılmadı
 
 ## v6.2: rotor dinamiği, modal, yorulma, iki kayıt farkı
 

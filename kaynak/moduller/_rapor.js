@@ -1,6 +1,7 @@
 // Rapor dışa aktarma: vektör SVG, PNG ve yazdırılabilir HTML (PDF tarayıcının yazdırma penceresinden).
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const kac=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// XML'de yasak denetim karakterleri (bozuk kanal/dosya adında olabilir) atılır: SVG açılmaz hale gelmesin
+const kac=t=>String(t??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const n2=v=>Number.isFinite(v)?+v.toFixed(2):0;
 // Canvas 2D çağrılarını SVG'ye yazan bağlam (bu programın kullandığı alt küme). Renk haritaları gömülü resim olur.
 function svgBaglam(w){
@@ -8,6 +9,7 @@ function svgBaglam(w){
   let m=[1,0,0,1,0,0],yol='',kirp=null,sira=0;
   const c={fillStyle:'#000',strokeStyle:'#000',lineWidth:1,font:'10px sans-serif',textAlign:'start',textBaseline:'alphabetic',globalAlpha:1,imageSmoothingEnabled:true,plots:[]},kesik=[[]];
   const P=(x,y)=>`${n2(m[0]*x+m[2]*y+m[4])} ${n2(m[1]*x+m[3]*y+m[5])}`;
+  const son=(...a)=>a.every(Number.isFinite);
   const boya=v=>v&&v.svgId?`url(#${v.svgId})`:kac(v);
   const ekle=s=>parca.push(kirp?`<g clip-path="url(#${kirp})">${s}</g>`:s);
   const dort=(x,y,W,h)=>`M${P(x,y)}L${P(x+W,y)}L${P(x+W,y+h)}L${P(x,y+h)}Z`;
@@ -21,15 +23,15 @@ function svgBaglam(w){
     rotate(a){const C=Math.cos(a),S_=Math.sin(a);m=[m[0]*C+m[2]*S_,m[1]*C+m[3]*S_,-m[0]*S_+m[2]*C,-m[1]*S_+m[3]*C,m[4],m[5]]},
     setTransform(a,b,cc,d,e,f){m=[a,b,cc,d,e,f]},
     beginPath(){yol=''},closePath(){yol+='Z'},
-    moveTo(x,y){yol+=`M${P(x,y)}`},lineTo(x,y){yol+=`${yol?'L':'M'}${P(x,y)}`},
-    rect(x,y,W,h){yol+=dort(x,y,W,h)},
-    arc(x,y,r,a,b){const k=24,son=Math.min(b,a+2*Math.PI);for(let i=0;i<=k;i++){const t=a+(son-a)*i/k;yol+=`${i?'L':'M'}${P(x+r*Math.cos(t),y+r*Math.sin(t))}`}},
+    moveTo(x,y){if(son(x,y))yol+=`M${P(x,y)}`},lineTo(x,y){if(son(x,y))yol+=`${yol?'L':'M'}${P(x,y)}`}, // tuval gibi: sonlu olmayan nokta yok sayılır
+    rect(x,y,W,h){if(son(x,y,W,h))yol+=dort(x,y,W,h)},
+    arc(x,y,r,a,b){if(!son(x,y,r))return;const k=24,bit=Math.min(b,a+2*Math.PI);for(let i=0;i<=k;i++){const t=a+(bit-a)*i/k;yol+=`${i?'L':'M'}${P(x+r*Math.cos(t),y+r*Math.sin(t))}`}},
     stroke(){if(yol)cizgi(yol)},fill(){if(yol)dolu(yol)},
-    fillRect(x,y,W,h){dolu(dort(x,y,W,h))},strokeRect(x,y,W,h){cizgi(dort(x,y,W,h))},clearRect(){},
+    fillRect(x,y,W,h){if(son(x,y,W,h))dolu(dort(x,y,W,h))},strokeRect(x,y,W,h){if(son(x,y,W,h))cizgi(dort(x,y,W,h))},clearRect(){},
     clip(){const id=`k${++sira}`;tanim.push(`<clipPath id="${id}"><path d="${yol}"/></clipPath>`);kirp=id},
     setLineDash(a){kesik[0]=[...a]},
     measureText(t){olcu.font=c.font;return olcu.measureText(t)},
-    fillText(t,x,y){
+    fillText(t,x,y){if(!son(x,y))return;
       const boy=+(c.font.match(/(\d+(?:\.\d+)?)px/)?.[1]||12),a={center:'middle',right:'end',end:'end'}[c.textAlign]||'start',dy={top:.8,middle:.33,bottom:-.2}[c.textBaseline]||0;
       ekle(`<text transform="matrix(${m.map(n2).join(' ')})" x="${n2(x)}" y="${n2(y+dy*boy)}" font-size="${boy}" font-family="system-ui,sans-serif"${/^(600|700|bold)/.test(c.font)?' font-weight="600"':''} text-anchor="${a}" fill="${boya(c.fillStyle)}" opacity="${c.globalAlpha}">${kac(t)}</text>`)},
     strokeText(){},
@@ -44,11 +46,11 @@ function svgBaglam(w){
 const zemin=()=>getComputedStyle(document.body).backgroundColor;
 // ekrandaki çizimi aynı çizim işleviyle SVG bağlamına yeniden çizer
 function svgCiz(id){
-  const ekran=$(id),fn=R_[id];if(!fn||!ekran?.plots?.length)return null;
+  const ekran=$(id),fn=R_[id];if(!fn||!ekran?.plots?.length&&!ekran?.aksiSerbest)return null;
   const W=ekran.clientWidth,H=ekran.clientHeight,ctx=svgBaglam(W),sahte={clientWidth:W,style:{},plots:[],getContext:()=>ctx};
   ctx.canvas=sahte;
   const k=['tab','fr','ft','table','cockRead','cockMap','X','w','h','top','res'],old=k.map(q=>S[q]),b=base,txt=$('fr').textContent,dis=$('gc').disabled,eo=[...$('eo2').children],q=$('quality').value;
-  tgt={id,canvas:sahte,h:H,win:{devicePixelRatio:1},z:Z[id]};quiet=true;$('quality').value='1';
+  tgt={id,asil:true,canvas:sahte,h:H,win:{devicePixelRatio:1},z:Z[id]};quiet=true;$('quality').value='1';
   try{if(id==='freq')S.tab=KIND[id];fn()}finally{tgt=null;quiet=false;$('quality').value=q;k.forEach((n,i)=>S[n]=old[i]);base=b;$('fr').textContent=txt;$('gc').disabled=dis;$('eo2').replaceChildren(...eo)}
   const h=parseFloat(sahte.style.height)||H,t=globalThis.aksiGrafik?.baslik(id);
   const govde=ctx.svg(h,zemin());
@@ -89,7 +91,7 @@ function htmlRapor(){
 }
 // grafiğin PNG'si + altında dosya adları, ayarlar ve sınırlamalar
 function pngRapor(){
-  const c=$('freq').plots?.length?$('freq'):$('time');if(!S.on.length||!c.width)fail('Önce bir dosya açıp kanal seçin.');
+  const c=$('freq').plots?.length||$('freq').aksiSerbest?$('freq'):$('time');if(!S.on.length||!c.width)fail('Önce bir dosya açıp kanal seçin.');
   const k=c.width/Math.max(1,c.clientWidth),W=c.clientWidth,b=bilgi(),g0=document.createElement('canvas').getContext('2d');g0.font='11px system-ui';
   const sar=t=>{const o=[];let q='';for(const s of String(t).split(' ')){if(q&&g0.measureText(q+' '+s).width>W-32){o.push(q);q=s}else q=q?q+' '+s:s}if(q)o.push(q);return o};
   const ust=[`${globalThis.aksiGrafik?.baslik(c.id)||(c.id==='time'?'Time history':$('analysisName').textContent)}`],
