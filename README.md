@@ -1,4 +1,4 @@
-# Titreşim Analizi v6.1
+# Titreşim Analizi v6.2
 
 [English](README.en.md)
 
@@ -9,6 +9,16 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## v6.2: rotor dinamiği, modal, yorulma, iki kayıt farkı
+
+- Motor konfigürasyonu (mil, dişli, rulman, kademe) ve karakteristik frekans çizgileri; JSON olarak kaydedilir
+- Full spectrum, orbit, mil merkez hattı, Bode, Nyquist, order haritası, kritik hız adayları
+- İki kayıt farkı: FFT, PSD, Campbell, waterfall
+- Modal: FRF, FDD/EFDD, SSI, sönüm, MAC, ODS
+- Rainflow, S-N/Miner, FDS, DEL
+- v6.1 hatası düzeltildi: kısa zoom sonrası "Analiz yapılamadı… null"
+- Yalnız sentetik veriyle denetlendi; gerçek motor verisi ve Testlab karşılaştırması yapılmadı
 
 ## v6.1: ileri titreşim analizi, karşılaştırma istatistikleri, performans
 

@@ -1,4 +1,4 @@
-# Vibration Analysis v6.1
+# Vibration Analysis v6.2
 
 [Türkçe](README.md)
 
@@ -12,6 +12,16 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
+
+## v6.2
+
+- Engine configuration (shafts, gears, bearings, stages) and characteristic frequency lines, saved as JSON
+- Full spectrum, orbit, shaft centerline, Bode, Nyquist, order map, critical-speed candidates
+- Two-record difference: FFT, PSD, Campbell, waterfall
+- Modal: FRF, FDD/EFDD, SSI, damping, MAC, ODS
+- Rainflow, S-N/Miner, FDS, DEL
+- Fixed a v6.1 bug: "analysis failed… null" after a short zoom
+- Checked on synthetic data only; not validated on real engine data or against Testlab
 
 ## v6.1
 

@@ -1,6 +1,6 @@
 // Rainflow, S-N/Miner, FDS ve hasar eşdeğer yükü. Hesaplar _yorulma.js içindedir.
 const Y=aksiYorulma,MT=aksiModal;
-const GRUP=()=>'10 · ŞOK VE YORULMA';
+const GRUP=()=>'12 · ŞOK VE YORULMA';
 const num=(id,etiket,def='',ek={})=>({id,etiket,tur:'number',def,...ek});
 // birim -> MPa çarpanı veya gerinim çarpanı (boyutsuz)
 function gerilmeBirim(u){
@@ -16,14 +16,14 @@ async function gerilme(h){
   const v=h.v,c=v.k;if(!c)h.hata('Kanal yok.');
   const b=gerilmeBirim(c.unit);let k,aciklama;
   if(Number.isFinite(v.tk)){if(!(v.tk>0))h.hata('Transfer katsayısı pozitif olmalı.');k=v.tk;aciklama=`Gerilme = ${f4(k)} MPa/(${c.unit}) × ölçüm: KULLANICININ transfer katsayısı. Sabit (frekanstan bağımsız) katsayı yalnız doğrulandığı frekans bandı ve konum için geçerlidir; rezonansta geçersizdir.`}
-  else if(b.s){k=b.s;aciklama=`Gerilme doğrudan ölçülen kanaldan (${c.unit} → MPa).`}
+  else if(b.s){k=b.s;aciklama=`Gerilme doğrudan ölçülen kanaldan (${c.unit} → MPa). Kanalın basınç değil gerilme olduğunu kullanıcı doğrulamalıdır.`}
   else if(b.g){if(!(v.E>0))h.hata('Gerinim kanalı: elastisite modülü E (GPa) girin.');k=b.g*v.E*1000;aciklama=`Gerilme = E·ε, E = ${f4(v.E)} GPa (tek eksenli, doğrusal elastik varsayım).`}
   else h.hata(`Yorulma için gerilme veya gerinim gerekir. "${c.unit}" birimli kanaldan (ör. ham ivme) ömür veya hasar hesaplanmaz; doğrulanmış bir transfer katsayısı (MPa / ${c.unit}) girin.`);
   const s=await h.oku(c,{enAz:3,enCok:2**22}),of=Number.isFinite(v.of)?v.of:0,x=Float64Array.from(s.x,q=>q*k+of),es=Number.isFinite(v.es)&&v.es>0?v.es:0;
   return{x,s,c,es,aciklama:aciklama+(of?` Ortalamaya ${f4(of)} MPa eklendi.`:'')+(es?` ${f4(es)} MPa'dan küçük geri dönüşler sayılmadı.`:' Bütün geri dönüşler (gürültü dahil) sayıldı.')};
 }
 const say=c=>Y.rainflow(c.v,c.k);
-const RF=()=>'Rainflow: ASTM E1049-85 §5.4.4; kalan aralıklar yarım çevrim.';
+const RF=()=>'Rainflow: ASTM E1049-85 §5.4.4; kalan aralıklar yarım çevrim. Tepeler örneklerden alınır: çevrim başına 10 örnek varken aralık en çok %5, daha az örnekte daha çok düşük okunur.';
 
 aksiModul(()=>({
   id:'yrf',ad:'Rainflow',grup:GRUP(),aciklama:'ASTM E1049 çevrim sayımı: histogram ve ortalama–genlik matrisi.',
@@ -55,14 +55,17 @@ aksiModul(()=>({
   async ciz(h){
     const v=h.v,q=await gerilme(h),egri={Nref:v.Nr,Sref:v.Sr,k:v.us,sinir:v.sn,alt:v.alt},C=say(Y.donum(q.x,q.es));if(!C.length)h.hata('Sayılacak çevrim yok.');
     const r=Y.miner(C,egri,v.md,v.Rm,v.Re),sure=q.s.n*q.s.dt,poz=r.cevrimler.filter(c=>c.sar>0);
+    const dyn=v.md==='soderberg'?v.Re:v.md==='goodman'||v.md==='gerber'?v.Rm:NaN;let ust=-Infinity;for(const c of C)ust=Math.max(ust,c.ort+c.aralik/2);
+    if(ust>dyn)h.not(`UYARI: en büyük gerilme ${f4(ust)} MPa, girilen dayanımı (${f4(dyn)} MPa) aşıyor. Statik hasar veya akma olabilir; bu çevrimlerde gerilme-ömür hesabı geçerli değildir.`);
     let smax=0,smin=Infinity;for(const c of poz){smax=Math.max(smax,c.sar);smin=Math.min(smin,c.sar)}
     // S-N eğrisi
-    const lo=Math.log10(Math.max(smin,smax*1e-3,v.Sr*1e-2)),hi=Math.log10(Math.max(smax,v.Sr)*1.5),cx=[],cy=[];
+    const FORM={yok:'',goodman:': σar = σa/(1 − σm/Rm)',gerber:': σar = σa/(1 − (σm/Rm)²)',soderberg:': σar = σa/(1 − σm/Re)',swt:': σar = √(σmax·σa), σmax ≤ 0 ise hasar yok'};
+    const lo=Math.log10(Math.max(Number.isFinite(smin)?smin:0,smax*1e-3,v.Sr*1e-2)),hi=Math.log10(Math.max(smax,v.Sr)*1.5),cx=[],cy=[];
     for(let i=0;i<=200;i++){const s=10**(lo+(hi-lo)*i/200),N=Y.omur(s,egri);cx.push(Number.isFinite(N)?Math.log10(N):NaN);cy.push(s)}
     const nk=64,H=new Float64Array(nk);for(const c of poz)H[Math.min(nk-1,Math.floor(c.sar/smax*nk))]+=c.sayi;
     const px=[],py=[];H.forEach((n,i)=>{if(n){px.push(Math.log10(n));py.push((i+.5)*smax/nk)}});
     const t=r.cevrimler.map(c=>q.s.t0+c.an*q.s.dt);
-    h.grafik({cap:[RF(),q.aciklama,`S-N (kullanıcı): N = ${f4(v.Nr)}·(${f4(v.Sr)}/σa)^${f4(v.us)}${v.sn>0?`, yorulma sınırı ${f4(v.sn)} MPa (${v.alt==='kes'?'altında hasar yok':v.alt==='haibach'?'altında eğim 2k−1':'altında aynı eğim'})`:''}. Ortalama gerilme düzeltmesi: ${v.md==='yok'?'yok':v.md}${v.md==='goodman'||v.md==='gerber'||v.md==='soderberg'?' (basma ortalamasına yarar verilmez)':''}.`,
+    h.grafik({cap:[RF(),q.aciklama,`S-N (kullanıcı): N = ${f4(v.Nr)}·(${f4(v.Sr)}/σa)^${f4(v.us)}${v.sn>0?`, yorulma sınırı ${f4(v.sn)} MPa (${v.alt==='kes'?'altında hasar yok':v.alt==='haibach'?'altında eğim 2k−1':'altında aynı eğim'})`:''}. Ortalama gerilme düzeltmesi: ${v.md==='yok'?'yok':v.md}${FORM[v.md]}${v.md==='goodman'||v.md==='gerber'||v.md==='soderberg'?' (basma ortalamasına yarar verilmez)':''}.`,
       `Miner: D = Σ ni/Ni = ${f4(r.D)} (seçili ${f4(sure)} s için). ${r.D>0?`D = 1 için bu kaydın ${f4(1/r.D)} kez tekrarı gerekir`:'Bu kayıt ve eğriyle hasar yok'}. Doğrusal birikim, sıra etkisi yok; saçılım, yüzey, boyut, sıcaklık ve güvenlik katsayıları eğriye kullanıcı tarafından işlenmiş olmalıdır. Sertifikasyon ömrü değildir.`],
       paneller:[{xl:'Çevrim sayısı (log10 N)',yl:'Gerilme genliği [MPa]',h:280,seriler:[{ad:'S-N eğrisi',x:cx,y:cy,sirali:false},{ad:'sayılan çevrimler (sınıf)',x:px,y:py,nokta:true,sirali:false,renk:'--warn'}],okuma:(x,y)=>`N = ${f4(10**x)}, σa = ${f4(y)} MPa (N eğri = ${f4(Y.omur(y,egri))})`},
         {xl:'Zaman [s]',yl:'Birikmiş hasar D',h:200,seriler:[{x:t,y:r.birikim}]}]});
@@ -82,12 +85,12 @@ aksiModul(()=>({
     if(!(v.zt>0&&v.zt<50))h.hata('Sönüm %0 ile %50 arasında olmalı.');
     const egri={Nref:v.Nr,Sref:v.Sr,k:v.us,sinir:0};if(!(v.Nr>0&&v.Sr>0&&v.us>=1&&v.us<=30))h.hata('S-N eğrisi girin: referans genlik (MPa), referans çevrim ve eğim üssü k (1–30).');
     const s=await h.oku(c,{enAz:64,enCok:2**20}),sure=s.n*s.dt;let o=0;for(const q of s.x)o+=q;o/=s.n;const a=Float64Array.from(s.x,q=>(q-o)*b.si);
-    if(!(v.f1>0&&v.f2>v.f1))h.hata('Doğal frekans aralığı geçersiz.');if(v.f2>s.fs/10)h.hata(`En yüksek doğal frekans fs/10 = ${f4(s.fs/10)} Hz'i geçemez (sayısal tepe doğruluğu).`);
+    if(!(v.f1>0&&v.f2>v.f1))h.hata('Doğal frekans aralığı geçersiz.');if(v.f2>s.fs/10)h.hata(`En yüksek doğal frekans fs/10 = ${f4(s.fs/10)} Hz'i geçemez.`);
     if(v.f1*sure<10)h.hata(`Kayıt çok kısa: en düşük frekansta en az 10 periyot gerekir (${f4(10/v.f1)} s).`);
-    const n=Math.floor(Math.log2(v.f2/v.f1)*+v.po+1e-9)+1,fn=new Float64Array(n),Dm=new Float64Array(n),ek=new Float64Array(n);
-    for(let i=0;i<n;i++){await h.ilerle(i/n);fn[i]=v.f1*2**(i/+v.po);const z=Y.sdof(a,s.fs,fn[i],v.zt/100),d=Y.donum(z),C=Y.rainflow(d.v,d.k);let dm=0,m=0;for(const q of C){const sa=q.aralik/2*1000*v.tk;dm+=q.sayi/Y.omur(sa,egri);m=Math.max(m,sa)}Dm[i]=dm;ek[i]=m}
+    const n=Math.floor(Math.log2(v.f2/v.f1)*+v.po+1e-9)+1,fn=new Float64Array(n),Dm=new Float64Array(n),ek=new Float64Array(n);let kat=0,ax=null;
+    for(let i=0;i<n;i++){await h.ilerle(i/n);fn[i]=v.f1*2**(i/+v.po);const q0=Y.fdsKat(s.fs,fn[i]);if(q0!==kat){ax=null;ax=Y.cokOrnek(a,q0);kat=q0}const z=Y.sdof(ax,s.fs*q0,fn[i],v.zt/100),d=Y.inceTepe(Y.donum(z),z),C=Y.rainflow(d.v,d.k);let dm=0,m=0;for(const q of C){const sa=q.aralik/2*1000*v.tk;dm+=q.sayi/Y.omur(sa,egri);m=Math.max(m,sa)}Dm[i]=dm;ek[i]=m}
     if(!Dm.some(q=>q>0))h.hata('Hasar indeksi her frekansta sıfır (sabit sinyal).');
-    h.grafik({cap:[`FDS: her fn için taban ivmesiyle uyarılan SDOF (ζ = %${f4(v.zt)}) göreli yer değiştirmesi z (örnekler arası doğrusal giriş, ortalama çıkarılmış, başlangıç durgun); σ = ${f4(v.tk)} MPa/mm × z (kullanıcı modeli); rainflow (ASTM E1049) ve Miner, S-N: N = ${f4(v.Nr)}·(${f4(v.Sr)}/σa)^${f4(v.us)}, yorulma sınırı ve ortalama gerilme yok.`,
+    h.grafik({cap:[`FDS: her fn için taban ivmesiyle uyarılan SDOF (ζ = %${f4(v.zt)}) göreli yer değiştirmesi z (giriş bant sınırlı ara değerle en az 40·fn örneklemeye çıkarılır, ortalama çıkarılmış, başlangıç durgun); σ = ${f4(v.tk)} MPa/mm × z (kullanıcı modeli); rainflow (ASTM E1049) ve Miner, S-N: N = ${f4(v.Nr)}·(${f4(v.Sr)}/σa)^${f4(v.us)}, yorulma sınırı ve ortalama gerilme yok.`,
       `Model hasar indeksi (${f4(sure)} s). Ortamları aynı modelle karşılaştırmak içindir; gerçek parçanın hasarı veya ömrü DEĞİLDİR.`],
       paneller:[{xl:'Osilatör doğal frekansı [Hz] (log10)',yl:'Hasar indeksi',h:330,ylog:true,xetiket:Array.from(fn,q=>[Math.log10(q),f4(Math.round(q*10)/10)]),xlim:[Math.log10(fn[0]),Math.log10(fn[n-1])],seriler:[{x:Array.from(fn,Math.log10),y:Array.from(Dm,q=>q>0?Math.log10(q):NaN)}],okuma:x=>{let j=0;for(let i=1;i<n;i++)if(Math.abs(Math.log10(fn[i])-x)<Math.abs(Math.log10(fn[j])-x))j=i;return`${f4(fn[j])} Hz: ${f4(Dm[j])}`}}]});
     const bas=['fn [Hz]','Hasar indeksi','En büyük model genlik [MPa]'],sat=Array.from(fn,(q,i)=>[q,Dm[i],ek[i]]);h.csv(bas,sat);h.tablo(bas,sat);
@@ -100,7 +103,7 @@ aksiModul(()=>({
     num('m','Yorulma üssü m','4'),num('Nr','Referans çevrim sayısı','1000000'),num('B','Yük bloğu sayısı','10')],
   async ciz(h){
     const v=h.v,c=v.k;if(!c)h.hata('Kanal yok.');const tr=Number.isFinite(v.tk);if(tr&&!(v.tk>0))h.hata('Transfer katsayısı pozitif olmalı.');
-    const tur=MT.birimTur(c.unit).tur;if(!tr&&(tur==='a'||tur==='v'||tur==='d'))h.hata(`"${c.unit}" bir yük veya gerilme değil: eşdeğer yük için yük/gerilme/gerinim kanalı seçin ya da doğrulanmış transfer katsayısı girin.`);
+    const yuk=!c.spd&&(gerilmeBirim(c.unit).s||gerilmeBirim(c.unit).g||/^(N|kN|MN|lbf|klbf|(N|kN|MN)[·.* ]?m|(lb|lbf)[·.* -]?(ft|in))$/.test(String(c.unit||'').trim()));if(!tr&&!yuk)h.hata(`"${c.unit||''}" bir yük veya gerilme birimi olarak tanınmadı: eşdeğer yük için yük/gerilme/gerinim kanalı seçin ya da doğrulanmış transfer katsayısı girin.`);
     const birim=tr?({MPa:'MPa',N:'N',Nm:'N·m'})[v.bu||'MPa']:c.unit,B=Math.round(v.B),s=await h.oku(c,{enAz:3,enCok:2**22});if(!(B>=1&&B<=200&&s.n>=8*B))h.hata('Yük bloğu sayısı geçersiz.');
     const k=tr?v.tk:1,x=Float64Array.from(s.x,q=>q*k),L=Math.floor(s.n/B),x0=[],x1=[],y=[],n=[];
     const hesap=a=>{const d=Y.donum(a),C=Y.rainflow(d.v,d.k);return{S:Y.del(C,v.m,v.Nr),n:C.reduce((t,q)=>t+q.sayi,0)}};

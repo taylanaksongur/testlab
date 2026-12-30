@@ -70,4 +70,16 @@ function sdof(a,fs,fn,zeta){
   for(let n=0;n+1<a.length;n++){const u=-a[n],du=-a[n+1]-u,x1=P11*x+P12*v+g0[0]*u+B1[0]*du;v=P21*x+P22*v+g0[1]*u+B1[1]*du;x=x1;z[n+1]=x}
   return z;
 }
-globalThis.aksiYorulma={donum,rainflow,duzelt,omur,miner,del,sdof};
+// Bant sınırlı q kat örnekleme (Kaiser pencereli sinc, ±32 örnek; uçta son değer sürer)
+function cokOrnek(a,q){
+  if(q===1)return a;const H=32,n=a.length,y=new Float64Array((n-1)*q+1),b0=x=>{let s=1,t=1;for(let k=1;k<60;k++){t*=(x/2/k)**2;s+=t}return s},B=b0(8);
+  for(let p=0;p<q;p++){if(!p){for(let i=0;i<n;i++)y[i*q]=a[i];continue}
+    const w=new Float64Array(2*H);let s=0;for(let j=0;j<2*H;j++){const u=p/q+H-1-j;w[j]=Math.sin(Math.PI*u)/(Math.PI*u)*b0(8*Math.sqrt(Math.max(0,1-(u/H)**2)))/B;s+=w[j]}for(let j=0;j<2*H;j++)w[j]/=s;
+    for(let i=0;i+1<n;i++){let t=0;const k=i-H+1;if(k>=0&&k+2*H<=n)for(let j=0;j<2*H;j++)t+=w[j]*a[k+j];else for(let j=0;j<2*H;j++)t+=w[j]*a[Math.min(n-1,Math.max(0,k+j))];y[i*q+p]=t}}
+  return y;
+}
+// Dönüm noktalarını komşu üç örnekten parabolle inceltir (örnekler arasındaki gerçek uç)
+function inceTepe(d,x){d.k.forEach((i,j)=>{if(i<1||i>x.length-2)return;const l=x[i-1],m=x[i],r=x[i+1],p=l-2*m+r;if(p&&(m-l)*(m-r)>=0){const q=.5*(l-r)/p;d.v[j]=m-.25*(l-r)*q}});return d}
+// FDS noktası: fn için örnekleme >= 40 fn olacak kat (2'nin kuvveti)
+const fdsKat=(fs,fn)=>2**Math.max(0,Math.ceil(Math.log2(40*fn/fs)-1e-9));
+globalThis.aksiYorulma={cokOrnek,inceTepe,fdsKat,donum,rainflow,duzelt,omur,miner,del,sdof};

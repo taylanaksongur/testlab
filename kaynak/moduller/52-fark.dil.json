@@ -58,5 +58,6 @@
 "Devir veya zaman dilimlerinde fark spektrumu izleri.": "Difference spectrum traces per speed or time slice.",
 "Fark [${0}], iz yüksekliği ±${1}": "Difference [${0}], trace height ±${1}",
 "Zaman [s]": "Time [s]",
-"Frekans [Hz]": "Frequency [Hz]"
+"Frekans [Hz]": "Frequency [Hz]",
+"Farklı adlı kanallar karşılaştırılıyor: ${0} / ${1}.": "Channels with different names are being compared: ${0} / ${1}."
 }

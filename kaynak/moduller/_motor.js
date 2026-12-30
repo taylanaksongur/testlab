@@ -11,6 +11,7 @@ const tam=(v,en)=>sayiMi(v)&&Number.isInteger(+v)&&+v>=en;
 function dogrula(c){
   const h=[];
   if(!c||c.v!==1||!Array.isArray(c.miller)||!Array.isArray(c.kademeler)||!Array.isArray(c.disliler)||!Array.isArray(c.rulmanlar)||!Array.isArray(c.sec))return['Yapılandırma biçimi tanınmadı.'];
+  if(c.miller.some(m=>typeof m?.id!=='string')||c.stil&&(typeof c.stil!=='object'||Object.values(c.stil).some(q=>!q||q.tip&&!Object.hasOwn(CIZGI,q.tip)||q.renk&&!/^#[0-9a-f]{6}$/i.test(q.renk))))return['Yapılandırma biçimi tanınmadı.'];
   if(!c.miller.length)h.push('En az bir mil gerekir.');
   if([c.miller,c.kademeler,c.disliler,c.rulmanlar].some(l=>l.length>64||l.some(q=>!q||typeof q!=='object')))return['Yapılandırma biçimi tanınmadı.'];
   if(!tam(c.harm,1)||c.harm>20)h.push('Harmonik sayısı 1–20 arasında tam sayı olmalı.');
@@ -36,6 +37,7 @@ function dogrula(c){
     const r=disliOran(d);
     if(b.kaynak==='oran'&&!(b.ust===a.id&&Math.abs(+b.oran-r)<=1e-4*r))h.push(`${ad}: ${b.ad} milinin devir oranı diş sayılarıyla uyuşmuyor (${+r.toPrecision(6)}).`);
   }
+  for(const d of c.disliler){const e=disliFark(c,d,()=>NaN);if(e>1e-3)h.push(`${d.ad||'?'}: iki milin sabit devirleri diş sayılarıyla uyuşmuyor (fark %${+(100*e).toPrecision(3)}).`)}
   for(const r of c.rulmanlar){const ad=String(r.ad||'?');
     if(!M.has(r.ic)||r.dis&&!M.has(r.dis)||r.ic===r.dis){h.push(`${ad}: iç bilezik mili seçilmeli; dış bilezik mili sabit veya farklı bir mil olmalı.`);continue}
     const n=+r.n,d=+r.d,D=+r.D,a=+r.aci;
@@ -47,6 +49,8 @@ function dogrula(c){
   }
   return[...new Set(h)];
 }
+// Kendi devir kaynağı olan sürülen milin, diş sayılarından beklenen devirden bağıl sapması (bilinmiyorsa NaN)
+function disliFark(c,d,oku){const b=c.miller.find(q=>q.id===d.b);if(!b||b.kaynak==='yok')return NaN;const a=milDevir(c,d.a,oku),v=milDevir(c,d.b,oku),r=disliOran(d);return a>0&&v>0&&r>0?Math.abs(v/a/r-1):NaN}
 const disliOran=d=>d.tur==='planet'?+d.za/(+d.za+ +d.zr):+d.za/+d.zb;
 
 // Milin devri [rpm]. oku(kanal adı) -> rpm veya NaN. Dişli ile sürülen ve kaynağı olmayan mil diş sayısından hesaplanır
@@ -110,13 +114,15 @@ function aralik(l,ref){
 }
 const neden=()=>{const h=dogrula(durum.cfg);return h.length?h[0]:!durum.cfg.sec.length?'Motor yapılandırmasında gösterilecek çizgi seçilmedi.':''};
 const yazNot=t=>{const e=$('motorNot');if(e){e.textContent=t;e.hidden=!t}};
+// Ölçülen iki mil devri diş sayılarıyla uyuşmuyorsa (seçim ortasında %1'den çok) uyarı metni
+function disliUyari(){const l=durum.cfg.disliler.map(d=>[d.ad||'?',disliFark(durum.cfg,d,okuAn((secim[0]+secim[1])/2))]).filter(q=>q[1]>.01);return l.length?`UYARI: ölçülen devir oranı diş sayılarıyla uyuşmuyor: ${l.map(q=>`${q[0]} %${f4(100*q[1])}`).join(', ')}. GMF süren milden hesaplanır; diş sayılarını ve devir kanallarını denetleyin.`:''}
 // Tek frekans/order ekseni için dikey çizgiler. ref: order ekseninde referans devri veren işlev (t -> rpm)
 function dikeyler(ref,tol=ref?.005:.02){
   if(!durum.acik){yazNot('');return[]}
   const e=neden();if(e){yazNot('Motor çizgisi yok: '+e);return[]}
   const out=[],yok=[],degisen=[];
   for(const l of secili()){const a=aralik(l,ref);if(!a){yok.push(l.ad);continue}if(a.hi-a.lo>tol*Math.max(a.ort,1e-9)){degisen.push(l.ad);continue}const q=stil(l.s);out.push({x:a.ort,ad:l.ad,label:l.ad,color:q.renk,dash:CIZGI[q.tip]})}
-  yazNot([yok.length?`Devri bilinmediği için çizilmeyen: ${yok.slice(0,6).join(', ')}${yok.length>6?' …':''}`:'',degisen.length?`Seçili aralıkta devir değiştiği için tek çizgiyle gösterilemeyen: ${degisen.slice(0,6).join(', ')}${degisen.length>6?' …':''}. Aralığı daraltın.`:''].filter(Boolean).join(' · '));
+  yazNot([yok.length?`Devri bilinmediği için çizilmeyen: ${yok.slice(0,6).join(', ')}${yok.length>6?' …':''}`:'',degisen.length?`Seçili aralıkta devir değiştiği için tek çizgiyle gösterilemeyen: ${degisen.slice(0,6).join(', ')}${degisen.length>6?' …':''}. Aralığı daraltın.`:'',disliUyari()].filter(Boolean).join(' · '));
   return out;
 }
 function ciz(g,X,xr,top,h,w,liste=dikeyler()){
@@ -240,6 +246,6 @@ aksiModul(()=>({
     const bas=['Ad','Sınıf','Formül','En düşük Hz','Ortalama Hz','En yüksek Hz','Kayma alt Hz','Kayma üst Hz'];
     h.grafik({cap:[`Seçili aralık ${f4(h.sec[0])}–${f4(h.sec[1])} s. Nokta: aralık ortalaması. Hesaplanan beklenen frekanslardır, ölçüm değildir.`,'Stator/rotor-rotor satırları dönen çerçevededir; gövdedeki bir sensör bunları doğrudan bu frekansta görmeyebilir.','Sınıf ekseni:',S_.map((q,i)=>`${i+1} = ${q[1]}`).join(' · ')],
       paneller:[{xl:'Frekans [Hz]',yl:'Sınıf',h:260,ylim:[0,S_.length+1],seriler:P.map((q,i)=>{const s=q.x.map((x,k)=>k).sort((a,b)=>q.x[a]-q.x[b]);return{x:s.map(k=>q.x[k]),y:s.map(k=>q.y[k]),nokta:true}}).filter(q=>q.x.length)}]});
-    h.csv(bas,satir);h.tablo(bas,satir);
+    h.csv(bas,satir);h.tablo(bas,satir);const u=disliUyari();if(u)h.not(u);
   }
 }));

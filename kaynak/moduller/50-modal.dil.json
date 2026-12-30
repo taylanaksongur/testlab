@@ -143,7 +143,7 @@
 "Yer değiştirmeye çevirmek için kanal ivme olmalı: ${0} [${1}].": "Conversion to displacement needs an acceleration channel: ${0} [${1}].",
 "ODS için bütün kanallar aynı birimde olmalı.": "ODS requires all channels in the same unit.",
 "Bu frekansta genlik sıfır.": "Amplitude is zero at this frequency.",
-"ODS, f = ${0} Hz (çizgi aralığı ${1} Hz, ${2} blok). Genlik 0-tepe (tek sinüs varsayımı; çizgiler arasındaki tonda Hann ile %15'e kadar düşük okunur). Faz: referans ${3}.": "ODS, f = ${0} Hz (line spacing ${1} Hz, ${2} blocks). 0-peak amplitude (single sine assumed; a tone between lines reads up to 15% low with Hann). Phase: reference ${3}.",
+"ODS, f = ${0} Hz (çizgi aralığı ${1} Hz, ${2} blok). Genlik 0-tepe (tek sinüs varsayımı; çizgiler arasındaki tonda ${3} kadar düşük okunur). Faz: referans ${4}.": "ODS, f = ${0} Hz (line spacing ${1} Hz, ${2} blocks). 0-peak amplitude (single sine assumed; a tone between lines reads up to ${3} low). Phase: reference ${4}.",
 "ODS bir doğal mod değildir; çalışma koşulundaki zorlanmış sehimdir. Yalnız ölçülen noktalar ve yönler hareket eder, aralar ENTERPOLE EDİLMEZ; ölçülmeyen yön sıfır sayılır. Sensör yönleri eksen takımına göre varsayılır (A yatay, R yukarı, T eğik); gerçek montaj polaritesini doğrulayın. Geometri 2B temsilidir, ölçekli değildir.": "An ODS is not a natural mode; it is the forced deflection at the operating condition. Only measured points and directions move, nothing is INTERPOLATED between them; unmeasured directions count as zero. Sensor directions are assumed from the axis triad (A horizontal, R up, T oblique); verify actual mounting polarity. The geometry is a 2D schematic, not to scale.",
 "Resim genişliği (göreli)": "Picture width (relative)",
 "Resim yüksekliği (göreli)": "Picture height (relative)",
@@ -151,5 +151,7 @@
 "faz ${0}°": "phase ${0}°",
 "UYARI: coherence < 0,8 olan yönlerde faz güvenilmez.": "WARNING: phase is unreliable in directions with coherence < 0.8.",
 "Az sayıda ölçüm yönü: biçim yalnız bu noktaları gösterir.": "Few measurement directions: the shape shows only these points.",
-"Animasyon yavaşlatılmıştır (${0} Hz → 0,5 Hz); genlik büyütülmüştür.": "Animation is slowed (${0} Hz → 0.5 Hz); amplitude is exaggerated."
+"Animasyon yavaşlatılmıştır (${0} Hz → 0,5 Hz); genlik büyütülmüştür.": "Animation is slowed (${0} Hz → 0.5 Hz); amplitude is exaggerated.",
+"dikdörtgen pencereyle %36’ya": "36% (rectangular window)",
+"Hann ile %15’e": "15% (Hann)"
 }

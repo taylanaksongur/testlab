@@ -116,5 +116,8 @@
 "Seçili aralık ${0}–${1} s. Nokta: aralık ortalaması. Hesaplanan beklenen frekanslardır, ölçüm değildir.": "Selected range ${0}–${1} s. Point: mean over the range. These are calculated expected frequencies, not measurements.",
 "Stator/rotor-rotor satırları dönen çerçevededir; gövdedeki bir sensör bunları doğrudan bu frekansta görmeyebilir.": "Vane and rotor-rotor rows are in a rotating frame; a casing sensor may not see them directly at this frequency.",
 "Frekans [Hz]": "Frequency [Hz]",
-"Sınıf ekseni:": "Class axis:"
+"Sınıf ekseni:": "Class axis:",
+"${0}: iki milin sabit devirleri diş sayılarıyla uyuşmuyor (fark %${1}).": "${0}: the fixed speeds of the two shafts do not match the tooth counts (difference ${1}%).",
+"UYARI: ölçülen devir oranı diş sayılarıyla uyuşmuyor: ${0}. GMF süren milden hesaplanır; diş sayılarını ve devir kanallarını denetleyin.": "WARNING: the measured speed ratio does not match the tooth counts: ${0}. GMF is calculated from the driving shaft; check the tooth counts and speed channels.",
+"${0} %${1}": "${0} ${1}%"
 }

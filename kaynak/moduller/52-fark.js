@@ -1,5 +1,5 @@
 // İki kayıt arasındaki fark: FFT, PSD, Campbell, şelale ve tepe değişim tablosu. Δ = incelenen − referans.
-const G='11 · İKİ KAYIT FARKI';
+const G=()=>'11 · İKİ KAYIT FARKI'; // işlev: dil değişince yeniden okunur
 // Hann pencereli, yarı bindirmeli güç ortalaması. amp: 0-tepe genlik, psd: tek taraflı
 function spektrum(x,dt,N){
   const K=N/2+1,p=new Float64Array(K),re=new Float64Array(N),im=new Float64Array(N);let M=0,s1=0,s2=0;const w=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));for(const v of w){s1+=v;s2+=v*v}
@@ -13,13 +13,14 @@ function farkHesapla(a,b,olcu,psd,taban){return Float64Array.from(a,(v,i)=>{cons
 function ortakBlok(dtA,dtB,NA){const nb=NA*dtA/dtB,N=Math.round(nb);return Math.abs(nb-N)<1e-6*N&&N>=64&&(N&(N-1))===0?N:0}
 function tepeler(y,df,enCok=20){let mx=0;for(let i=1;i<y.length;i++)mx=Math.max(mx,y[i]);const t=[];for(let i=2;i<y.length-1;i++)if(y[i]>y[i-1]&&y[i]>=y[i+1]&&y[i]>.01*mx)t.push(i);return t.sort((a,b)=>y[b]-y[a]).slice(0,enCok)}
 function tepeDegisim(a,b,df){
-  const A=tepeler(a,df),B=tepeler(b,df),kul=new Set(),o=[];
+  // listeye her kaydın en yüksek 20 tepesi girer; karşılığı öteki kaydın %1 üstündeki BÜTÜN tepelerinde aranır (ilk 20 dışında kalan tepe "yok" sayılmaz)
+  const A=tepeler(a,df),B=tepeler(b,df),TA=tepeler(a,df,Infinity),TB=tepeler(b,df,Infinity),kul=new Set(),o=[],yakin=(l,i,al=()=>true)=>{let e;for(const j of l)if(al(j)&&Math.abs(i-j)<=2&&(e===undefined||Math.abs(i-j)<Math.abs(i-e)))e=j;return e};
   // tepesi olmayan tarafta frekans boş bırakılır; genlik aynı frekans çizgisinden okunur
-  for(const i of A){const j=B.find(j=>!kul.has(j)&&Math.abs(i-j)<=2);if(j!==undefined)kul.add(j);o.push({f:i*df,fr:j===undefined?NaN:j*df,a:a[i],b:b[j??i],durum:j!==undefined?'ikisi':'inc'})}
-  for(const j of B)if(!kul.has(j)&&!A.some(i=>Math.abs(i-j)<=2))o.push({f:NaN,fr:j*df,a:a[j],b:b[j],durum:'ref_'});
+  for(const i of A){const j=yakin(TB,i,j=>!kul.has(j));if(j!==undefined)kul.add(j);o.push({f:i*df,fr:j===undefined?NaN:j*df,a:a[i],b:b[j??i],durum:j!==undefined?'ikisi':'inc'})}
+  for(const j of B){if(kul.has(j)||yakin(A,j)!==undefined)continue;const i=yakin(TA,j);o.push({f:i===undefined?NaN:i*df,fr:j*df,a:a[i??j],b:b[j],durum:i===undefined?'ref_':'ikisi'})}
   return o.sort((p,q)=>Math.abs(q.a-q.b)-Math.abs(p.a-p.b));
 }
-globalThis.aksiFark={spektrum,farkHesapla,ortakBlok,tepeler,tepeDegisim,renk:u=>renk(u)};
+globalThis.aksiFark={kutula,spektrum,farkHesapla,ortakBlok,tepeler,tepeDegisim,renk:u=>renk(u)};
 
 // sıfır merkezli mavi-nötr-kırmızı; u: -1..1
 function renk(u){u=Math.max(-1,Math.min(1,u));const n=[236,238,242],m=u<0?[33,102,172]:[190,30,45],a=Math.abs(u);return n.map((v,i)=>Math.round(v+(m[i]-v)*a))}
@@ -37,7 +38,7 @@ const esAd=(liste,ad)=>{const i=liste.find(q=>q[1]===ad);return i?i[0]:liste[0]?
 const ortakKontrol=()=>[
   {tur:'kanal',id:'a',etiket:'İncelenen kanal'},
   {tur:'select',id:'kaynak',etiket:'Referans',secenekler:[['dosya','İkinci kayıt'],['ayni','Aynı dosya, başka aralık']]},
-  {tur:'select',id:'b'+anahtar(),etiket:'Referans kanal',secenekler:secenekB(),def:()=>esAd(secenekB(),S.on.find(c=>!c.spd)?.name),goster:v=>v.kaynak==='dosya'},
+  {tur:'select',id:'b'+anahtar(),etiket:'Referans kanal',secenekler:secenekB(),def:v=>esAd(secenekB(),v.a?.name),goster:v=>v.kaynak==='dosya'},
   {tur:'number',id:'bas',etiket:'Referans başlangıcı',birim:'s',def:'0'},
   {tur:'select',id:'n',etiket:'FFT bloğu (incelenen)',secenekler:['512','1024','2048','4096','8192','16384','32768','65536'].map(v=>[v,v]),def:'4096'},
   {tur:'number',id:'fm',etiket:'En yüksek frekans',birim:'Hz',def:'',ipucu:'oto'}];
@@ -48,6 +49,7 @@ async function oku2(h){
   const v=h.v,a=v.a;if(!a)h.hata('Kanal seçilmedi.');const b=ikinci(v);
   if(a.acc&&b.acc)setAcc(b,a.unit);if(a.unit!==b.unit)h.hata(`Birimler uyuşmuyor: ${a.unit||'yok'} / ${b.unit||'yok'}. Fark hesaplanmaz.`);
   if(!Number.isFinite(v.bas))h.hata('Referans başlangıcı geçersiz.');
+  if(b.name!==a.name)h.not(`Farklı adlı kanallar karşılaştırılıyor: ${a.name} / ${b.name}.`);
   const x=await h.oku(a),sure=(x.n-1)*x.dt,t0=v.bas;if(t0<b.t0-b.dt/2||t0+sure>b.t0+(b.n-1)*b.dt+b.dt)h.hata(`Referans kayıtta ${f4(t0)} s'den başlayan ${f4(sure)} s yok. Aralığı daraltın veya başlangıcı değiştirin.`);
   if(v.kaynak==='ayni'&&Math.abs(t0-x.t0)<x.dt)h.hata('Referans aralığı incelenenle aynı; fark sıfır olur. Başka başlangıç seçin.');
   const y=await h.oku(b,{sec:[t0,t0+sure]});const NA=+v.n,NB=ortakBlok(x.dt,y.dt,NA);
@@ -67,12 +69,13 @@ function cizgi(psd){return async h=>{
   if(!psd){const t=tepeDegisim(A.amp.subarray(0,K),B.amp.subarray(0,K),A.df).map(r=>[r.f,r.fr,r.a,r.b,r.a-r.b,r.b>1e-4*mx?100*(r.a-r.b)/r.b:NaN,r.durum==='ikisi'?'İki kayıtta tepe':r.durum==='inc'?'Yalnız incelenende tepe':'Yalnız referansta tepe']);
     h.tablo(['İncelenen Hz','Referans Hz',`İncelenen ${q.a.unit}`,`Referans ${q.a.unit}`,`Δ ${q.a.unit}`,'Δ %','Durum'],t);h.not('Tepe tablosu: her kayıtta en yüksek 20 tepe (en büyüğün %1 üstü), ±2 çizgi içinde eşlenir.')}
 }}
-aksiModul(()=>({id:'farkfft',ad:'Fark FFT ve tepeler',grup:G,aciklama:'İki kaydın genlik spektrumu farkı ve tepe değişim tablosu.',kontroller:[...ortakKontrol(),olcuKontrol()],ciz:cizgi(false)}));
-aksiModul(()=>({id:'farkpsd',ad:'Fark PSD',grup:G,aciklama:'İki kaydın PSD farkı.',kontroller:[...ortakKontrol(),olcuKontrol()],ciz:cizgi(true)}));
+aksiModul(()=>({id:'farkfft',ad:'Fark FFT ve tepeler',grup:G(),aciklama:'İki kaydın genlik spektrumu farkı ve tepe değişim tablosu.',kontroller:[...ortakKontrol(),olcuKontrol()],ciz:cizgi(false)}));
+aksiModul(()=>({id:'farkpsd',ad:'Fark PSD',grup:G(),aciklama:'İki kaydın PSD farkı.',kontroller:[...ortakKontrol(),olcuKontrol()],ciz:cizgi(true)}));
 
 // blokları devir veya göreli zaman kutularında güç ortalamasıyla toplar
 async function kutula(h,s,N,dt,rpm,lo,hi,n,K){
-  const T=Array.from({length:n},()=>null),adim=Math.max(N/2,Math.floor((s.n-N)/1200));
+  const T=Array.from({length:n},()=>null),adim=N/2; // seçimin bütün blokları okunur
+ 
   for(let i=0,m=0;i+N<=s.n;i+=adim,m++){const t=s.t0+(i+N/2)*dt,z=rpm?rpm(t):t-s.t0;if(!(z>=lo&&z<=hi))continue;const sp=spektrum(s.x.subarray(i,i+N),dt,N),j=Math.min(n-1,Math.floor((z-lo)/(hi-lo)*n)),k=T[j]??={p:new Float64Array(K),m:0};for(let f=0;f<K;f++)k.p[f]+=sp.amp[f]**2;k.m++;if(m%64===0)await h.ilerle(i/s.n)}
   return T.map(k=>k&&k.p.map(p=>Math.sqrt(p/k.m)));
 }
@@ -91,7 +94,7 @@ async function harita(h){
   return{q,D,n,K,df,lo,hi,z:v.sinir>0?v.sinir:z||1,devir,birim:olcuBirim(v.olcu,q.a.unit,false)};
 }
 const haritaKontrol=()=>[...ortakKontrol(),olcuKontrol(),{tur:'select',id:'eksen',etiket:'Eşleştirme ekseni',secenekler:[['r','Devir'],['t','Seçim başından zaman']]},{tur:'kanal',id:'sp',etiket:'İncelenen devir kanalı',filtre:'devir',goster:v=>v.eksen==='r'},
-  {tur:'select',id:'spb'+anahtar(),etiket:'Referans devir kanalı',secenekler:devirB(),def:()=>esAd(devirB(),S.ch.find(c=>c.spd)?.name),goster:v=>v.eksen==='r'&&v.kaynak==='dosya'},{tur:'number',id:'sinir',etiket:'Renk sınırı ±',def:'',ipucu:'oto'}];
+  {tur:'select',id:'spb'+anahtar(),etiket:'Referans devir kanalı',secenekler:devirB(),def:v=>esAd(devirB(),v.sp?.name),goster:v=>v.eksen==='r'&&v.kaynak==='dosya'},{tur:'number',id:'sinir',etiket:'Renk sınırı ±',def:'',ipucu:'oto'}];
 const haritaCap=m=>[tanimSatiri(m.q),`${m.devir?'Aynı devir kutusundaki bloklar eşlenir':'Seçim başından aynı süre eşlenir; aynı zaman aynı çalışma koşulu demek değildir'}. Genlik 0-tepe, güç ortalaması, Δf ${f4(m.df)} Hz. Renk: mavi azalma, nötr sıfır, kırmızı artış; boş: iki kayıttan birinde veri yok.`];
 const haritaCsv=(h,m)=>h.csv([m.devir?'Devir rpm':'Zaman s','Frekans Hz',`Fark ${m.birim}`],m.D.flatMap((s,i)=>s?Array.from(s,(x,k)=>[m.lo+(i+.5)*(m.hi-m.lo)/m.n,k*m.df,x]):[]).filter(r=>Number.isFinite(r[2])).slice(0,1e6));
 
@@ -118,5 +121,5 @@ function farkCiz(m,cap,selale){
   S.fr=(px,py)=>{const f=xr[0]+(px-L)/(w-L-R)*(xr[1]-xr[0]);if(f<xr[0]||f>xr[1])return'';const k=Math.round(f/m.df);if(selale||py===undefined)return`${f4(k*m.df)} Hz`;const yr=zoomed('freq','y',[m.lo,m.hi]),z=yr[0]+(top+H-py)/H*(yr[1]-yr[0]),i=Math.floor((z-m.lo)/d),v=m.D[i]?.[k];return`${f4(z)} ${yad.slice(1,-1)}, ${f4(k*m.df)} Hz: ${Number.isFinite(v)?f4(v):'—'} ${m.birim}`};
 }
 const ozelCiz=selale=>async h=>{const m=await harita(h),cap=haritaCap(m);await h.ilerle(.99);h.grafik({paneller:[{xl:'',yl:'',seriler:[]}]});farkCiz(m,cap,selale);haritaCsv(h,m)};
-aksiModul(()=>({id:'farkcamp',ad:'Fark Campbell',grup:G,aciklama:'İki kaydın spektrum haritaları farkı, sıfır merkezli renk.',kontroller:haritaKontrol(),ciz:ozelCiz(false)}));
-aksiModul(()=>({id:'farkwf',ad:'Fark şelale',grup:G,aciklama:'Devir veya zaman dilimlerinde fark spektrumu izleri.',kontroller:haritaKontrol(),ciz:ozelCiz(true)}));
+aksiModul(()=>({id:'farkcamp',ad:'Fark Campbell',grup:G(),aciklama:'İki kaydın spektrum haritaları farkı, sıfır merkezli renk.',kontroller:haritaKontrol(),ciz:ozelCiz(false)}));
+aksiModul(()=>({id:'farkwf',ad:'Fark şelale',grup:G(),aciklama:'Devir veya zaman dilimlerinde fark spektrumu izleri.',kontroller:haritaKontrol(),ciz:ozelCiz(true)}));

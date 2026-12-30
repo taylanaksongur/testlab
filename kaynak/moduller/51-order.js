@@ -1,5 +1,5 @@
 // Order haritası ve hızlanma / yavaşlama karşılaştırması (devir kanalından açısal yeniden örnekleme)
-const G='10 · MOTOR VE ROTOR';
+const G=()=>'10 · MOTOR VE ROTOR'; // işlev: dil değişince yeniden okunur
 // q: {x,t0,dt}; rpm(t) -> devir. Devirde eşit aralıklı örnekler; her blok "devir" tur, yarı bindirmeli. spr: tur başına örnek
 function aciBloklari(q,rpm,devir,spr,cb){
   const{x,t0,dt}=q,n=x.length,N=spr*devir,zaman=[],val=[];let th=0,sonraki=0,onceki=rpm(t0),bas=0;
@@ -12,15 +12,16 @@ function aciBloklari(q,rpm,devir,spr,cb){
     th+=d;onceki=r;isle()}
 }
 // Hann pencereli tek order DFT'si: 0-tepe genlik (order*devir tam sayıysa sabit sinüsü tam okur)
-function orderGenlik(v,eo,spr){const N=v.length;let re=0,im=0,sw=0;for(let k=0;k<N;k++){const w=.5-.5*Math.cos(2*Math.PI*k/N),p=2*Math.PI*eo*k/spr;re+=w*v[k]*Math.cos(p);im-=w*v[k]*Math.sin(p);sw+=w}return 2*Math.hypot(re,im)/sw}
+// Blok ortalaması çıkarılır: DC (yer değiştirme probunun boşluğu) düşük order'a sızmasın
+function orderGenlik(v,eo,spr){const N=v.length;let re=0,im=0,sw=0,o=0;for(const a of v)o+=a;o/=N;for(let k=0;k<N;k++){const w=.5-.5*Math.cos(2*Math.PI*k/N),p=2*Math.PI*eo*k/spr;re+=w*(v[k]-o)*Math.cos(p);im-=w*(v[k]-o)*Math.sin(p);sw+=w}return 2*Math.hypot(re,im)/sw}
 const sinirEO=(spr,dt,maxrpm)=>Math.min(.4*spr,.42*60/(dt*maxrpm));
-function orderIz(q,rpm,eo,devir){const spr=2**Math.max(6,Math.ceil(Math.log2(eo*4+1))),o=[];if(!(devir>=2))devir=2;aciBloklari(q,rpm,devir,spr,b=>{if(eo<=sinirEO(spr,q.dt,b.maxrpm))o.push({t:b.t,rpm:b.rpm,egim:b.egim,amp:orderGenlik(b.v,eo,spr),phase:NaN})});return o}
+function orderIz(q,rpm,eo,devir){const spr=2**Math.max(6,Math.ceil(Math.log2(eo*4+1))),o=[];if(!(devir>=4))fail('Devir kanalıyla order izi için en az 4 devir/blok seçin: daha kısa blok komşu yarım orderları ayıramaz.');if(!(eo*devir>=1))fail(`EO ${f4(eo)} için blok en az bir tam çevrim içermeli; devir/blok sayısını artırın.`);aciBloklari(q,rpm,devir,spr,b=>{if(eo<=sinirEO(spr,q.dt,b.maxrpm))o.push({t:b.t,rpm:b.rpm,egim:b.egim,amp:orderGenlik(b.v,eo,spr),phase:NaN})});return o}
 function orderSpektrum(v,devir,spr,cap){const N=v.length,re=new Float64Array(N),im=new Float64Array(N);let m=0;for(const a of v)m+=a;m/=N;for(let i=0;i<N;i++)re[i]=(v[i]-m)*(.5-.5*Math.cos(2*Math.PI*i/N));fft(re,im);return Float64Array.from({length:Math.floor(cap*devir)+1},(_,k)=>Math.hypot(re[k],im[k])*4/N)}
 globalThis.aksiOrder={aciBloklari,orderGenlik,orderIz,orderSpektrum,sinirEO};
 
 const devirSec=()=>({tur:'select',id:'devir',etiket:'Devir/blok',secenekler:[['4','4'],['8','8'],['16','16'],['32','32']],def:'8'});
 
-aksiModul(()=>({id:'ordermap',ad:'Order haritası',grup:G,aciklama:'Order genliğinin devir veya zamanla değişimi (açısal yeniden örnekleme).',
+aksiModul(()=>({id:'ordermap',ad:'Order haritası',grup:G(),aciklama:'Order genliğinin devir veya zamanla değişimi (açısal yeniden örnekleme).',
   kontroller:[{tur:'kanal',id:'c',etiket:'Kanal'},{tur:'kanal',id:'sp',etiket:'Devir kanalı',filtre:'devir'},{tur:'select',id:'eksen',etiket:'Yatay eksen',secenekler:[['r','Devir'],['t','Zaman']]},{tur:'number',id:'eom',etiket:'En yüksek order',def:'16'},devirSec()],
   async ciz(h){const v=h.v;if(!v.c)h.hata('Kanal seçilmedi.');if(!(v.eom>=1&&v.eom<=200))h.hata('En yüksek order 1–200 arasında olmalı.');
     const q=await h.oku(v.c),rpm=await globalThis.aksiRotor.devirOku(h,v.sp),spr=2**Math.ceil(Math.log2(v.eom/.4)),devir=+v.devir,K=Math.floor(v.eom*devir),bl=[];
@@ -34,7 +35,7 @@ aksiModul(()=>({id:'ordermap',ad:'Order haritası',grup:G,aciklama:'Order genli�
     h.csv([zaman?'Zaman s':'Devir rpm','Order',`Genlik 0-pk ${v.c.unit}`],T.flatMap((z,i)=>z?Array.from(z.p,(p,k)=>[lo+(i+.5)*(hi-lo)/n,k/devir,Math.sqrt(p/z.m)]):[]).filter(r=>Number.isFinite(r[2])).slice(0,1e6));
   }}));
 
-aksiModul(()=>({id:'runcoast',ad:'Hızlanma / yavaşlama',grup:G,aciklama:'Seçili order genliğinin hızlanma ve yavaşlamada devire göre karşılaştırması.',
+aksiModul(()=>({id:'runcoast',ad:'Hızlanma / yavaşlama',grup:G(),aciklama:'Seçili order genliğinin hızlanma ve yavaşlamada devire göre karşılaştırması.',
   kontroller:[{tur:'kanal',id:'c',etiket:'Kanal'},{tur:'select',id:'ref',etiket:'Devir referansı',secenekler:[['rpm','Devir kanalı (faz yok)'],['tach','Keyphasor (fazlı)']]},{tur:'kanal',id:'sp',etiket:'Devir kanalı',filtre:'devir',goster:v=>v.ref==='rpm'},...globalThis.aksiRotor.tachKontrol().map(k=>({...k,goster:v=>v.ref==='tach'})),
     {tur:'number',id:'eo',etiket:'EO',def:'1'},devirSec(),{tur:'number',id:'egim',etiket:'Kararlı sayılan devir eğimi',birim:'rpm/s',def:'20'}],
   async ciz(h){const v=h.v,A=globalThis.aksiRotor;if(!v.c)h.hata('Kanal seçilmedi.');if(!(v.eo>0&&v.egim>=0))h.hata('EO pozitif, eğim sınırı sıfır veya büyük olmalı.');let rows,yon;

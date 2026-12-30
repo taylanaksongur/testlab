@@ -13,7 +13,8 @@ function spektrum(xs,fs,N,{ust=.5,pn='hann',sifir=1}={}){
     for(let i=0;i<m;i++)for(let j=i;j<m;j++){const ar=Xr[i],ai=Xi[i],br=Xr[j],bi=Xi[j],R=re[i][j],I=im[i][j];for(let f=0;f<K;f++){R[f]+=ar[f]*br[f]+ai[f]*bi[f];I[f]+=ar[f]*bi[f]-ai[f]*br[f]}}
   }
   for(let i=0;i<m;i++)for(let j=i;j<m;j++){for(let f=0;f<K;f++){const o=(f&&f<K-1?2:1)/(fs*s2*M);re[i][j][f]*=o;im[i][j][f]*=o}if(j>i){re[j][i]=re[i][j];im[j][i]=im[i][j].map(v=>-v)}}
-  const rww=F64(N);for(let t=0;t<N;t++){let s=0;for(let i=0;i<N-t;i++){s+=w[i]*w[i+t];if(t>N/2)break}rww[t]=s}
+  // pencere öz korelasyonu (yalnız EFDD kullanır)
+  let rww=null;if(sifir>1){const a=F64(2*N),b=F64(2*N);a.set(w);fft(a,b);for(let i=0;i<2*N;i++){a[i]=a[i]**2+b[i]**2;b[i]=0}ifft(a,b);rww=a.slice(0,N)}
   return{re,im,M,Mbagimsiz:Math.floor(n/N),K,nfft,N,df:fs/nfft,fs,rww,f:Float64Array.from({length:K},(_,i)=>i*fs/nfft)};
 }
 

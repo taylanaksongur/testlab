@@ -16,5 +16,7 @@
 "Keyphasor referanslı faz.": "Keyphasor-referenced phase.",
 "Devir kanalından açısal örnekleme; faz bilgisi yok.": "Angular sampling from the speed channel; no phase information.",
 "Blok sayısı: hızlanma ${0}, yavaşlama ${1}, kararlı (gösterilmeyen) ${2}.": "Block count: run-up ${0}, coast-down ${1}, steady (not shown) ${2}.",
-"Yalnız bir evre var; karşılaştırma yapılamaz.": "Only one phase is present; no comparison is possible."
+"Yalnız bir evre var; karşılaştırma yapılamaz.": "Only one phase is present; no comparison is possible.",
+"Devir kanalıyla order izi için en az 4 devir/blok seçin: daha kısa blok komşu yarım orderları ayıramaz.": "Choose at least 4 revolutions per block for an order trace from a speed channel: shorter blocks cannot separate neighbouring half orders.",
+"EO ${0} için blok en az bir tam çevrim içermeli; devir/blok sayısını artırın.": "For EO ${0} a block must contain at least one full cycle; increase the revolutions per block."
 }

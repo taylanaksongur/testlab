@@ -1,5 +1,5 @@
 // Rotor dinamiği: full spectrum, full spectrum şelale, mil merkez hattı, Nyquist, kritik devir adayları, açılmış Bode, 1X/2X orbit
-const G='10 · MOTOR VE ROTOR';
+const G=()=>'10 · MOTOR VE ROTOR'; // işlev: dil değişince yeniden okunur
 const yerBirimi=c=>!c.acc&&/^(µm|μm|um|mm|mil|mils|µin|uin|in|m)(\s*(pk|p-p|pp))?$/i.test(String(c.unit||'').trim());
 const probIste=(h,a,b)=>{if(!a||!b||a===b)h.hata('İki farklı yer değiştirme probu kanalı seçin.');for(const c of[a,b])if(!yerBirimi(c))h.hata(`${c.name}: birimi ${c.unit||'yok'}; bu grafik yer değiştirme (µm, mm, mil) ölçen prob ister. İvme veya hız sensörü mil konumu vermez.`);if(a.unit!==b.unit)h.hata('X ve Y probları aynı birimde olmalı.')};
 // eşzamanlı iki kanal
@@ -63,7 +63,7 @@ const genelFreq=()=>[{tur:'select',id:'n',etiket:'FFT bloğu',secenekler:['512',
 const probKontrol=()=>[{tur:'kanal',id:'x',etiket:'X probu',sira:0},{tur:'kanal',id:'y',etiket:'Y probu',sira:1},...yonler()];
 const fmSec=(v,dt)=>Number.isNaN(v.fm)?.5/dt:v.fm>0?Math.min(v.fm,.5/dt):fail('En yüksek frekans pozitif olmalı.');
 
-aksiModul(()=>({id:'fullspec',ad:'Full spectrum',grup:G,aciklama:'X-Y yer değiştirme problarından ileri ve geri dönen bileşenler.',
+aksiModul(()=>({id:'fullspec',ad:'Full spectrum',grup:G(),aciklama:'X-Y yer değiştirme problarından ileri ve geri dönen bileşenler.',
   kontroller:[...probKontrol(),...genelFreq()],
   async ciz(h){const v=h.v;probIste(h,v.x,v.y);const N=+v.n,q=await cift(h,v.x,v.y,N),r=tamSpektrum(q.x,q.y,q.dt,N,v.prob,v.donus),fm=fmSec(v,q.dt);
     h.grafik({cap:[`Dönen vektör genliği (dairesel bileşenin yarıçapı, 0-tepe). Pozitif frekans: ileri dönüş (mil ile aynı yön); negatif: geri. Hann pencere, ${r.M} blok güç ortalaması, Δf ${f4(r.df)} Hz. ${v.x.name} (X), ${v.y.name} (Y).`],
@@ -72,20 +72,21 @@ aksiModul(()=>({id:'fullspec',ad:'Full spectrum',grup:G,aciklama:'X-Y yer deği�
     h.not('Sonuç, seçtiğiniz prob yerleşimi ve dönüş yönü doğruysa geçerlidir.');
   }}));
 
-aksiModul(()=>({id:'fullwf',ad:'Full spectrum şelale',grup:G,aciklama:'Full spectrumun zaman veya devirle değişimi.',
+aksiModul(()=>({id:'fullwf',ad:'Full spectrum şelale',grup:G(),aciklama:'Full spectrumun zaman veya devirle değişimi.',
   kontroller:[...probKontrol(),...genelFreq(),{tur:'select',id:'eksen',etiket:'Dikey eksen',secenekler:[['t','Zaman'],['r','Devir']]},{tur:'kanal',id:'sp',etiket:'Devir kanalı',filtre:'devir',goster:v=>v.eksen==='r'}],
-  async ciz(h){const v=h.v;probIste(h,v.x,v.y);const N=+v.n,q=await cift(h,v.x,v.y,N),fm=fmSec(v,q.dt),M=Math.min(400,Math.floor((q.n-N)/(N/2))+1),adim=M>1?(q.n-N)/(M-1):0;
-    const rpm=v.eksen==='r'?await devirOku(h,v.sp):null,bl=[];let f;
-    for(let m=0;m<M;m++){const s=Math.round(m*adim),r=tamSpektrum(q.x,q.y,q.dt,N,v.prob,v.donus,s,s+N),t=q.t0+(s+N/2)*q.dt;f=r.f;bl.push({t,rpm:rpm?rpm(t):NaN,g:r.g});if(m%16===0)await h.ilerle(m/M)}
-    const K=Math.min(N/2-1,Math.floor(fm*N*q.dt)),kes=g=>g.slice(N/2-1-K,N/2+K),df=1/(N*q.dt);let satir,y0,y1;
-    if(rpm){const ok=bl.filter(b=>Number.isFinite(b.rpm));if(!ok.length)h.hata('Seçilen aralıkta devir verisi yok.');const lo=Math.min(...ok.map(b=>b.rpm)),hi=Math.max(...ok.map(b=>b.rpm));if(!(hi-lo>.05*hi))h.hata('Devir %5 altında değişiyor; devir ekseni anlamsız. Zaman eksenini seçin.');
-      const n=Math.max(4,Math.min(100,Math.floor(ok.length/2))),T=Array.from({length:n},()=>({p:null,m:0}));for(const b of ok){const z=T[Math.min(n-1,Math.floor((b.rpm-lo)/(hi-lo)*n))],g=kes(b.g);z.p??=new Float64Array(g.length);for(let i=0;i<g.length;i++)z.p[i]+=g[i]**2;z.m++}
-      satir=T.map(z=>z.m?z.p.map(p=>Math.sqrt(p/z.m)):new Float64Array(2*K+1).fill(NaN));y0=lo;y1=hi}
-    else{satir=bl.map(b=>kes(b.g));y0=bl[0].t-adim*q.dt/2;y1=bl.at(-1).t+adim*q.dt/2;if(!(y1>y0)){y0=bl[0].t-N*q.dt/2;y1=bl[0].t+N*q.dt/2}}
+  async ciz(h){const v=h.v;probIste(h,v.x,v.y);const N=+v.n,q=await cift(h,v.x,v.y,N),fm=fmSec(v,q.dt),M=Math.floor((q.n-N)/(N/2))+1,hop=N/2*q.dt;
+    const rpm=v.eksen==='r'?await devirOku(h,v.sp):null,K=Math.min(N/2-1,Math.floor(fm*N*q.dt)),df=1/(N*q.dt),an=m=>q.t0+(m*N/2+N/2)*q.dt;let y0,y1,n,yer;
+    // bütün bloklar okunur; satır sayısından çok blok varsa aynı satıra düşenlerin güç ortalaması alınır
+    if(rpm){let lo=Infinity,hi=-Infinity,ok=0;for(let m=0;m<M;m++){const r=rpm(an(m));if(Number.isFinite(r)){ok++;lo=Math.min(lo,r);hi=Math.max(hi,r)}}if(!ok)h.hata('Seçilen aralıkta devir verisi yok.');if(!(hi-lo>.05*hi))h.hata('Devir %5 altında değişiyor; devir ekseni anlamsız. Zaman eksenini seçin.');
+      n=Math.max(4,Math.min(100,Math.floor(ok/2)));y0=lo;y1=hi;yer=m=>{const r=rpm(an(m));return Number.isFinite(r)?Math.min(n-1,Math.floor((r-lo)/(hi-lo)*n)):-1}}
+    else{n=Math.min(400,M);y0=an(0)-hop/2;y1=an(M-1)+hop/2;yer=m=>Math.floor(m*n/M)}
+    const T=Array.from({length:n},()=>({p:null,m:0}));
+    for(let m=0;m<M;m++){if(m%64===0)await h.ilerle(m/M);const i=yer(m);if(i<0)continue;const s=m*N/2,g=tamSpektrum(q.x,q.y,q.dt,N,v.prob,v.donus,s,s+N).g,z=T[i];z.p??=new Float64Array(2*K+1);for(let k=0;k<=2*K;k++)z.p[k]+=g[N/2-1-K+k]**2;z.m++}
+    const satir=T.map(z=>z.m?z.p.map(p=>Math.sqrt(p/z.m)):new Float64Array(2*K+1).fill(NaN));
     let z1=0;for(const s of satir)for(const a of s)if(a>z1)z1=a;
-    h.grafik({cap:[`Dönen vektör genliği (0-tepe). Pozitif frekans: ileri dönüş; negatif: geri. Hann, ${N} örnek blok. ${rpm?'Aynı devir kutusuna düşen bloklar güç ortalamasıdır; boş satır: o devirde blok yok.':'Her satır bir blok.'}`],
+    h.grafik({cap:[`Dönen vektör genliği (0-tepe). Pozitif frekans: ileri dönüş; negatif: geri. Hann, ${N} örnek blok. ${rpm?'Aynı devir kutusuna düşen bloklar güç ortalamasıdır; boş satır: o devirde blok yok.':M>n?`${M} blok ${n} satıra güç ortalamasıyla toplandı.`:'Her satır bir blok.'}`],
       paneller:[{xl:'İşaretli frekans [Hz]',yl:rpm?'Devir [rpm]':'Zaman [s]',h:380,isi:{x0:-(K+.5)*df,x1:(K+.5)*df,y0,y1,satir,z0:0,z1:z1||1,zl:v.x.unit}}]});
-    h.csv([rpm?'Devir rpm':'Zaman s','İşaretli frekans Hz',`Genlik ${v.x.unit}`],satir.flatMap((s,r)=>Array.from(s,(a,i)=>[rpm?y0+(r+.5)*(y1-y0)/satir.length:bl[r].t,(i-K)*df,a])).filter(q=>Number.isFinite(q[2])).slice(0,1e6));
+    h.csv([rpm?'Devir rpm':'Zaman s','İşaretli frekans Hz',`Genlik ${v.x.unit}`],satir.flatMap((s,r)=>Array.from(s,(a,i)=>[y0+(r+.5)*(y1-y0)/satir.length,(i-K)*df,a])).filter(q=>Number.isFinite(q[2])).slice(0,1e6));
   }}));
 
 const esit=(xs,ys,H=420)=>{ // eşit ölçekli eksen sınırları (çizim anındaki panel boyutuna göre)
@@ -95,7 +96,7 @@ const esit=(xs,ys,H=420)=>{ // eşit ölçekli eksen sınırları (çizim anınd
 };
 const panel=(eq,o)=>Object.defineProperties(o,Object.getOwnPropertyDescriptors(eq));
 
-aksiModul(()=>({id:'sclmerkez',ad:'Mil merkez hattı',grup:G,aciklama:'Yaklaşım problarının DC (ortalama) konumundan mil merkezinin hareketi.',
+aksiModul(()=>({id:'sclmerkez',ad:'Mil merkez hattı',grup:G(),aciklama:'Yaklaşım problarının DC (ortalama) konumundan mil merkezinin hareketi.',
   kontroller:[{tur:'kanal',id:'x',etiket:'X probu',sira:0},{tur:'kanal',id:'y',etiket:'Y probu',sira:1},{tur:'checkbox',id:'dc',etiket:'Kanallar DC konum içeriyor (AC kuplaj yok)'},{tur:'number',id:'blok',etiket:'Ortalama süresi',birim:'s',def:'0.5'},{tur:'number',id:'bosluk',etiket:'Yatak boşluğu yarıçapı (isteğe bağlı)',def:''},{tur:'kanal',id:'sp',etiket:'Devir kanalı',filtre:'devir'}],
   async ciz(h){const v=h.v;probIste(h,v.x,v.y);if(!v.dc)h.hata('Mil merkez hattı yalnız DC konum ölçümünden çizilir. Kanallar AC kuplajlı değilse kutuyu işaretleyin.');
     if(!(v.blok>0))h.hata('Ortalama süresi pozitif olmalı.');const q=await cift(h,v.x,v.y,8),B=Math.max(1,Math.round(v.blok/q.dt)),n=Math.floor(q.n/B);if(n<2)h.hata('Seçim en az iki ortalama süresi kadar olmalı.');if(n>20000)h.hata('Nokta sayısı çok büyük; ortalama süresini artırın.');
@@ -108,7 +109,7 @@ aksiModul(()=>({id:'sclmerkez',ad:'Mil merkez hattı',grup:G,aciklama:'Yaklaşı
     const bas=['Zaman s','Devir rpm',`X ${v.x.unit}`,`Y ${v.y.unit}`],satir=p.map((r,i)=>[r.t,r.rpm,X[i],Y[i]]);h.csv(bas,satir);
   }}));
 
-aksiModul(()=>({id:'bodeac',ad:'Bode (açılmış faz)',grup:G,aciklama:'Keyphasor referanslı order genliği ve açılmış fazı; hızlanma ve yavaşlama ayrı.',
+aksiModul(()=>({id:'bodeac',ad:'Bode (açılmış faz)',grup:G(),aciklama:'Keyphasor referanslı order genliği ve açılmış fazı; hızlanma ve yavaşlama ayrı.',
   kontroller:[{tur:'kanal',id:'c',etiket:'Kanal'},...tachKontrol(),{tur:'number',id:'eo',etiket:'EO',def:'1'},devirBlok(),{tur:'number',id:'egim',etiket:'Kararlı sayılan devir eğimi',birim:'rpm/s',def:'20'},{tur:'number',id:'taban',etiket:'Faz için en düşük genlik (en büyüğün %)',def:'5'}],
   async ciz(h){const v=h.v;if(!v.c)h.hata('Kanal seçilmedi.');const{edges,s}=await tachVeri(h,[v.c],v.tach,v),r=senkron(s[0],edges,v.eo,+v.devir);if(r.rows.length<3)h.hata('Yeterli geçerli devir bloğu yok.');
     const mx=Math.max(...r.rows.map(q=>q.amp)),faz=fazAc(r.rows.map(q=>q.amp>=v.taban/100*mx?q.phase:NaN)),yon=egimSinifla(r.rows.map(q=>q.t),r.rows.map(q=>q.rpm),v.egim);
@@ -120,13 +121,13 @@ aksiModul(()=>({id:'bodeac',ad:'Bode (açılmış faz)',grup:G,aciklama:'Keyphas
     if(r.invalid)h.not(`${r.invalid} geçersiz blok atlandı.`);
   }}));
 
-aksiModul(()=>({id:'nyquist',ad:'Nyquist',grup:G,aciklama:'Senkron order cevabının veya kuvvet girişli FRF’nin kompleks düzlemde izi.',
+aksiModul(()=>({id:'nyquist',ad:'Nyquist',grup:G(),aciklama:'Senkron order cevabının veya kuvvet girişli FRF’nin kompleks düzlemde izi.',
   kontroller:[{tur:'select',id:'kaynak',etiket:'Kaynak',secenekler:[['sync','Senkron order (keyphasor)'],['frf','FRF H1 (kuvvet girişi)']]},{tur:'kanal',id:'c',etiket:'Cevap kanalı'},
     ...tachKontrol().map(k=>({...k,goster:v=>v.kaynak==='sync'})),{tur:'number',id:'eo',etiket:'EO',def:'1',goster:v=>v.kaynak==='sync'},{...devirBlok(),goster:v=>v.kaynak==='sync'},
     {tur:'kanal',id:'f',etiket:'Kuvvet kanalı (N)',filtre:'hepsi',tercih:/force|kuvvet/i,goster:v=>v.kaynak==='frf'},{tur:'number',id:'lo',etiket:'Alt frekans',birim:'Hz',def:'10',goster:v=>v.kaynak==='frf'},{tur:'number',id:'hi',etiket:'Üst frekans',birim:'Hz',def:'1000',goster:v=>v.kaynak==='frf'},{tur:'number',id:'coh',etiket:'En düşük koherans',def:'0.8',goster:v=>v.kaynak==='frf'}],
   async ciz(h){const v=h.v;if(!v.c)h.hata('Kanal seçilmedi.');let p,birim,renkAd,cap;
     if(v.kaynak==='sync'){const{edges,s}=await tachVeri(h,[v.c],v.tach,v),r=senkron(s[0],edges,v.eo,+v.devir);p=r.rows.map(q=>({z:q.rpm,re:q.r,im:q.q}));birim=v.c.unit;renkAd='rpm';cap=`EO ${f4(v.eo)} senkron cevabı (0-tepe), keyphasor referanslı; ${v.devir} devirlik bloklar.`}
-    else{if(!v.f||!/^(N|newton|lbf)$/i.test(v.f.unit))h.hata('N veya lbf biriminde kuvvet kanalı gerekli.');if(!(v.lo>=0&&v.hi>v.lo&&v.coh>=0&&v.coh<=1))h.hata('Frekans aralığı veya koherans sınırı geçersiz.');
+    else{if(!v.f||!/^(N|newton|lbf)$/i.test(v.f.unit))h.hata('N veya lbf biriminde kuvvet kanalı gerekli.');if(v.f===v.c)h.hata('Kuvvet ve cevap için iki farklı kanal seçin.');if(!(v.lo>=0&&v.hi>v.lo&&v.coh>=0&&v.coh<=1))h.hata('Frekans aralığı veya koherans sınırı geçersiz.');
       const q=await cift(h,v.f,v.c,4096),N=Math.min(8192,2**Math.floor(Math.log2(q.n/4))),fs=1/q.dt;if(N<256)h.hata('FRF için seçim kısa.');const z=frf(q.x,q.y,N);p=[];for(let i=1;i<z.re.length;i++){const f=i*fs/N;if(f>=v.lo&&f<=v.hi&&z.coh[i]>=v.coh)p.push({z:f,re:z.re[i],im:z.im[i]})}
       birim=`${v.c.unit}/${v.f.unit}`;renkAd='Hz';cap=`H1 = Gxy/Gxx, Hann, ${z.M} blok, Δf ${f4(fs/N)} Hz; koheransı ${f4(v.coh)} altındaki çizgiler gösterilmez.`}
     if(p.length<2)h.hata('Gösterilecek yeterli nokta yok (eşik, aralık veya koherans sınırını denetleyin).');
@@ -136,7 +137,7 @@ aksiModul(()=>({id:'nyquist',ad:'Nyquist',grup:G,aciklama:'Senkron order cevabı
     h.csv([renkAd,`Gerçek ${birim}`,`Sanal ${birim}`],p.map(q=>[q.z,q.re,q.im]));
   }}));
 
-aksiModul(()=>({id:'kritik',ad:'Kritik devir adayları',grup:G,aciklama:'Order genliğinin devire göre tepeleri. Sonuçlar adaydır; kesin kritik hız veya arıza tanısı değildir.',
+aksiModul(()=>({id:'kritik',ad:'Kritik devir adayları',grup:G(),aciklama:'Order genliğinin devire göre tepeleri. Sonuçlar adaydır; kesin kritik hız veya arıza tanısı değildir.',
   kontroller:[{tur:'kanal',id:'c',etiket:'Kanal'},{tur:'select',id:'ref',etiket:'Devir referansı',secenekler:[['rpm','Devir kanalı (faz yok)'],['tach','Keyphasor (fazlı)']]},{tur:'kanal',id:'sp',etiket:'Devir kanalı',filtre:'devir',goster:v=>v.ref==='rpm'},...tachKontrol().map(k=>({...k,goster:v=>v.ref==='tach'})),
     {tur:'number',id:'eo',etiket:'EO',def:'1'},devirBlok(),{tur:'number',id:'belirgin',etiket:'En az belirginlik (en büyüğün %)',def:'20'},{tur:'number',id:'faz',etiket:'En az faz değişimi',birim:'°',def:'45',goster:v=>v.ref==='tach'}],
   async ciz(h){const v=h.v;if(!v.c)h.hata('Kanal seçilmedi.');let rows;if(!(v.eo>0&&v.belirgin>0&&v.belirgin<=100))h.hata('EO ve belirginlik pozitif olmalı.');
@@ -151,7 +152,7 @@ aksiModul(()=>({id:'kritik',ad:'Kritik devir adayları',grup:G,aciklama:'Order g
     h.csv(bas,satir);h.tablo(bas,satir);if(!r.aday.length)h.not('Bu eşiklerle aday tepe bulunmadı. Bu, kritik devir olmadığını göstermez.');
   }}));
 
-aksiModul(()=>({id:'orbit12',ad:'Orbit (1X / 2X)',grup:G,aciklama:'Keyphasor senkron ham, 1X ve 2X yörünge ve dönüş yönü.',
+aksiModul(()=>({id:'orbit12',ad:'Orbit (1X / 2X)',grup:G(),aciklama:'Keyphasor senkron ham, 1X ve 2X yörünge ve dönüş yönü.',
   kontroller:[...probKontrol(),...tachKontrol(),{tur:'select',id:'ne',etiket:'Gösterim',secenekler:[['1','1X süzülmüş'],['2','2X süzülmüş'],['12','1X + 2X'],['ham','Ham (süzülmemiş)']]},{tur:'number',id:'tur_',etiket:'Gösterilen devir (ham)',def:'8'}],
   async ciz(h){const v=h.v;probIste(h,v.x,v.y);const{edges,s}=await tachVeri(h,[v.x,v.y],v.tach,v),[a,b]=s,u=v.x.unit,sy=v.prob==='cw'?-1:1,donus=v.donus==='cw'?-1:1;
     const i0=edges.findIndex(t=>t>=Math.max(a.t0,b.t0)+.001);let e=edges.slice(Math.max(0,i0)).filter(t=>t<=Math.min(a.t0+(a.n-1)*a.dt,b.t0+(b.n-1)*b.dt)-.001);if(e.length<3)h.hata('Seçimde en az iki tam devir gerekli.');

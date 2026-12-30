@@ -28,7 +28,7 @@ aksiModul(()=>({
 | tur | alanlar | `h.v[id]` |
 |---|---|---|
 | `'kanal'` | `filtre`: `'titresim'` (varsayılan: devir olmayanlar), `'devir'`, `'hepsi'`; `sira` (0: ilk seçili kanal, 1: ikinci); `tercih`: ada uyan RegExp | kanal nesnesi veya `null` |
-| `'select'` | `secenekler:[[deger,ad],…]`, `def` (değer veya işlev) | metin |
+| `'select'` | `secenekler:[[deger,ad],…]`, `def` (değer veya işlev; işlev önceki denetimlerin değerlerini alır: `v=>…`) | metin |
 | `'number'` | `def` (metin), `birim`, `ipucu` | sayı; boş/geçersiz → `NaN` (virgül ondalık olur) |
 | `'checkbox'` | `def` | boolean |
 

@@ -138,5 +138,7 @@
 "ileri dönüş": "forward whirl",
 "geri dönüş": "backward whirl",
 "${0} keyphasor senkron bileşeni, ${1} devrin eşfazlı ortalaması, ${2} rpm. İzin başındaki nokta keyphasor anı, ikinci nokta 30° sonrası.": "${0} keyphasor-synchronous component, coherent average of ${1} revolutions, ${2} rpm. The point at the start of the trace is the keyphasor instant, the second point is 30° later.",
-" Y ekseni, prob saat yönünde olduğu için ters işaretle çizilir (bakış yönü korunur).": " The Y axis is drawn with inverted sign because the probe is clockwise (the viewing direction is preserved)."
+" Y ekseni, prob saat yönünde olduğu için ters işaretle çizilir (bakış yönü korunur).": " The Y axis is drawn with inverted sign because the probe is clockwise (the viewing direction is preserved).",
+"${0} blok ${1} satıra güç ortalamasıyla toplandı.": "${0} blocks were power-averaged into ${1} rows.",
+"Kuvvet ve cevap için iki farklı kanal seçin.": "Choose two different channels for force and response."
 }

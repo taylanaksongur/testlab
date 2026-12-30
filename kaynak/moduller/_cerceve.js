@@ -28,7 +28,7 @@ function degerler(d,q){
       v[k.id]=c;
     }else if(k.tur==='checkbox')v[k.id]=q[k.id]??!!k.def;
     else if(k.tur==='number')v[k.id]=sayi(q[k.id]??k.def);
-    else v[k.id]=q[k.id]??(typeof k.def==='function'?k.def():k.def)??k.secenekler?.[0]?.[0]??'';
+    else v[k.id]=q[k.id]??(typeof k.def==='function'?k.def(v):k.def)??k.secenekler?.[0]?.[0]??'';
   }
   return v;
 }
@@ -38,7 +38,7 @@ function denetimKur(){
   if(!m){kuruluImza='';return}
   const d=m.tanim();$('analysisGroup').textContent=grupAdi(d.grup);$('analysisName').textContent=d.ad;$('analysisDesc').textContent=d.aciklama||'';$('analysisBadge').textContent='ENGINEERING ANALYSIS';
   const q=durum.get(S.tab)||durum.set(S.tab,{}).get(S.tab),v=degerler(d,q);
-  const imza=[S.tab,LG,...(d.kontroller||[]).map(k=>[k.id,k.goster?!!k.goster(v):1,k.tur==='kanal'?kanalListesi(k.filtre).map(c=>S.ch.indexOf(c)+c.name).join()+'>'+S.ch.indexOf(v[k.id]):''])].join('|');
+  const imza=[S.tab,LG,...(d.kontroller||[]).map(k=>[k.id,k.goster?!!k.goster(v):1,k.tur==='kanal'?kanalListesi(k.filtre).map(c=>S.ch.indexOf(c)+c.name).join()+'>'+S.ch.indexOf(v[k.id]):typeof k.def==='function'?v[k.id]:''])].join('|');
   if(imza===kuruluImza)return;kuruluImza=imza;
   const out=[];
   for(const k of d.kontroller||[]){
@@ -137,7 +137,8 @@ function cizimYap(spec){
     const a=alanlar.find(a=>py<=a.top+a.h+4)||alanlar.at(-1),{p,xr,yr}=a,x=xr[0]+(px-L)/(w-L-R)*(xr[1]-xr[0]);if(x<xr[0]||x>xr[1])return'';
     if(p.okuma)return p.okuma(x,yr[0]+(a.top+a.h-(py??a.top))/a.h*(yr[1]-yr[0]));
     if(p.kutular){const b=p.kutular[Math.floor(x)];return b?`${b.ad}: Q1 ${f4(b.q1)} · Q2 ${f4(b.q2)} · Q3 ${f4(b.q3)}`:''}
-    return`${f4(x)}: `+p.seriler.map(s=>{if(!s.y.length)return'';let i;if(s.cubuk){i=s.x0.findIndex((v,j)=>x>=v&&x<s.x1[j]);if(i<0)return''}else{if(s.sirali===false)return'';i=enYakin(s.x,x)}return Number.isFinite(s.y[i])?`${s.ad?s.ad+': ':''}${f4(s.y[i])}`:''}).filter(Boolean).join(' · ');
+    const xb=p.xetiket?'':p.xl?.match(/\[([^\]]+)\]/)?.[1]; // eksen kHz/CPM gösterilse de okunan değer Hz'dir: birimi yaz
+    return`${f4(x)}${xb?' '+xb:''}: `+p.seriler.map(s=>{if(!s.y.length)return'';let i;if(s.cubuk){i=s.x0.findIndex((v,j)=>x>=v&&x<s.x1[j]);if(i<0)return''}else{if(s.sirali===false)return'';i=enYakin(s.x,x)}return Number.isFinite(s.y[i])?`${s.ad?s.ad+': ':''}${f4(s.y[i])}`:''}).filter(Boolean).join(' · ');
   };
 }
 

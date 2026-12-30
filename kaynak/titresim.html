@@ -48,7 +48,7 @@ body.drag header{outline:4px dashed #fff;outline-offset:-10px}
 #notes{padding:0 max(16px,2.5vw);background:var(--zone)}#notes summary{padding:8px 0;cursor:pointer}#notes ul{margin:0;padding:0 0 12px 20px}
 </style>
 <div id="apps" role="group" aria-label="Program bölümleri"><button id="appLdsf" aria-selected="true">Titreşim (LDSF)</button><button id="appTd" aria-selected="false">Test verisi (TXT, TDMS)</button><button id="appKar" aria-selected="false">Karşılaştırma</button><button id="appPerf" aria-selected="false">Performans</button><span id="dilBar" role="group" aria-label="Dil / Language"><button id="dilTr" lang="tr" title="Türkçe">TR</button><button id="dilEn" lang="en" title="English">EN</button></span></div><iframe id="tdFrame" title="Test verisi grafikleri"></iframe><iframe id="karFrame" title="Test karşılaştırma"></iframe><iframe id="perfFrame" title="Motor performansı"></iframe>
-<header><div class="brand"><span class="mark">∿</span><div><h1>TİTREŞİM <span>ANALİZİ</span></h1><p>Engineering Cockpit <span>· v6.1</span></p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf,.aksi" aria-label="LDSF dosyası aç"></label></div></header>
+<header><div class="brand"><span class="mark">∿</span><div><h1>TİTREŞİM <span>ANALİZİ</span></h1><p>Engineering Cockpit <span>· v6.2</span></p></div></div><div class="head-actions"><span class="local">● LOCAL / OFFLINE</span><button id="demoBtn">Demo test</button><label class="file">＋ LDSF aç<input type="file" id="file" accept=".ldsf,.lsdf,.aksi" aria-label="LDSF dosyası aç"></label></div></header>
 <div id="yuk" aria-live="polite"></div>
 <style>#yuk{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(520px,94vw);z-index:1000;display:flex;flex-direction:column;gap:8px;pointer-events:none}#yuk>div{background:#0d1a2bf7;color:#eef5fb;border:1px solid #49d2e4;border-radius:8px;padding:10px 14px;box-shadow:0 6px 24px #0008;font:13px/1.4 system-ui,sans-serif;animation:yukGel .01s .25s backwards}#yuk b{display:block;overflow-wrap:anywhere}#yuk span{display:block;opacity:.8;font-size:12px;overflow-wrap:anywhere}#yuk i{display:block;height:10px;margin-top:7px;border-radius:5px;background:#24384f;overflow:hidden}#yuk u{display:block;height:100%;width:0;background:#49d2e4;transition:width .15s}#yuk .bilinmiyor u{width:35%!important;animation:yukKay 1.1s linear infinite}#yuk em{float:right;font-style:normal;font-weight:700;margin-left:10px}@keyframes yukGel{from{opacity:0}}@keyframes yukKay{from{margin-left:-35%}to{margin-left:100%}}@media print{#yuk{display:none}}</style>
 <style>.panBtn[aria-pressed=true]{background:var(--key)!important;color:#07111c!important}canvas.kaydir{cursor:grab!important}canvas.kaydir:active{cursor:grabbing!important}</style>
@@ -789,7 +789,8 @@ function canvas(id,h){const c=cv(id),w=c.clientWidth,k=Math.max((tgt?tgt.win.dev
 const L=66,R=12;
 function frame(g,w,top,h,x,y,log,xl,yl){
   // frekans ekseni kHz/CPM gösterilebilir; veri ve eksen sınırları Hz kalır
-  const birim=globalThis.aksiMotor?.durum.hz||'Hz',kat=e=>birim!=='Hz'&&/(frekans|frequency)[^\[\]]*\[Hz\]/i.test(e||'')?(birim==='CPM'?60:.001):1,kx=kat(xl),ky=kat(yl);if(kx!==1)xl=xl.replace('[Hz]','['+birim+']');if(ky!==1)yl=yl.replace('[Hz]','['+birim+']');
+  const birim=globalThis.aksiMotor?.durum.hz||'Hz',kat=e=>birim!=='Hz'&&/(frekans|frequency)[^\[\]]*\[Hz\]/i.test(e||'')?(birim==='CPM'?60:.001):1,kx=kat(xl),ky=log===true?1:kat(yl); // logaritmik eksende çentikler Hz üssüdür, birim çevrilmez
+  if(kx!==1)xl=xl.replace('[Hz]','['+birim+']');if(ky!==1)yl=yl.replace('[Hz]','['+birim+']');
   const X=v=>L+(v-x[0])/(x[1]-x[0])*(w-L-R),Y=v=>top+h-(v-y[0])/(y[1]-y[0])*h,ln=css('--line'),dm=css('--dim');
   if(g.canvas.plots)g.canvas.plots.push({l:L,r:w-R,t:top,h,xonly:log==='yok',x:[...x],y:[...y],log,xl,yl});
   const fine=log===true&&y[1]-y[0]<2,fy=[];if(fine)for(let d=Math.floor(y[0]);d<=y[1];d++)for(const m of y[1]-y[0]<.7?[1,1.5,2,3,4,5,6,7,8,9]:[1,2,5]){const v=d+Math.log10(m);if(v>=y[0]&&v<=y[1])fy.push(v)}
@@ -877,7 +878,7 @@ async function analyse(){
   farkCubugu();await globalThis.aksiMotor?.hazirla();if(run!==S.run)return;globalThis.aksiMotor?.yazNot('');
   if(late){await drawMap(alive);if(run!==S.run)return}const keepText=$('fr').textContent;
   for(const c of S.on){
-    const[a,b]=idx(c,S.sel);if(b-a<16){warn.push(`${c.name}: seçim çok kısa`);c.p=null;rows.push([c]);continue}
+    const[a,b]=idx(c,S.sel);if(b-a<16){warn.push(`${c.name}: seçim çok kısa`);c.p=c.cache=null;rows.push([c]);continue}
     const N=fitN(b-a),key=[a,b,N].join();
     if(c.cache!==key){const r=await welch(c,a,b,N,alive);if(!r||run!==S.run)return;c.p=r.p;c.mx=r.mx;c.N=N;c.cache=key;c.st=r.s}
     if(N<+$('nb').value)warn.push(`${c.name}: seçim kısa, blok ${N}`);
