@@ -240,6 +240,19 @@ For slow test parameters (speed, temperature, pressure…). [[＋ Add file]] (TX
 
 **Limit:** for very long TDMS records the lowest and highest value of each interval are shown.
 
+### Finding anomalies in a single test {#anomali}
+**What it does:** finds when a sensor changed although the speed did not. No reference test is needed.
+
+1. Open the test file and press [[Find anomalies]].
+2. Check the speed channel (NG for most temperatures and pressures). If ambient temperature, load, bleed or VGV was recorded, select it among the other drivers in [[Settings]].
+3. [[Scan]]. Click a row in the table: measured, expected, their difference and the speed are plotted one below the other.
+
+**Late response and settling:** the response time, delay and any slow settling of each sensor are computed from the data separately ([[Sensor response times]]). Normal settling after a speed change is therefore not counted as an anomaly. Changes seen during that time are hidden; [[Also show changes while the speed is changing]] shows them, with low confidence.
+
+**Reading:** “only this one” means it is the only channel that changed: check the sensor and its cable first. If several channels changed at the same time, a change in the engine or test conditions is more likely. Distinctness is a ratio to noise, not a probability.
+
+**Limits:** a deviation present from the start of the test, a very slow drift and events shorter than one bin can be missed. For gradual changes the start time is approximate. If the fault also changed the speed, the event may stay in the hidden list. Drivers that are not selected (ambient, bleed, load) look like deviations. Tested on synthetic data only.
+
 ## Comparison tab {#karsilastirma}
 Compares one investigated test with healthy reference tests. It opens TXT and TDMS only (not LDSF).
 

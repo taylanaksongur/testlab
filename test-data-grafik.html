@@ -33,6 +33,7 @@ canvas{display:block;width:100%;height:56vh;min-height:320px;cursor:crosshair;to
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap}th{color:var(--dim)}
 td:nth-child(-n+2),th:nth-child(-n+2){text-align:left}td input{width:78px}td.over{color:var(--warn);font-weight:700}
+#anom #anNot{font-weight:600}#anom .over{color:var(--warn)}#anom .sub{color:var(--dim)}#anTablo tbody tr{cursor:pointer}#anTablo tr.sec{background:var(--strip)}#anCv{height:460px}#anom td,#anom th{text-align:left}#anom label{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}#anom details{margin:6px 0}
 body.drag header{outline:3px dashed var(--key);outline-offset:-8px}
 [hidden]{display:none!important}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside{border:0;border-bottom:1px solid var(--line)}}
@@ -63,10 +64,19 @@ body.drag header{outline:3px dashed var(--key);outline-offset:-8px}
 <label class="file">İçe aktar<input id="timp" type="file" accept=".json"></label>
 </div>
 <div class="bar tools">
-<button id="addPanel">＋ Grafik</button>
+<button id="addPanel">＋ Grafik</button><button id="anBtn">Anomali bul</button>
 <label>X min <input id="xmin" type="number" step="any" placeholder="oto"></label><label>X max <input id="xmax" type="number" step="any" placeholder="oto"></label>
 <button id="reset">Zoom/imleç sıfırla</button><button id="theme">Açık tema</button><button id="png">PNG</button><button id="print">Yazdır/PDF</button><button id="tcsv">Tablo CSV</button><button id="csv">Veri CSV</button>
 </div>
+<div id="anom" class="panel" hidden><h2 style="font-size:16px;margin:0 0 4px">Anomali bul (tek test)</h2>
+<p class="sub" style="margin:0 0 6px">Devir değişmemişken bir sensörün ne zaman değiştiğini arar. Geç tepki veren ve zamanla oturan sensörlerin gecikmesi her biri için ayrı hesaplanır.</p>
+<div class="bar"><label>Test <select id="anDosya"></select></label><label>Devir <select id="anHiz"></select></label><button id="anTara"><b>Tara</b></button><button id="anIptal" hidden>Durdur</button><button id="anCsv">Anomali CSV</button></div>
+<details><summary>Ayarlar</summary><div class="bar"><label>Pencere (s) <input id="anW" type="number" step="any" min="0" placeholder="oto"></label><label>Duyarlılık (× gürültü) <input id="anK" type="number" step="any" min="3" value="6"></label><label>En küçük değişim (kanal aralığının %) <input id="anMin" type="number" step="any" min="0" value="1"></label><label>Devir toleransı (%) <input id="anTol" type="number" step="any" min="0" value="1"></label><label>Aralık başı (s) <input id="anT0" type="number" step="any" placeholder="0"></label><label>Aralık sonu (s) <input id="anT1" type="number" step="any" placeholder="oto"></label></div>
+<label>Diğer etkenler (isteğe bağlı: ortam sıcaklığı, yük, bleed, VGV…; Ctrl ile çoklu)<br><select id="anDiger" multiple size="5" style="width:min(420px,100%)"></select></label></details>
+<p id="anNot" role="status"></p>
+<div class="bar"><label><input type="checkbox" id="anHepsi"> Devir değişirken olanları da göster</label><label><input type="checkbox" id="anTum"> Bütün testi çiz</label></div>
+<canvas id="anCv" hidden></canvas><div class="scroll" style="max-height:320px"><table id="anTablo"></table></div>
+<details><summary>Sensörlerin tepki süreleri</summary><div class="scroll" style="max-height:320px"><table id="anTepki"></table></div></details><p id="anYontem" class="sub"></p></div>
 <div id="panels"></div>
 <div id="cur">Çizginin üstüne gel: değer çıkar. Sağ tık: çizgiyi ayarla. Tık: A, ikinci tık: B. Sürükle: zoom. Shift+sürükle, orta tuş veya ✋ Kaydır: kaydır. Teker: X zoom (eksen üstünde Y zoom). Çift tık: sıfırla.</div>
 <div class="scroll"><table id="table"></table></div>
@@ -454,7 +464,7 @@ function refresh(){
   $('xsel').replaceChildren(...names.map(opt));$('xsel').value=T.x;
   const al=$('alignCh').value;$('alignCh').replaceChildren(new Option('Hizalama parametresi…',''),...names.filter(n=>!isTime(n)).map(opt));$('alignCh').value=C.has(al)?al:'';
   $('flist').replaceChildren(...T.formulas.map((f,k)=>el('button',{textContent:`${f.name} = ${f.expr} ✕`,onclick:()=>{T.formulas.splice(k,1);T.panels.forEach(p=>p.y=p.y.filter(n=>n!==f.name));files.forEach(F=>F.calc.clear());save();refresh()}})));
-  kinds();list();panels();save();ensure();
+  kinds();list();panels();save();ensure();if(!$('anom').hidden)anListe();
 }
 const KINDS=[['Sıcaklık',/^(deg\s?[cfk]|°\s?[cfk]|[℃℉]|[cfk]$|kelvin)/i],['Basınç',/bar|[kmh]?pa([adg])?$|psi|mmhg|inh2o/i],['Devir',/rpm|d\/d|dev\/|rev\//i],['Titreşim',/^(mm\/s|ips|in\/s|[µu]m|mils?|g|g ?(rms|pk)|m\/s[2²])/i],['Debi',/(kg|lbm?|g)\/(s|h|hr|min)|l\/min|pph|[lg]ph|m3\/h/i],['Kuvvet / tork',/^(k?n|[dk]?nm|n\.m|lbf.*|kgf.*)$/i],['Elektrik',/^(m?v|m?a|k?w|hz|ohm)$/i],['Yüzde',/%/]];
 const kindOf=u=>KINDS.find(([,re])=>re.test(u.trim()))?.[0]??'Diğer';
@@ -885,11 +895,218 @@ $('png').onclick=()=>{
   }
   o.toBlob(b=>download(b,base()+'.png'));[hover]=keep;overlay();
 };
-function setTheme(t){theme=t;document.body.classList.toggle('light',t==='light');ui.forEach(u=>u.win?.document.body.classList.toggle('light',t==='light'));$('theme').textContent=t==='light'?'Koyu tema':'Açık tema';draw()}
+function setTheme(t){theme=t;document.body.classList.toggle('light',t==='light');ui.forEach(u=>u.win?.document.body.classList.toggle('light',t==='light'));$('theme').textContent=t==='light'?'Koyu tema':'Açık tema';draw();if(!$('anom').hidden)anGrafik()}
 $('theme').onclick=()=>setTheme(theme==='dark'?'light':'dark');
 let before='dark';addEventListener('beforeprint',()=>{before=theme;setTheme('light')});addEventListener('afterprint',()=>setTheme(before));
 $('print').onclick=()=>print();
 
+// ---- anomali taraması (tek test)
+// Model: y(t) = sabit + Σ c·G(φ(devir), τ, gecikme) + diğer etkenler + ilk koşul + basamaklar. G: birinci derece gecikme. Bulunan her basamak modele eklenip yeniden çözülür.
+const medyan=a=>{const b=Float64Array.from(a).sort(),n=b.length;return n?n%2?b[n>>1]:(b[n/2-1]+b[n/2])/2:NaN};
+const yuzdelik=(a,p)=>{const b=Float64Array.from(a).sort();return b.length?b[Math.min(b.length-1,Math.max(0,Math.round(p*(b.length-1))))]:NaN};
+// eşit süreli dilimlerin ortalaması; duz: dilimdeki bütün örnekler birbirinin aynısı
+function anDilim(t,y,t0,dt,n){
+  const s=new Float64Array(n),c=new Float64Array(n),lo=new Float64Array(n).fill(Infinity),hi=new Float64Array(n).fill(-Infinity);
+  for(let i=0;i<t.length;i++){const v=y[i];if(!Number.isFinite(v))continue;const k=Math.floor((t[i]-t0)/dt+1e-9);if(k<0||k>=n)continue;s[k]+=v;c[k]++;if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}
+  return{y:s.map((v,k)=>c[k]?v/c[k]:NaN),lo,hi};
+}
+// küçük boşluklarda son değer tutulur (etken kanalları için)
+const anDoldur=a=>{const o=Float64Array.from(a);let v=o.find(Number.isFinite);for(let i=0;i<o.length;i++)Number.isFinite(o[i])?v=o[i]:o[i]=v;return o};
+// birinci derece gecikme; başlangıçta dengede kabul edilir (sapma ayrıca ilk koşul terimiyle çözülür)
+function anGecik(x,a){if(a<=0)return x;const o=new Float64Array(x.length),q=Math.exp(-1/a);let s=x[0];for(let i=0;i<x.length;i++){s=q*s+(1-q)*x[i];o[i]=s}return o}
+const anKaydir=(x,d)=>d?x.map((_,i)=>x[Math.max(0,i-d)]):x;
+// en küçük kareler (normal denklem, sütunlar ölçeklenir, küçük ridge); w: kullanılacak satırlar
+function anCoz(X,y,w){
+  const p=X.length,A=Array.from({length:p},()=>new Float64Array(p+1)),ol=X.map(x=>{let s=0,m=0;for(let i=0;i<y.length;i++)if(w[i]){s+=x[i]*x[i];m++}return Math.sqrt(s/m)||1});
+  for(let a=0;a<p;a++){for(let b=a;b<p;b++){let s=0;const xa=X[a],xb=X[b];for(let i=0;i<y.length;i++)if(w[i])s+=xa[i]*xb[i];A[a][b]=A[b][a]=s/ol[a]/ol[b]}let s=0;for(let i=0;i<y.length;i++)if(w[i])s+=X[a][i]*y[i];A[a][p]=s/ol[a]}
+  for(let a=0;a<p;a++)A[a][a]*=1+1e-9,A[a][a]+=1e-9;
+  for(let a=0;a<p;a++){let m=a;for(let b=a+1;b<p;b++)if(Math.abs(A[b][a])>Math.abs(A[m][a]))m=b;[A[a],A[m]]=[A[m],A[a]];if(!A[a][a])continue;for(let b=a+1;b<p;b++){const f=A[b][a]/A[a][a];if(f)for(let k=a;k<=p;k++)A[b][k]-=f*A[a][k]}}
+  const c=new Float64Array(p);for(let a=p-1;a>=0;a--){let s=A[a][p];for(let b=a+1;b<p;b++)s-=A[a][b]*c[b];c[a]=A[a][a]?s/A[a][a]:0}
+  for(let a=0;a<p;a++)c[a]/=ol[a];const f=new Float64Array(y.length);for(let a=0;a<p;a++)for(let i=0;i<f.length;i++)f[i]+=c[a]*X[a][i];
+  let e=0;for(let i=0;i<y.length;i++)if(w[i])e+=(y[i]-f[i])**2;return{c,f,e};
+}
+// devir ve diğer etkenlerin hazırlığı: parçalı doğrusal taban, sabitlik ölçüsü
+function anEtken(U,dt,tolYuzde){
+  const n=U[0].length,F=[],tol=[];
+  U.forEach((u0,j)=>{
+    const u=anDoldur(u0);let lo=Infinity,hi=-Infinity,mx=0;for(const v of u){if(v<lo)lo=v;if(v>hi)hi=v;mx=Math.max(mx,Math.abs(v))}
+    const T=tolYuzde/100*(j?hi-lo:mx);tol.push({u,T});if(!(hi-lo>(j?0:T)))return;
+    const x=u.map(v=>(v-lo)/(hi-lo));F.push(x);if(j)return;
+    const dolu=new Set();for(const v of x)dolu.add(Math.min(39,Math.floor(v*40)));const D=[...dolu].sort((a,b)=>a-b),m=Math.min(7,Math.floor(D.length/4));
+    for(let q=1;q<=m;q++){const k=(D[Math.round(q*(D.length-1)/(m+1))]+.5)/40;F.push(x.map(v=>Math.max(0,v-k)))}
+  });
+  return{F,tol,n,dt};
+}
+// geriye g, ileriye w dilim içinde bütün etkenler tolerans içinde mi
+function anSabit(E,g,w){
+  const n=E.n,ok=new Uint8Array(n).fill(1);
+  for(const{u,T}of E.tol)for(const s of[1]){const mn=[],mx=[];let a=0;
+    for(let r=0;r<n+w;r++){if(r<n){while(mn.length&&u[mn.at(-1)]>=u[r])mn.pop();mn.push(r);while(mx.length&&u[mx.at(-1)]<=u[r])mx.pop();mx.push(r)}
+      const i=r-w;if(i<0)continue;a=Math.max(0,i-g);while(mn[0]<a)mn.shift();while(mx[0]<a)mx.shift();if(u[mx[0]]-u[mn[0]]>T)ok[i]=0}}
+  return ok;
+}
+function anTau(n){const L=[0];const en=Math.max(2,n/5);for(let k=0;k<13;k++)L.push(.7*(en/.7)**(k/12));return L}
+// tasarım sütunları: a: τ, d: gecikme, b: ikinci (yavaş) τ, hepsi dilim
+function anSutun(E,n,a,d,b,basamak){
+  const X=[new Float64Array(n).fill(1)];
+  if(E.F.length){for(const x of E.F)X.push(anKaydir(anGecik(x,a),d));if(b||a>0)X.push(Float64Array.from({length:n},(_,i)=>Math.exp(-i/(b||a))));if(b)for(const x of E.F)X.push(anKaydir(anGecik(x,b),d))}
+  const nb=X.length;for(const k of basamak)X.push(Float64Array.from({length:n},(_,i)=>i>=k?1:0));return{X,nb};
+}
+function anModel(y,w,E,basamak,iki,onceki,ince){
+  const n=y.length;let en=null;
+  const dene=(a,d,b)=>{const{X,nb}=anSutun(E,n,a,d,b,basamak),r=anCoz(X,y,w);if(!en||r.e<en.e*(1-1e-6))en={...r,X,nb,tau:a,gec:d,tau2:b||NaN}};
+  if(!E.F.length){dene(0,0,0);return{...en,tau:NaN}}
+  // kaba tarama, sonra (τ, gecikme, ikinci τ) çevresinde adım küçülterek arama
+  const incelt=()=>{for(const[q,h]of ince?[[1.18,1],[1.07,1],[1.03,1]]:[[1.4,3],[1.18,1]])for(let t=0;t<12;t++){const{tau:a,gec:d}=en,b=en.tau2||0,e=en.e,D=[-h,0,h].filter(x=>d+x>=0&&d+x<n/20);
+    for(const x of D)for(const u of a?[a/q,a,a*q]:[0,.7])if(x||u!==a)dene(u,d+x,b);
+    if(b)for(const v of[b/q,b*q])if(v>2*Math.max(1,en.tau)&&v<n/4)dene(en.tau,en.gec,v);
+    if(!(en.e<e*(1-1e-5)))break}};
+  if(ince){dene(onceki.tau,onceki.gec,onceki.tau2||0);incelt()}
+  else if(!iki){for(const a of anTau(n))dene(a,0,0);incelt()}
+  else{const t=onceki;for(const b of anTau(n).filter(b=>b>2*Math.max(1,t.tau)&&b<n/4))for(const a of[t.tau,t.tau*.6,t.tau*.35])dene(a,t.gec,b);if(!en)return t;incelt();if(en.e>t.e)return t}
+  return en;
+}
+// i anından başlayan bir basamağın, model yeniden çözülseydi kareler toplamını ne kadar azaltacağı (sütunlara dik bileşen üzerinden)
+function anKazanc(X,r,w){
+  const n=r.length,Q=[];for(const x of X){const q=Float64Array.from(x,(v,i)=>w[i]?v:0);let s0=0;for(const v of q)s0+=v*v;for(let t=0;t<2;t++)for(const p of Q){let s=0;for(let i=0;i<n;i++)s+=p[i]*q[i];for(let i=0;i<n;i++)q[i]-=s*p[i]}let s=0;for(const v of q)s+=v*v;if(s>1e-10*s0){s=Math.sqrt(s);for(let i=0;i<n;i++)q[i]/=s;Q.push(q)}}
+  const g=new Float64Array(n),h=new Float64Array(Q.length);let sr=0,sn=0;for(let i=n-1;i>=0;i--){if(w[i]){sr+=r[i];sn++;for(let j=0;j<Q.length;j++)h[j]+=Q[j][i]}let d=sn;for(const v of h)d-=v*v;g[i]=d>1?sr*sr/d:0}
+  return g;
+}
+// artığın gürültüsü: komşu ve W uzaklıktaki farkların medyanından σ ve ardışık bağımlılık ρ (AR1). Fark medyanı basamaklardan etkilenmez
+function anGurultu(r,W){
+  const V=L=>{const d=[];for(let i=L;i<r.length;i++){const v=r[i]-r[i-L];if(Number.isFinite(v))d.push(Math.abs(v))}return(1.4826*medyan(d))**2},v1=V(1),vL=V(W);
+  let lo=0,hi=.995;for(let t=0;t<40;t++){const p=(lo+hi)/2;(1-p)/(1-p**W)>v1/vL?lo=p:hi=p}
+  const ro=v1<vL?lo:0;return{ro,s:Math.sqrt(v1/2/(1-ro))||0,kat:(1+ro)/(1-ro)};
+}
+// tek kanalın taranması. o: {W: pencere [dilim], k: duyarlılık, enAz: kanal aralığının %'si, lo/hi: dilim uçları}
+function anKanal(y,E,o){
+  const n=y.length,w=new Uint8Array(n);let say=0;for(let i=0;i<n;i++)if(Number.isFinite(y[i])){w[i]=1;say++}
+  if(say<Math.max(40,6*o.W))return{neden:1};
+  const ys=y.filter(Number.isFinite),alt=yuzdelik(ys,.005),ust=yuzdelik(ys,.995);if(!(ust>alt))return{neden:2};
+  const Y=Float64Array.from(y,v=>Number.isFinite(v)?v:0),esik=o.enAz/100*(ust-alt),olcek=[1,3,9].map(q=>q*o.W).filter(q=>2.5*q<n);
+  const artik=M=>{const r=new Float64Array(n);for(let i=0;i<n;i++)r[i]=w[i]?y[i]-M.f[i]:NaN;return r};
+  // basamaklar ve ikinci τ, kareler toplamını en çok azaltan önce gelecek biçimde sırayla eklenir
+  let bas=[],iki=false,M=anModel(Y,w,E,bas,false),r=artik(M);
+  for(let tur=0;tur<9;tur++){
+    const s=1.4826*medyan(r.filter(Number.isFinite).map(Math.abs)),kes=8*s||Infinity,rk=r.map(v=>Number.isFinite(v)?Math.max(-kes,Math.min(kes,v)):0),g=anKazanc(M.X,rk,w);let iy=-1;
+    for(let i=Math.ceil(o.W/2);i<n-o.W/2;i++)if(!bas.some(b=>Math.abs(b-i)<o.W/2)&&(iy<0||g[i]>g[iy]))iy=i;
+    const A=bas.length<8&&iy>=0?anModel(Y,w,E,[...bas,iy],iki,M):null,B=!iki&&E.F.length?anModel(Y,w,E,bas,true,M):null;
+    const N=anGurultu(r,o.W),c=[A&&A.e<.985*M.e&&g[iy]>o.k**2*N.s**2*N.kat?A:null,B&&B.e<.9*M.e?B:null];if(!c[0]&&!c[1])break;
+    if(!c[0]||c[1]&&c[1].e<c[0].e){iki=true;M=B}else{bas=[...bas,iy];M=A}
+    r=artik(M);
+  }
+  if(E.F.length){M=anModel(Y,w,E,bas,iki,M,true);r=artik(M)}
+  const rr=r.filter(Number.isFinite),N=anGurultu(r,o.W),s0=1.4826*medyan(rr.map(Math.abs)),oturma=Math.ceil(3*(M.tau||0)+M.gec);
+  const ort=(d,a,b)=>{let s=0,c=0;for(let i=Math.max(0,a);i<Math.min(n,b);i++)if(w[i]){s+=d[i];c++}return c<.4*(b-a)?NaN:s/c};
+  const gur=olcek.map(m=>{const S=anSabit(E,m+oturma,m),G=[[],[]],ps=new Float64Array(n+1),pc=new Float64Array(n+1),k=8*s0||Infinity;for(let i=0;i<n;i++){ps[i+1]=ps[i]+(w[i]?Math.max(-k,Math.min(k,r[i])):0);pc[i+1]=pc[i]+w[i]}
+    for(let i=m;i<=n-m;i++){const c1=pc[i]-pc[i-m],c2=pc[i+m]-pc[i];if(c1>.4*m&&c2>.4*m)G[S[Math.min(i,n-1)]].push(Math.abs((ps[i+m]-ps[i])/c2-(ps[i]-ps[i-m])/c1))}
+    const t=N.s*Math.sqrt(2/m*Math.min(N.kat,m)),q=G.map(g=>Math.max(t,g.length>m?1.4826*medyan(g):0));return{m,sabit:q[1],gecis:Math.max(q[0],q[1])}});
+  // aynı yönde art arda basamaklar tek (kademeli) değişimdir
+  const S0=anSabit(E,o.W+oturma,2),top=[];
+  for(const q of bas.map((k,j)=>({k,A:M.c[M.nb+j]})).sort((a,b)=>a.k-b.k)){const e=top.at(-1);if(e&&Math.sign(e.A)===Math.sign(q.A)&&q.k-e.son<6*o.W&&S0[q.k]===S0[e.son]){e.A+=q.A;e.son=q.k;e.adim++}else top.push({k:q.k,son:q.k,A:q.A,adim:1})}
+  const olay=[];let d;const ara=(a,b)=>{const v=[];for(let i=Math.max(0,a);i<Math.min(n,b);i++)if(w[i])v.push(d[i]);return v.length?medyan(v):NaN};
+  for(const q of top){
+    if(Math.abs(q.A)<esik)continue;d=Float64Array.from(r);bas.forEach((k,j)=>{if(k>=q.k&&k<=q.son)for(let i=k;i<n;i++)d[i]+=M.c[M.nb+j]});
+    // yerel doğrulama: değişimin iki yanındaki ortalamalar da ayrılmalı
+    const sabit=!!S0[q.k];let z=0,B=0;for(const u of gur){const D=ort(d,q.son,q.son+u.m)-ort(d,q.k-u.m,q.k),t=Math.abs(D)/((sabit?u.sabit:u.gecis)||1e-9);if(Math.sign(D)===Math.sign(q.A)&&t>z){z=t;B=D}}
+    if(!(z>(sabit?1:2)*o.k)||Math.abs(B)<esik)continue;
+    const yon=Math.sign(q.A),A=Math.abs(q.A),en=9*o.W;let i0=q.k;while(i0>0&&q.k-i0<en&&!(yon*ara(i0-3,i0)<Math.max(.15*A,Math.min(2*s0,.3*A))))i0--;
+    let i1=q.son;while(i1<n-1&&i1-q.son<en&&!(yon*ara(i1,i1+3)>.8*A))i1++;
+    // büyüklük: değişimin hemen iki yanındaki ortalama sapmaların farkı (model katsayısı uzaktaki verilerden etkilenir)
+for(let i=0;i<n;i++){d[i]=r[i];bas.forEach((k,j)=>{if(i>=k)d[i]+=M.c[M.nb+j]})}
+    const yer=ort(d,i1+1,i1+1+2*o.W)-ort(d,i0-2*o.W,i0),B2=Number.isFinite(yer)&&Math.sign(yer)===yon?yer:q.A;if(Math.abs(B2)<esik)continue;
+    olay.push({tur:i1-i0>Math.max(5,o.W/3)?1:0,i:i0,i1,A:B2,z,sabit:sabit&&!!S0[i0]});
+  }
+  // kısa sıçrama: çevre medyanından ayrılıp yarım pencereden kısa sürede dönen dilimler (etkenler değişirken eşik iki kat)
+  const S=anSabit(E,2+oturma,2);
+  {const h=o.W,q=new Float64Array(n).fill(NaN);for(let i=0;i<n;i++){if(!w[i])continue;const v=[];for(let j=Math.max(0,i-h);j<=Math.min(n-1,i+h);j++)if(w[j])v.push(r[j]);q[i]=r[i]-medyan(v)}
+   const sg=1.4826*medyan(q.filter((v,i)=>S[i]&&Number.isFinite(v)).map(Math.abs))||1.4826*medyan(q.filter(Number.isFinite).map(Math.abs)),sin=Math.max(esik,1.5*o.k*sg);let c=[];const bit=()=>{if(c.length&&c.length<h/2){const t=c.reduce((a,b)=>Math.abs(q[b])>Math.abs(q[a])?b:a);if(!olay.some(e=>c[0]>=e.i-3&&c[0]<=e.i1+3))olay.push({tur:2,i:c[0],i1:c.at(-1),A:q[t],z:sg>0?Math.abs(q[t])/sg:1e6,sabit:!!S[c[0]]})}c=[]};
+   for(let i=0;i<n;i++)Math.abs(q[i])>(S[i]?1:2)*sin&&(!c.length||Math.sign(q[i])===Math.sign(q[c[0]]))?c.push(i):bit();bit()}
+  // donmuş değer: örnekler uzun süre hiç değişmiyor, oysa kanal başka zaman oynuyor
+  if(o.lo){let c=0,en=[0,0],top2=0;for(let i=0;i<=n;i++){if(i<n&&w[i]&&o.lo[i]===o.hi[i]&&(!c||o.lo[i]===o.lo[i-1])){c++;continue}if(c>=Math.max(o.W,10)){top2+=c;if(c>en[1])en=[i-c,c]}c=i<n&&w[i]&&o.lo[i]===o.hi[i]?1:0}
+    let oy=0,bak=0;for(let i=1;i<n;i++)if(w[i]&&w[i-1]&&(i<en[0]||i>=en[0]+en[1])){bak++;if(o.lo[i]!==o.hi[i]||o.lo[i]!==o.lo[i-1])oy++}
+    if(en[1]&&bak>20&&oy>.8*bak)olay.push({tur:3,i:en[0],i1:en[0]+en[1]-1,A:0,z:NaN,sabit:!!S[en[0]]})}
+  let bakilan=0;for(let i=0;i<n;i++)bakilan+=S[i]&&w[i];
+  const bek=Float64Array.from(M.f);bas.forEach((k,j)=>{for(let i=k;i<n;i++)bek[i]-=M.c[M.nb+j]});
+  return{olay:olay.sort((a,b)=>a.i-b.i),bek,tau:M.tau,tau2:M.tau2,gec:M.gec,s0,oran:bakilan/say,oturma};
+}
+// ---- /anomali
+
+// ---- anomali ekranı
+let anS=null,anSec=-1,anDur=false,anIs=false;
+const anTur=k=>[`Ani değişim`,`Yavaş değişim`,`Kısa sıçrama`,`Değer donmuş`][k],anZaman=s=>{const t=anS.t0+s;return t>1e8?`${clock(t)} (${fmt(+s.toFixed(1))} s)`:`${fmt(+t.toFixed(1))} s`};
+const anKanallar=F=>F?[...F.cols.map(c=>[c.name,birim(c.unit)]),...T.formulas.map(f=>[f.name,birim(f.unit)])].filter(([n])=>!isTime(n)&&!isDur(n)&&!/^index$/i.test(n)):[];
+function anListe(){
+  const s=$('anDosya').value;$('anDosya').replaceChildren(...files.map((F,k)=>new Option(F.name,k)));$('anDosya').value=files[+s]?s||'0':'0';
+  const K=anKanallar(files[+$('anDosya').value]),opt=([n,u])=>new Option(n+(u?` [${u}]`:''),n),h=$('anHiz').value,d=[...$('anDiger').selectedOptions].map(o=>o.value),R=K.filter(([,u])=>kindOf(u)==='Devir');
+  $('anHiz').replaceChildren(new Option('Devir kanalı seç…',''),...[...R,...K.filter(k=>!R.includes(k))].map(opt));
+  $('anHiz').value=K.some(k=>k[0]===h)?h:(R.find(([n])=>/(^|[^a-z])(ng|n1|n2|gg|nh)([^a-z]|$)/i.test(n))||R[0]||[''])[0];
+  $('anDiger').replaceChildren(...K.map(opt));for(const o of $('anDiger').options)o.selected=d.includes(o.value);
+}
+async function anTara(){
+  if(anIs)return;const F=files[+$('anDosya').value],hiz=$('anHiz').value,not=(m,b)=>{$('anNot').textContent=m;$('anNot').className=b?'over':''};
+  if(!F)return not('Önce test dosyasını aç.',true);if(!hiz)return not('Devir kanalını seç.',true);
+  const k=files.indexOf(F),diger=[...$('anDiger').selectedOptions].map(o=>o.value).filter(n=>n!==hiz),duy=+$('anK').value,enAz=+$('anMin').value,tol=+$('anTol').value;
+  if(!(duy>=3)||!(enAz>=0)||!(tol>0))return not('Duyarlılık en az 3, en küçük değişim 0 veya büyük, devir toleransı pozitif olmalı.',true);
+  anIs=true;anDur=false;$('anTara').disabled=true;$('anIptal').hidden=false;not('');
+  const once=new Set(F.data.keys()),birak=()=>{const S=new Set([T.x,...selected()]);for(const n of[...S]){const f=formula(n);if(f)try{compile(f.expr).deps.forEach(d=>S.add(d))}catch{}}for(const n of[...F.data.keys()])if(!once.has(n)&&!S.has(n)&&!isTime(n)&&!isDur(n)){F.data.delete(n);F.calc.clear()}};
+  try{
+    const oku=l=>globalThis.devirKaynagi.oku(k,l),e=await oku([hiz,...diger]);if(e.t.length<40)throw Error('Bu taramaya yetecek veri yok.');
+    const z=v=>v===''?null:+v,ilk=e.t[0],b0=ilk+(z($('anT0').value)??0),b1=$('anT1').value===''?e.t.at(-1):ilk+ +$('anT1').value;if(!(b1>b0))throw Error('Aralığın sonu başından büyük olmalı.');
+    const ad=[];for(let i=1;i<e.t.length;i++)ad.push(e.t[i]-e.t[i-1]);const dt=Math.max(medyan(ad),(b1-b0)/3600),n=Math.floor((b1-b0)/dt+1e-6)+1;if(n<80)throw Error('Bu taramaya yetecek veri yok.');
+    const pen=$('anW').value===''?.01*(b1-b0):+$('anW').value,W=Math.max(10,Math.round(pen/dt));if(!(pen>0)||6*W>n)throw Error('Pencere test süresine göre çok uzun.');
+    const U=e.v.map(v=>anDilim(e.t,v,b0,dt,n).y);if(U.some(u=>!u.some(Number.isFinite)))throw Error('Devir veya diğer etken kanalında geçerli değer yok.');
+    const E=anEtken(U,dt,tol),K=anKanallar(F).filter(([n])=>n!==hiz&&!diger.includes(n)),paket=Math.max(1,Math.min(16,Math.floor(3e7/F.rows))),R=[];
+    for(let i=0;i<K.length&&!anDur;i+=paket){
+      const P=K.slice(i,i+paket),q=await oku(P.map(k=>k[0]));
+      for(let j=0;j<P.length&&!anDur;j++){
+        yuk('anom','Anomali taraması',`${P[j][0]} (${i+j+1} / ${K.length})`,(i+j)/K.length);await new Promise(r=>setTimeout(r));
+        const D=anDilim(q.t,q.v[j],b0,dt,n),r=anKanal(D.y,E,{W,k:duy,enAz,lo:D.lo,hi:D.hi});R.push({ad:P[j][0],birim:P[j][1],y:D.y,...r});
+      }
+      birak();
+    }
+    const sabitDevir=!E.F.length,O=R.flatMap(r=>(r.olay||[]).map(o=>({...o,r}))).sort((a,b)=>a.i-b.i);
+    for(const o of O)o.es=[...new Set(O.filter(p=>p.r!==o.r&&Math.abs(p.i-o.i)<=W).map(p=>p.r.ad))];
+    anS={F:F.name,hiz,hb:allCols().get(hiz)??'',diger,t0:b0,dt,n,W,U,R,O,tol,duy,enAz,sabitDevir,iptal:anDur,toplam:K.length,adim:F.adim||1};anSec=O.findIndex(o=>o.sabit);if(anSec<0&&O.length)anSec=0;anCiz();
+  }catch(e){not(e.message,true)}finally{birak();anIs=false;yuk('anom');$('anTara').disabled=false;$('anIptal').hidden=true}
+}
+const anGor=()=>anS.O.filter(o=>o.sabit||$('anHepsi').checked);
+function anCiz(){
+  if($('anom').hidden||!anS)return;const S=anS,G=anGor(),dv=i=>S.U[0][i],gz=S.O.length-S.O.filter(o=>o.sabit).length;
+  if(!G.includes(S.O[anSec]))anSec=S.O.indexOf(G[0]);
+  const ortak=G.reduce((a,o)=>o.es.length>(a?.es.length||0)?o:a,null),B=G[0];
+  $('anNot').className='';$('anNot').textContent=[
+    S.iptal?`Tarama durduruldu: ${S.toplam} parametreden ${S.R.length} tanesine bakıldı.`:`${S.R.length} parametre tarandı.`,
+    B?`İlk değişim: ${anZaman(B.i*S.dt)}, ${B.r.ad}, ${S.hiz} ${fmt(+dv(B.i).toPrecision(5))} ${S.hb}.`:'Devir sabitken belirgin bir değişim bulunmadı. Bu, arıza olmadığını kanıtlamaz.',
+    ortak?`En çok parametrenin birlikte değiştiği an: ${anZaman(ortak.i*S.dt)} (${ortak.es.length+1} parametre).`:'',
+    gz&&!$('anHepsi').checked?`Devir değişirken veya oturma sürerken görülen ${gz} değişim gizli (düşük güven).`:'',
+    S.sabitDevir?'Devir bu aralıkta tolerans içinde sabit: devir etkisi ve tepki süresi hesaplanmadı.':''].filter(Boolean).join(' ');
+  const H=['Başlangıç','Parametre','Tür','Değişim','Birim',S.hiz+(S.hb?` [${S.hb}]`:''),'Devir durumu','Belirginlik (× gürültü)','Aynı anda değişenler'];
+  $('anTablo').replaceChildren(el('thead',{},[el('tr',{},H.map(h=>el('th',{textContent:h})))]),el('tbody',{},G.slice(0,300).map(o=>{const i=S.O.indexOf(o),tr=el('tr',{className:i===anSec?'sec':'',onclick:()=>{anSec=i;anCiz()}},[anZaman(o.i*S.dt),o.r.ad,anTur(o.tur),o.tur===3?'—':(o.A>0?'+':'')+fmt(+o.A.toPrecision(3)),o.r.birim,fmt(+dv(o.i).toPrecision(5)),o.sabit?'sabit, oturmuş':'değişiyor / oturuyor',Number.isFinite(o.z)&&o.z<1e6?fmt(+o.z.toPrecision(2)):'—',o.es.length?o.es.slice(0,4).join(', ')+(o.es.length>4?` +${o.es.length-4}`:''):'yalnız bu'].map(v=>el('td',{textContent:v})));return tr})));
+  const sn=v=>Number.isFinite(v)?v*S.dt<S.dt/2?`< ${fmt(+S.dt.toPrecision(2))} s`:`${fmt(+(v*S.dt).toPrecision(3))} s`:'—';
+  $('anTepki').replaceChildren(el('thead',{},[el('tr',{},['Parametre','Birim','Tepki süresi τ','Gecikme','Yavaş oturma τ2','Artık gürültü','Sabit devirde bakılan'].map(h=>el('th',{textContent:h})))]),el('tbody',{},S.R.map(r=>el('tr',{},(r.neden?[r.ad,r.birim,r.neden===1?'bakılmadı: veri az':'bakılmadı: değer hiç değişmiyor','','','','']:[r.ad,r.birim,sn(r.tau),r.gec?sn(r.gec):'0',sn(r.tau2),fmt(+r.s0.toPrecision(2)),'%'+Math.round(100*r.oran)]).map(v=>el('td',{textContent:v}))))));
+  $('anYontem').textContent=`Yöntem: her parametre için beklenen değer, devrin parçalı doğrusal işlevinden, o parametrenin kendi tepki süresi ve gecikmesiyle hesaplanır (birinci derece gecikme; gerekirse ikinci, yavaş oturma). Sapmada kalıcı basamaklar aranır. Dilim ${fmt(+S.dt.toPrecision(3))} s, pencere ${fmt(+(S.W*S.dt).toPrecision(3))} s, devir toleransı %${fmt(S.tol)}, duyarlılık ${fmt(S.duy)}, en küçük değişim kanal aralığının %${fmt(S.enAz)}'i. Diğer etkenler: ${S.diger.join(', ')||'—'}. Belirginlik bir olasılık değildir ve arıza nedeni göstermez. Testin başından beri var olan sapma, çok yavaş kayma ve dilimden kısa olaylar kaçabilir; ortam koşulu, bleed veya yük değişimi seçilmezse sapma gibi görünür.`+(S.adim>1?' Bu TDMS çok uzun: dilim ortalamaları en düşük ve en yüksek değerlerden, yaklaşıktır.':'');
+  anGrafik();
+}
+function anGrafik(){
+  const cv=$('anCv'),o=anS?.O[anSec];cv.hidden=!o;if(!o)return;const S=anS,r=o.r,dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;
+  const g=cv.getContext('2d'),c=TH[theme],P=PAL[theme];g.scale(dpr,dpr);g.fillStyle=c.bg;g.fillRect(0,0,W,H);g.font='12px system-ui,sans-serif';
+  const tum=$('anTum').checked,h=Math.max(6*S.W,2*(o.i1-o.i)),a=tum?0:Math.max(0,o.i-h),b=tum?S.n-1:Math.min(S.n-1,o.i1+h),L=74,R=12,px=i=>L+(i-a)/(b-a)*(W-L-R),f=(H-26)/3;
+  const fark=r.y.map((v,i)=>v-r.bek[i]),kat=[[`${r.ad} [${r.birim}]`,[[r.y,P[0],[],'ölçülen'],[r.bek,P[1],[6,4],'beklenen']]],[`Ölçülen − beklenen [${r.birim}]`,[[fark,P[5],[],'']]],[S.hiz+(S.hb?` [${S.hb}]`:''),[[S.U[0],P[2],[],'']]]];
+  kat.forEach(([baslik,l],q)=>{
+    const u=q*f+18,y1=f-24;let lo=Infinity,hi=-Infinity;for(const[v]of l)for(let i=a;i<=b;i++)if(Number.isFinite(v[i])){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}if(q===1){lo=Math.min(lo,0);hi=Math.max(hi,0)}if(!Number.isFinite(lo))return;const pay=(hi-lo)*.06||Math.abs(hi)*.01||1;lo-=pay;hi+=pay;const py=v=>u+y1-(v-lo)/(hi-lo)*y1;
+    g.strokeStyle=c.line;g.fillStyle=c.dim;g.lineWidth=1;for(const v of nice(lo,hi,3)){g.textAlign='right';g.fillText(fmt(v),L-6,py(v)+4);g.beginPath();g.moveTo(L,py(v));g.lineTo(W-R,py(v));g.stroke()}
+    g.fillStyle='#ffab7533';g.fillRect(px(o.i),u,Math.max(1,px(o.i1)-px(o.i)),y1);
+    g.textAlign='left';g.fillStyle=c.ink;g.fillText(baslik,L,u-5);let x=L+g.measureText(baslik).width+18;
+    for(const[v,renk,cizgi,ad]of l){g.strokeStyle=g.fillStyle=renk;g.setLineDash(cizgi);g.lineWidth=1.4;g.beginPath();let p=false;for(let i=a;i<=b;i++){if(!Number.isFinite(v[i])){p=false;continue}p?g.lineTo(px(i),py(v[i])):g.moveTo(px(i),py(v[i]));p=true}g.stroke();g.setLineDash([]);if(ad){g.fillText('■ '+ad,x,u-5);x+=g.measureText('■ '+ad).width+12}}
+    g.fillStyle=TH[theme].ink;g.fillRect(px(o.i),u,1,y1);
+  });
+  g.fillStyle=c.dim;const T0=S.t0>1e8,s0=a*S.dt+(T0?0:S.t0),s1=b*S.dt+(T0?0:S.t0);g.textAlign='center';for(const v of nice(s0,s1,Math.max(2,Math.floor(W/130))))g.fillText(T0?clock(S.t0+v).slice(0,8):fmt(v)+' s',px((v-(T0?0:S.t0))/S.dt),H-6);
+}
+function anAc(){const p=$('anom');p.hidden=!p.hidden;$('anBtn').classList.toggle('on',!p.hidden);if(!p.hidden){anListe();anCiz();p.scrollIntoView({block:'start'})}}
+$('anBtn').onclick=anAc;$('anTara').onclick=anTara;$('anIptal').onclick=()=>{anDur=true};$('anDosya').onchange=anListe;$('anHepsi').onchange=anCiz;$('anTum').onchange=anGrafik;addEventListener('resize',()=>{if(!$('anom').hidden)anGrafik()});
+$('anCsv').onclick=()=>{if(!anS)return;const s=v=>Number.isFinite(v)?String(+v.toPrecision(8)).replace('.',','):'';csvFile([['Test','Başlangıç s','Bitiş s','Saat','Parametre','Birim','Tür','Değişim',anS.hiz,'Devir durumu','Belirginlik (× gürültü)','Aynı anda değişenler'],...anGor().map(o=>[anS.F,s(o.i*anS.dt+(anS.t0>1e8?0:anS.t0)),s(o.i1*anS.dt+(anS.t0>1e8?0:anS.t0)),anS.t0>1e8?clock(anS.t0+o.i*anS.dt):'',o.r.ad,o.r.birim,anTur(o.tur),o.tur===3?'':s(o.A),s(anS.U[0][o.i]),o.sabit?'sabit, oturmuş':'değişiyor / oturuyor',o.z<1e6?s(o.z):'',o.es.join(', ')])],anS.F+'_anomali.csv')};
+// ---- /anomali ekranı
 // ---- olaylar
 $('file').onchange=e=>{openFiles([...e.target.files]);e.target.value=''};
 $('demo').onclick=demo;
@@ -927,7 +1144,7 @@ $('align').onclick=async()=>{
 $('unalign').onclick=()=>{files.forEach(F=>F.offset=0);zoom=[null,null];curA=curB=null;refresh()};
 addEventListener('resize',draw);
 // Dil değişince (yalnız birleşik programda çağrılır) kutuları yeniden kur
-globalThis.dilYenile=()=>{const f=$('kind').selectedIndex;tplList($('tpl').value);refresh();$('kind').selectedIndex=f;list();draw();readout()};
+globalThis.dilYenile=()=>{const f=$('kind').selectedIndex;tplList($('tpl').value);refresh();$('kind').selectedIndex=f;list();draw();readout();anListe();anCiz()};
 // Titreşim bölümü devirleri buradan okur
 globalThis.devirKaynagi={
   dosyalar:()=>files.map(F=>({name:F.name,cols:[...F.cols.map(c=>[c.name,c.unit]),...T.formulas.map(f=>[f.name,f.unit])].filter(([n])=>!isTime(n)&&!isDur(n))})),

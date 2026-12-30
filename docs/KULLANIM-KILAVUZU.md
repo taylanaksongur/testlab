@@ -332,6 +332,20 @@ Yavaş test parametreleri (devir, sıcaklık, basınç…) içindir. **＋ Dosya
 
 **Sınır:** çok uzun TDMS kayıtlarında her aralığın en düşük ve en yüksek değeri gösterilir.
 
+<a id="anomali"></a>
+### Tek testte anomali bulma
+**Ne yapar:** devir değişmemişken bir sensörün ne zaman değiştiğini bulur. Referans test gerekmez.
+
+1. Test dosyasını aç, **Anomali bul** düğmesine bas.
+2. Devir kanalını kontrol et (çoğu sıcaklık ve basınç için NG). Ortam sıcaklığı, yük, bleed veya VGV kaydedildiyse **Ayarlar** içindeki diğer etkenlerden seç.
+3. **Tara**. Tabloda bir satıra tıkla: ölçülen, beklenen, aradaki fark ve devir alt alta çizilir.
+
+**Geç tepki ve oturma:** her sensörün tepki süresi, gecikmesi ve varsa yavaş oturması veriden ayrı ayrı hesaplanır (**Sensörlerin tepki süreleri**). Devir yeni değişmişken süren normal oturma bu yüzden anomali sayılmaz. O sırada görülen değişimler gizlidir; **Devir değişirken olanları da göster** ile açılır ve güveni düşüktür.
+
+**Okuma:** «yalnız bu» yazıyorsa değişen tek kanaldır: önce sensörü ve kablosunu kontrol et. Birkaç kanal aynı anda değiştiyse motorda veya test koşulunda bir değişiklik olması daha olasıdır. Belirginlik gürültüye orandır, olasılık değildir.
+
+**Sınır:** testin başından beri var olan sapma, çok yavaş kayma ve bir dilimden kısa olaylar kaçabilir. Yavaş değişimlerde başlangıç anı yaklaşıktır. Arıza devri de değiştirdiyse olay gizli listede kalabilir. Seçilmeyen etkenler (ortam, bleed, yük) sapma gibi görünür. Yalnız yapay veriyle denendi.
+
 <a id="karsilastirma"></a>
 ## Karşılaştırma sekmesi
 Bir incelenen testi sağlıklı referans testlerle karşılaştırır. Yalnız TXT ve TDMS açar (LDSF açılmaz).

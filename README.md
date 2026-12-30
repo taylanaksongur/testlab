@@ -1,4 +1,4 @@
-# Titreşim Analizi v6.5
+# Titreşim Analizi v6.6
 
 [English](README.en.md)
 
@@ -9,6 +9,12 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## v6.6: tek testte anomali bulma
+
+- Test verisi sekmesinde "Anomali bul": devir değişmemişken değişen sensörü ve zamanını listeler
+- Her sensörün tepki süresi, gecikmesi ve yavaş oturması ayrı hesaplanır; normal oturma anomali sayılmaz
+- Yalnız yapay veriyle denendi
 
 ## v6.5: İngilizce modda motor yapılandırması hatası
 
