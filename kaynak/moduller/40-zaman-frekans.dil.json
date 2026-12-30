@@ -8,7 +8,7 @@
 "Morlet (ω0 = 6) sürekli dalgacık dönüşümü. Genlik normalizasyonu: satır frekansı f = 6/(2πs) olan A genlikli sinüs |W| = A okunur; renk |W|.": "Morlet (ω0 = 6) continuous wavelet transform. Amplitude normalization: a sine of amplitude A at the row frequency f = 6/(2πs) reads |W| = A; color is |W|.",
 "Karartılan bölge etki konisidir (kenardan √2·s saniye, s ölçek): oradaki değerler kayıt ucundan etkilenir ve güvenilmez. Her sütun o zaman diliminin en büyüğüdür; ortalama çıkarılmıştır.": "The darkened region is the cone of influence (√2·s seconds from each edge, s = scale): values there are affected by the record ends and are unreliable. Each column is the maximum over its time slice; the mean is removed.",
 "Frekans [Hz] (logaritmik)": "Frequency [Hz] (logarithmic)",
-" (etki konisi dışında, güvenilmez)": " (in the cone of influence, unreliable)",
+" (etki konisi içinde, güvenilmez)": " (in the cone of influence, unreliable)",
 "Koni içinde": "Outside edge effect",
 "Ayrık dalgacık ayrıştırması: yaklaşım ve detay bileşenleri.": "Discrete wavelet decomposition: approximation and detail components.",
 "Dalgacık": "Wavelet",

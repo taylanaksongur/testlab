@@ -69,5 +69,11 @@ for(const x of f.slice(1))x.onload=()=>x.contentWindow.dilSec?.(LG);
 for(const k in l)l[k].onclick=()=>{dilSec(k);for(const x of f.slice(1))x.contentWindow?.dilSec?.(k);isaret()};isaret()}
 </script>
 <!--/TD-->`;
-a=a.replace('<!--TD-->','');a=son(a,blok);
+// kullanım kılavuzu: metin TR/EN ayrı kaynakta (sözlük dışında); docs/KULLANIM-KILAVUZU.md Türkçe metinden üretilir
+const KL=R+'kaynak/kilavuz/',kl=f=>fs.readFileSync(KL+f,'utf8').replace(/\r/g,''),kilavuz={tr:kl('kilavuz.tr.md'),en:kl('kilavuz.en.md')},klKod=kl('kilavuz.js');
+if(/<\/script|<!--/i.test(klKod))throw Error('kilavuz.js: kodda </script veya <!-- olamaz');
+acorn.parse(klKod,{ecmaVersion:'latest'});
+a=a.replace('<!--TD-->','');a=son(a,blok+'\n'+goml('kilavuzSrc',[kilavuz])+'\n<script>\n'+klKod+'</script>\n');
+const md=kilavuz.tr.replace(/^(#{2,4}) (.+?) \{#([\w-]+)\}$/gm,'<a id="$3"></a>\n$1 $2').replace(/\[\[(.+?)\]\]/g,'**$1**').split('\n').flatMap((s,i,a)=>s[0]==='|'&&a[i-1]?.[0]!=='|'?[...(a[i-1]?['']:[]),s,'|'+' --- |'.repeat(s.split('|').length-2)]:[s]).join('\n');
+fs.writeFileSync(R+'docs/KULLANIM-KILAVUZU.md','<!-- Bu dosya elle düzenlenmez: kaynak/kilavuz/kilavuz.tr.md değiştirilip python3 birlestir.py çalıştırılır. -->\n# Kullanım kılavuzu\n\n'+md);
 fs.writeFileSync(R+'ldsf-goruntuleyici.html',a);console.log('birleştirildi:',Buffer.byteLength(a),'bayt');if(hata){console.log(hata,'metnin çevirisi yok; kaynak/dil.json dosyasına ekle');process.exitCode=1}

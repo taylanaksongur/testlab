@@ -1,4 +1,4 @@
-# Titreşim Analizi v6.3
+# Titreşim Analizi v6.4
 
 [English](README.en.md)
 
@@ -9,6 +9,11 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## v6.4: program içi kullanım kılavuzu
+
+- Üst çubukta "Kullanım kılavuzu" (TR/EN, arama, yazdır/PDF); Türkçe metin `docs/KULLANIM-KILAVUZU.md`
+- CWT imleç yazısındaki "koni dışında" hatası "koni içinde" olarak düzeltildi
 
 ## v6.3: yeni dosya formatları, grafik düzenleyici, proje ve rapor
 

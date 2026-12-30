@@ -1,6 +1,6 @@
 # V6 gereksinim takip tablosu
 
-Şartnamenin 3–25. bölümleri, v6.3 çalışma kopyasındaki (yayımlanmadı; ekranda hâlâ v6.2 yazar) gerçek duruma göre. Tarih: 30.12.2026.
+Şartnamenin 3–25. bölümleri, v6.3 ve sonrasındaki gerçek duruma göre. Tarih: 30.12.2026.
 
 **Durumlar:** `uygulanmadı` · `deneysel` (çalışıyor, bilinen cevapla sınanmadı) · `sentetik test geçti` (cevabı hesapla bilinen yapay veride doğru sonuç verdi) · `referans veriyle doğrulandı`.
 

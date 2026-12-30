@@ -20,7 +20,7 @@ aksiModul(()=>({
     h.grafik({cap:['Morlet (ω0 = 6) sürekli dalgacık dönüşümü. Genlik normalizasyonu: satır frekansı f = 6/(2πs) olan A genlikli sinüs |W| = A okunur; renk |W|.',
       'Karartılan bölge etki konisidir (kenardan √2·s saniye, s ölçek): oradaki değerler kayıt ucundan etkilenir ve güvenilmez. Her sütun o zaman diliminin en büyüğüdür; ortalama çıkarılmıştır.'],
       paneller:[{xl:'Zaman [s]',yl:'Frekans [Hz] (logaritmik)',h:360,ylog:true,isi:{x0:s.t0,x1:s.t0+T,y0,y1,satir:r.satir,z0:0,z1:z,zl:`|W| [${c.unit}]`,koni:y=>{const k=D.cwtKoni(10**y);return[s.t0+k,s.t0+T-k]}},
-        okuma:(t,y)=>{const i=Math.min(nf-1,Math.max(0,Math.round((y-l0)/adim))),j=Math.min(r.nc-1,Math.max(0,Math.floor((t-s.t0)/T*r.nc))),k=D.cwtKoni(F[i]);return`${f4(t)} s, ${f4(F[i])} Hz: ${f4(r.satir[i][j])} ${c.unit}`+(t<s.t0+k||t>s.t0+T-k?' (etki konisi dışında, güvenilmez)':'')}}]});
+        okuma:(t,y)=>{const i=Math.min(nf-1,Math.max(0,Math.round((y-l0)/adim))),j=Math.min(r.nc-1,Math.max(0,Math.floor((t-s.t0)/T*r.nc))),k=D.cwtKoni(F[i]);return`${f4(t)} s, ${f4(F[i])} Hz: ${f4(r.satir[i][j])} ${c.unit}`+(t<s.t0+k||t>s.t0+T-k?' (etki konisi içinde, güvenilmez)':'')}}]});
     if(r.nc*nf<=10**6)h.csv(['Zaman [s]','Frekans [Hz]',`|W| [${c.unit}]`,'Koni içinde'],r.satir.flatMap((sat,i)=>{const k=D.cwtKoni(F[i]);return Array.from(sat,(w,j)=>{const t=(j+.5)*T/r.nc;return[s.t0+t,F[i],w,t>=k&&t<=T-k?1:0]})}));
   }
 }));
