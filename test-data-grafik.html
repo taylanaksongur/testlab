@@ -114,6 +114,16 @@ function parseHeader(line){
   const cols=line.split(sep).map((h,i)=>{h=h.trim().replace(/^"|"$/g,'');const m=h.match(/^(.*?)\s*\[([^\]]*)\]$/);return{i,name:(m?m[1]:h)||`Sütun ${i+1}`,unit:m?m[2].trim():''}});
   return{sep,cols};
 }
+// "Time [s]" gibi adı zaman olan ama değerleri düz sayı olan sütun tarih-saat değil süredir: "Duration (ad)" olur, ms/min/h saniyeye çevrilir
+function sureSutunlari(cols,sep,decComma,satirlar){
+  const KAT={s:1,sec:1,sn:1,saniye:1,ms:.001,'µs':1e-6,us:1e-6,min:60,dk:60,h:3600,hr:3600,sa:3600};
+  for(const c of cols){
+    if(!/^(time|zaman)/i.test(c.name))continue;
+    let v='';for(const l of satirlar){v=(l.split(sep)[c.i]||'').trim();if(v)break}
+    if(decComma)v=v.replace(',','.');if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(v))continue;
+    c.name=`Duration (${c.name})`;const k=KAT[c.unit.toLowerCase()];if(k){c.kat=k;c.unit='s'}
+  }
+}
 // Dosyayı parça parça okur, yalnız istenen sütunları sayıya çevirir
 async function readColumns(F,names){
   if(F.tdms)return tdmsOku(F,names);
@@ -133,7 +143,7 @@ async function readColumns(F,names){
           let b=text.indexOf(F.sep,a);if(b<0||b>e)b=e;
           if(need.has(c)){
             let v=text.substring(a,b).trim();
-            if(times.has(c))v=stamp(v);else{if(F.decComma)v=v.replace(',','.');v=v===''?NaN:Number(v)}
+            if(times.has(c))v=stamp(v);else{if(F.decComma)v=v.replace(',','.');v=v===''?NaN:Number(v);if(F.cols[c].kat)v*=F.cols[c].kat}
             out.get(c).push(v);
           }
           c++;if(b>=e)break;a=b+1;
@@ -409,6 +419,7 @@ async function openFiles(list){
     if(lines.length<2)throw Error('Dosyada veri satırı bulunamadı.');
     const{sep,cols}=parseHeader(lines[0]);
     const decComma=sep!==','&&lines.slice(1,20).some(l=>/(^|[\t;])\s*-?\d+,\d+\s*($|[\t;])/.test(l));
+    sureSutunlari(cols,sep,decComma,lines.slice(1,-1));
     if(files.some(F=>!F.file))files=[];
     files.push(newFile(f.name.replace(/\.[^.]+$/,''),cols,{file:f,sep,decComma}));
   }catch(e){say(`${f.name}: ${e.message}`,true);return}finally{yuk('ac');yuk('oku')}

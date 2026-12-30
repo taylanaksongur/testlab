@@ -1,5 +1,6 @@
 // Modül çerçevesi: sekme kaydı, denetimler, veri okuma, ortak çizim. API: kaynak/moduller/README.md
 const durum=new Map(); // modül id -> {denetim değerleri}
+globalThis.aksiDurum=durum; // proje kaydı okur/yazar
 let kuruluImza='';
 const kutu=document.createElement('div');kutu.className='bar extra';kutu.id='modulBar';kutu.hidden=true;
 $('advanced').parentElement?.insertBefore(kutu,$('advanced').nextSibling); // ekransız sınamada üst öğe yoktur
@@ -10,7 +11,7 @@ const grupAdi=g=>GRUPLAR[g]?GRUPLAR[g]():g;
 function menuKur(id){
   const d=MODUL.get(id).tanim(),root=$('analysisNav');
   let s=[...(root.children||[])].find(e=>e.dataset&&e.dataset.grup===d.grup);
-  if(!s){s=document.createElement('details');s.className='nav-group';s.dataset.grup=d.grup;const h=document.createElement('summary');h.textContent=grupAdi(d.grup);const g=document.createElement('div');g.className='nav-grid';s.append(h,g);root.append(s)}
+  if(!s){s=document.createElement('details');s.className='nav-group';s.dataset.grup=d.grup;const h=document.createElement('summary');h.textContent=grupAdi(d.grup);const g=document.createElement('div');g.className='nav-grid';s.append(h,g);const no=parseInt(grupAdi(d.grup),10),sonra=[...(root.children||[])].find(e=>parseInt(grupAdi(e.dataset?.grup||''),10)>no);sonra&&root.insertBefore?root.insertBefore(s,sonra):root.append(s)} // gruplar numara sırasında
   const b=document.createElement('button');b.textContent=d.ad;b.dataset.nav=id;
   b.onclick=()=>{setCockMode(false);tab(id);controls();analyse()};s.children[1].append(b);
 }
@@ -68,7 +69,7 @@ function seriCiz(g,X,Y,s,xr,w){
   if(s.sirali!==false){let l=0,h=n;while(l<h){const m=(l+h)>>1;s.x[m]<xr[0]?l=m+1:h=m}a=Math.max(0,l-1);h=n;while(l<h){const m=(l+h)>>1;s.x[m]<=xr[1]?l=m+1:h=m}b=Math.min(n,l+1)}
   if(s.nokta){for(let i=a;i<b;i++)if(Number.isFinite(s.x[i])&&Number.isFinite(s.y[i]))g.fillRect(X(s.x[i])-2,Y(s.y[i])-2,4,4);return}
   if(s.sirali!==false&&b-a>=2*(w-L-R)){ // yoğun veri: her piksel sütununda min-maks çubuğu
-    let c=null,lo,hi,oa,ob;const kal=+$('lineWidth').value||1.5;
+    let c=null,lo,hi,oa,ob;const kal=globalThis.aksiGrafik?.kalinlik('freq',1.5)??(+$('lineWidth').value||1.5);
     const koy=()=>{if(c===null)return;let y1=Y(hi),y2=Y(lo);if(oa!==undefined){if(y1>ob)y1=ob;if(y2<oa)y2=oa}g.fillRect(c,y1-kal/2,Math.max(1,kal*.8),y2-y1+kal);oa=Y(hi);ob=Y(lo);c=null};
     for(let i=a;i<b;i++){const v=s.y[i];if(!Number.isFinite(v)){koy();oa=ob=undefined;continue}const x=Math.floor(X(s.x[i]));if(x!==c){koy();c=x;lo=hi=v}else{if(v<lo)lo=v;if(v>hi)hi=v}}koy();return;
   }
@@ -90,16 +91,28 @@ function panelSinir(p){
   return[p.xlim||[x0,x1],p.ylim||sinirlar(y0,y1)];
 }
 
+// grafik düzenleyicideki log eksen: yalnız çizgi panellerinde, veri dönüştürülerek
+const cizgiPaneli=p=>!p.isi&&!p.kutular&&!p.xetiket&&(p.seriler||[]).every(s=>!s.cubuk&&!s.nokta&&s.sirali!==false);
+function logPanel(p){
+  const A=globalThis.aksiGrafik,xlog=!!A?.logX('freq'),ylog=!!A?.logY('freq')&&!p.ylog;
+  if(!cizgiPaneli(p)||!xlog&&!ylog)return p;
+  const l=v=>v>0?Math.log10(v):NaN,sin=(q,f)=>q&&q[1]>0?[q[0]>0?Math.log10(q[0]):f,Math.log10(q[1])]:undefined,ms=Math.min(...p.seriler.map(s=>{for(const v of s.x)if(v>0)return v;return Infinity}));
+  return{...p,xlog,ylog:p.ylog||ylog,xlim:xlog?sin(p.xlim,Math.log10(ms)):p.xlim,ylim:ylog?sin(p.ylim):p.ylim,isaretler:xlog?(p.isaretler||[]).map(m=>({...m,x:l(m.x)})):p.isaretler,
+    okuma:p.okuma&&((x,y)=>p.okuma(xlog?10**x:x,ylog?10**y:y)),seriler:p.seriler.map(s=>({...s,x:xlog?Float64Array.from(s.x,l):s.x,y:ylog?Float64Array.from(s.y,l):s.y}))};
+}
 function cizimYap(spec){
   register('freq',S.tab,()=>cizimYap(spec));
   if(!tgt&&$('freq').clientWidth<100)return;
-  const cap=capLines(spec.cap||[],cv('freq').clientWidth),ch=cap.length*14,P=spec.paneller,n=P.length;
+  const cap=capLines(spec.cap||[],cv('freq').clientWidth),ch=cap.length*14,P=spec.paneller.map(logPanel),n=P.length;
   const lh=P.map(p=>laneH(p.h||(n>3?110:n>1?190:330),n)),ek=P.map(p=>p.xl||p.xetiket?52:28);
   const[g,w]=canvas('freq',ch+lh.reduce((a,b)=>a+b,0)+ek.reduce((a,b)=>a+b,0)+8);capDraw(g,cap);
+  const A=globalThis.aksiGrafik,cz=P.some(cizgiPaneli),d=cv('freq').aksiDestek;if(d){d.xlog=d.ylog=cz;d.lejant=P.some(p=>p.seriler)}
+  const renkOf=(s,i)=>{const c=s.renk?css(s.renk):RENK(i);return A?.renk('freq',i,c,s.ad)??c};
   let top=ch+22;const alanlar=[];
   P.forEach((p,k)=>{
     const h=lh[k],[ax,ay]=panelSinir(p);
-    const xr=n===1?axisLimits('x',ax):zoomed('freq','x',ax),yr=n===1&&!p.isi?axisLimits('y',ay):zoomed('freq','y',ay);
+    const xr=p.xlog?zoomed('freq','x',ax,true):n===1?axisLimits('x',ax):zoomed('freq','x',ax),yr=n===1&&!p.isi&&!p.ylog?axisLimits('y',ay):zoomed('freq','y',ay,!!p.ylog);
+    cv('freq').aksiXlog=!!p.xlog;
     const[X,Y]=frame(g,w,top,h,xr,yr,p.ylog?true:false,p.xetiket?'':p.xl||'',p.yl||'');
     if(p.xetiket){g.fillStyle=css('--dim');g.textAlign='center';g.textBaseline='top';let son=-1e9;for(const[v,ad]of p.xetiket){const x=X(v);if(x<L||x>w-R||x-son<g.measureText(ad).width+8)continue;son=x;g.fillText(ad,x,top+h+6)}g.fillText(p.xl||'',(L+w-R)/2,top+h+24)}
     g.save();g.beginPath();g.rect(L,top,w-L-R,h);g.clip();
@@ -121,7 +134,7 @@ function cizimYap(spec){
         for(const v of b.aykiri){g.beginPath();g.arc(x,Y(v),2.5,0,7);g.stroke()}
         g.fillStyle=css('--ink');g.textAlign='center';g.textBaseline='top';g.fillText(b.ad,x,top+4)});
     }else p.seriler.forEach((s,i)=>{
-      const renk=s.renk?css(s.renk):RENK(i);g.strokeStyle=renk;g.fillStyle=renk;g.lineWidth=+$('lineWidth').value||1.5;
+      const renk=renkOf(s,i);g.strokeStyle=renk;g.fillStyle=renk;g.lineWidth=A?.kalinlik('freq',1.5)??(+$('lineWidth').value||1.5);
       if(s.cubuk){const taban=p.tabanYok?top+h:Y(0);for(let j=0;j<s.y.length;j++){if(!Number.isFinite(s.y[j]))continue;const a=X(s.x0[j]),b=X(s.x1[j]),gap=b-a>4?1:0;g.globalAlpha=.8;g.fillRect(a+gap,Math.min(Y(s.y[j]),taban),Math.max(1,b-a-2*gap),Math.abs(taban-Y(s.y[j])));g.globalAlpha=1}}
       else seriCiz(g,X,Y,s,xr,w);
     });
@@ -130,7 +143,7 @@ function cizimYap(spec){
     if(p.isi){ // renk ölçeği
       const bx=w-R-180,by=top-14;for(let i=0;i<120;i++){const c=vir(i/119);g.fillStyle=`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;g.fillRect(bx+i,by,1.5,8)}
       g.fillStyle=css('--dim');g.textBaseline='middle';g.textAlign='right';g.fillText(f4(p.isi.z0),bx-4,by+4);g.textAlign='left';g.fillText(f4(p.isi.z1),bx+123,by+4);if(p.isi.zl){g.textAlign='right';g.fillText(p.isi.zl,bx-50,by+4)}
-    }else if(p.seriler&&p.seriler.length>1){let x=w-R-6;g.textAlign='right';g.textBaseline='top';for(let i=p.seriler.length-1;i>=0;i--){const s=p.seriler[i];if(!s.ad)continue;const tw=g.measureText(s.ad).width;g.fillStyle=css('--zone');g.fillRect(x-tw-20,top+2,tw+24,17);g.fillStyle=s.renk?css(s.renk):RENK(i);g.fillText(s.ad,x,top+4);g.fillRect(x-tw-16,top+9,11,3);x-=tw+28}}
+    }else if(p.seriler&&p.seriler.length>1&&!A?.kendiLejant('freq')){let x=w-R-6;g.textAlign='right';g.textBaseline='top';for(let i=p.seriler.length-1;i>=0;i--){const s=p.seriler[i];if(!s.ad)continue;const ad=A?.ad('freq',i,s.ad)??s.ad,tw=g.measureText(ad).width;g.fillStyle=css('--zone');g.fillRect(x-tw-20,top+2,tw+24,17);g.fillStyle=renkOf(s,i);g.fillText(ad,x,top+4);g.fillRect(x-tw-16,top+9,11,3);x-=tw+28}}
     alanlar.push({p,top,h,xr,yr});top+=h+ek[k];
   });
   S.fr=(px,py)=>{
@@ -138,7 +151,7 @@ function cizimYap(spec){
     if(p.okuma)return p.okuma(x,yr[0]+(a.top+a.h-(py??a.top))/a.h*(yr[1]-yr[0]));
     if(p.kutular){const b=p.kutular[Math.floor(x)];return b?`${b.ad}: Q1 ${f4(b.q1)} · Q2 ${f4(b.q2)} · Q3 ${f4(b.q3)}`:''}
     const xb=p.xetiket?'':p.xl?.match(/\[([^\]]+)\]/)?.[1]; // eksen kHz/CPM gösterilse de okunan değer Hz'dir: birimi yaz
-    return`${f4(x)}${xb?' '+xb:''}: `+p.seriler.map(s=>{if(!s.y.length)return'';let i;if(s.cubuk){i=s.x0.findIndex((v,j)=>x>=v&&x<s.x1[j]);if(i<0)return''}else{if(s.sirali===false)return'';i=enYakin(s.x,x)}return Number.isFinite(s.y[i])?`${s.ad?s.ad+': ':''}${f4(s.y[i])}`:''}).filter(Boolean).join(' · ');
+    return`${f4(p.xlog?10**x:x)}${xb?' '+xb:''}: `+p.seriler.map(s=>{if(!s.y.length)return'';let i;if(s.cubuk){i=s.x0.findIndex((v,j)=>x>=v&&x<s.x1[j]);if(i<0)return''}else{if(s.sirali===false)return'';i=enYakin(s.x,x)}return Number.isFinite(s.y[i])?`${s.ad?s.ad+': ':''}${f4(p.ylog&&!spec.paneller[alanlar.indexOf(a)].ylog?10**s.y[i]:s.y[i])}`:''}).filter(Boolean).join(' · ');
   };
 }
 
