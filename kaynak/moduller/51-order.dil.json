@@ -1,0 +1,20 @@
+{
+"Order haritası": "Order map",
+"Order genliğinin devir veya zamanla değişimi (açısal yeniden örnekleme).": "Order amplitude versus speed or time (angular resampling).",
+"Yatay eksen": "Horizontal axis",
+"En yüksek order": "Maximum order",
+"En yüksek order 1–200 arasında olmalı.": "The maximum order must be 1–200.",
+"Yeterli devir yok (devir kanalı aralığı kapsamalı ve sıfırdan büyük olmalı).": "Not enough revolutions (the speed channel must cover the range and be above zero).",
+"Harita için en az iki blok gerekir.": "The map needs at least two blocks.",
+"0-tepe genlik, Hann pencere, ${0} devirlik bloklar (yarı bindirme), order adımı ${1}. Aynı sütuna düşen bloklar güç ortalamasıdır; boş sütun: o aralıkta blok yok. Örnekleme hızının izin vermediği order boş bırakılır. Devir: ${2}.": "0-peak amplitude, Hann window, blocks of ${0} revolutions (half overlap), order step ${1}. Blocks in the same column are power averaged; an empty column means no block there. Orders not supported by the sampling rate are left empty. Speed: ${2}.",
+"Hızlanma / yavaşlama": "Run-up / coast-down",
+"Seçili order genliğinin hızlanma ve yavaşlamada devire göre karşılaştırması.": "Comparison of the selected order amplitude versus speed in run-up and coast-down.",
+"EO pozitif, eğim sınırı sıfır veya büyük olmalı.": "EO must be positive and the slope limit zero or larger.",
+"Seçimde hızlanma veya yavaşlama yok (devir eğimi sınırın altında).": "No run-up or coast-down in the selection (speed slope below the limit).",
+"Faz [°]": "Phase [°]",
+"Hızlanma: devir eğimi > ${0} rpm/s; yavaşlama: < −${1} rpm/s. ${2} ${3} devirlik bloklar. İki evre eşdeğer koşul sayılmaz (yük, sıcaklık farklı olabilir).": "Run-up: speed slope > ${0} rpm/s; coast-down: < −${1} rpm/s. ${2} Blocks of ${3} revolutions. The two phases are not treated as equivalent conditions (load and temperature may differ).",
+"Keyphasor referanslı faz.": "Keyphasor-referenced phase.",
+"Devir kanalından açısal örnekleme; faz bilgisi yok.": "Angular sampling from the speed channel; no phase information.",
+"Blok sayısı: hızlanma ${0}, yavaşlama ${1}, kararlı (gösterilmeyen) ${2}.": "Block count: run-up ${0}, coast-down ${1}, steady (not shown) ${2}.",
+"Yalnız bir evre var; karşılaştırma yapılamaz.": "Only one phase is present; no comparison is possible."
+}

@@ -1,5 +1,11 @@
 {
 "titresim": {
+"Motor çizgileri":"Engine lines",
+"Motor yapılandırması":"Engine configuration",
+"İkinci kayıt aç":"Open second record",
+"Hesaplanan motor frekanslarını grafiklerde göster":"Show calculated engine frequencies on the plots",
+"Frekans ekseni birimi. İmleç, sınır kutuları ve CSV Hz olarak kalır":"Frequency axis unit. Cursor, limit boxes and CSV stay in Hz",
+"İkinci kayıt yok":"No second record",
 "Titreşim Analizi": "Vibration Analysis",
 "Titreşim (LDSF)": "Vibration (LDSF)",
 "TİTREŞİM": "VIBRATION",

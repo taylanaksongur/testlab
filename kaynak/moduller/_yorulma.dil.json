@@ -1,0 +1,9 @@
+{
+"Akma dayanımı (Re) girin.": "Enter the yield strength (Re).",
+"Çekme dayanımı (Rm) girin.": "Enter the tensile strength (Rm).",
+"Ortalama gerilme malzeme dayanımına eşit veya büyük; düzeltme tanımsız (statik hasar).": "Mean stress is at or above the material strength; the correction is undefined (static failure).",
+"S-N eğrisi girin: referans genlik (MPa), referans çevrim ve eğim üssü k (1–30).": "Enter the S-N curve: reference amplitude (MPa), reference cycles and slope exponent k (1–30).",
+"Yorulma sınırı 0 veya pozitif olmalı.": "The fatigue limit must be 0 or positive.",
+"Yorulma üssü m 1 ile 30 arasında olmalı.": "The fatigue exponent m must be between 1 and 30.",
+"Referans çevrim sayısı pozitif olmalı.": "The reference cycle count must be positive."
+}

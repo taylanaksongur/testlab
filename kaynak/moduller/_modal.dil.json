@@ -1,0 +1,11 @@
+{
+"Sinyal sabit; sönüm hesaplanamaz.": "The signal is constant; damping cannot be computed.",
+"Tam periyot bulunamadı.": "No full period found.",
+"Serbest sönüm bölümünde en az 5 tam periyot gerekir; ${0} bulundu. Aralık darbenin hemen ardından başlamalı.": "The free-decay section needs at least 5 full periods; ${0} found. The range must start right after the impact.",
+"SSI: gözlenebilirlik matrisi tekil; model derecesini küçültün.": "SSI: the observability matrix is singular; reduce the model order.",
+"SSI: öz değer yakınsamadı; model derecesini küçültün.": "SSI: eigenvalues did not converge; reduce the model order.",
+"SSI blok satırı en az 5 olmalı.": "SSI needs at least 5 block rows.",
+"SSI matrisi çok büyük (${0}); blok satırını veya kanal sayısını azaltın.": "SSI matrix too large (${0}); reduce block rows or channel count.",
+"SSI için en az ${0} örnek gerekir; ${1} örnek var.": "SSI needs at least ${0} samples; ${1} available.",
+"Model derecesi için blok satırını artırın.": "Increase the block rows for this model order."
+}
