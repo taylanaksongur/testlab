@@ -1,4 +1,4 @@
-# Titreşim Analizi v5.7
+# Titreşim Analizi v6.0
 
 [English](README.en.md)
 
@@ -9,6 +9,14 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## v6.0: frekansa göre hız, mm/s ve karşılaştırma
+
+- **Overall sekmesi:** yatay eksende bütün frekanslar, dikey eksende titreşim hızı (mm/s). Seçili zaman aralığında en yüksek (peak hold) ya da RMS ortalama. v = a / (2πf); alt kesimin altında ve 0 Hz'de değer çizilmez. Eski devir / zaman görünümü aynı sekmede seçilir.
+- **mm/s:** zaman grafiği, Peak / EO, Trend / Kesit, test karşılaştırma ve limit profiline eklendi.
+- **Karşılaştırma sekmesi:** sağlıklı referans ile incelenen test (TXT, TDMS): üst üste çizim, fark, yüzde, oran, istatistik, sapma olayları, ısı haritası, veri kalitesi. Teşhis üretmez.
+- **Doğrulama durumu:** yalnızca yapay veri ve küçük örnek LDSF ile sınandı. Gerçek motor verisiyle ve Testlab sonucuyla karşılaştırılmadı.
+- Şartnamenin tamamı uygulanmadı: `docs/V6-gereksinim-tablosu.md`.
 
 ## TDMS dosyaları (v5.5)
 

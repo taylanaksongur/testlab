@@ -1,6 +1,7 @@
-// kaynak/titresim.html + test-data-grafik.html + kaynak/dil.json -> ldsf-goruntuleyici.html (TR/EN)
+// kaynak/titresim.html + test-data-grafik.html + karsilastirma.html + kaynak/dil*.json -> ldsf-goruntuleyici.html (TR/EN)
 const fs=require('fs'),path=require('path'),acorn=require('acorn'),R=path.join(__dirname,'..')+'/';
 const D=JSON.parse(fs.readFileSync(R+'kaynak/dil.json','utf8')),RT=fs.readFileSync(R+'araclar/dil-calisma.js','utf8');
+D.karsilastirma=JSON.parse(fs.readFileSync(R+'kaynak/dil-karsilastirma.json','utf8'));
 const HARF=/[çğıöşüÇĞİÖŞÜ]/,coz=t=>t.replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n)).replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 let hata=0;
 function cevir(html,ad){
@@ -37,17 +38,20 @@ let[a,ra]=cevir(fs.readFileSync(R+'kaynak/titresim.html','utf8'),'titresim');
 let t=fs.readFileSync(R+'test-data-grafik.html','utf8');const link='<a href="ldsf-goruntuleyici.html">Titreşim (LDSF) →</a>';
 if(t.split(link).length!==2)throw Error('test-data-grafik.html içinde geri bağlantı bulunamadı');
 let[b,rb]=cevir(t.replace(link,''),'testverisi');
-const son=(s,x)=>{const i=s.lastIndexOf('</body>');return s.slice(0,i)+x+s.slice(i)};b=son(b,rb);
+let[k,rk]=cevir(fs.readFileSync(R+'karsilastirma.html','utf8'),'karsilastirma');
+const son=(s,x)=>{const i=s.lastIndexOf('</body>');return s.slice(0,i)+x+s.slice(i)};b=son(b,rb);k=son(k,rk);
+const goml=(id,x)=>`<script type="application/json" id="${id}">${JSON.stringify(x).replace(/</g,'\\u003c')}</script>`;
 const blok=`<!--TD-->${ra}
-<script type="application/json" id="tdSrc">${JSON.stringify(b).replace(/</g,'\\u003c')}</script>
+${goml('tdSrc',b)}
+${goml('karSrc',k)}
 <script>
-{const f=document.getElementById('tdFrame'),b=[document.getElementById('appLdsf'),document.getElementById('appTd')],l={tr:document.getElementById('dilTr'),en:document.getElementById('dilEn')};
-const tab=k=>{document.body.classList.toggle('td',k===1);b.forEach((e,i)=>e.setAttribute('aria-selected',i===k));if(k===1&&!f.srcdoc)f.srcdoc=JSON.parse(document.getElementById('tdSrc').textContent);
-requestAnimationFrame(()=>{if(k===1)f.contentWindow?.dispatchEvent(new Event('resize'));else dispatchEvent(new Event('resize'))})};
+{const g=x=>document.getElementById(x),f=[null,g('tdFrame'),g('karFrame')],src=[null,'tdSrc','karSrc'],sinif=['','td','kar'],b=[g('appLdsf'),g('appTd'),g('appKar')],l={tr:g('dilTr'),en:g('dilEn')};
+const tab=n=>{for(const s of sinif)if(s)document.body.classList.toggle(s,sinif[n]===s);b.forEach((e,i)=>e.setAttribute('aria-selected',i===n));if(n&&!f[n].srcdoc)f[n].srcdoc=JSON.parse(g(src[n]).textContent);
+requestAnimationFrame(()=>(n?f[n].contentWindow:window)?.dispatchEvent(new Event('resize')))};
 b.forEach((e,i)=>e.onclick=()=>tab(i));
 const isaret=()=>{for(const k in l)l[k].setAttribute('aria-selected',LG===k)};
-f.onload=()=>f.contentWindow.dilSec?.(LG);
-for(const k in l)l[k].onclick=()=>{dilSec(k);f.contentWindow?.dilSec?.(k);isaret()};isaret()}
+for(const x of f.slice(1))x.onload=()=>x.contentWindow.dilSec?.(LG);
+for(const k in l)l[k].onclick=()=>{dilSec(k);for(const x of f.slice(1))x.contentWindow?.dilSec?.(k);isaret()};isaret()}
 </script>
 <!--/TD-->`;
 a=a.replace('<!--TD-->','');a=son(a,blok);

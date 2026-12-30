@@ -1,4 +1,4 @@
-# Vibration Analysis v5.7
+# Vibration Analysis v6.0
 
 [Türkçe](README.md)
 
@@ -12,6 +12,13 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
+
+## v6.0
+
+- **Overall tab:** all frequencies against vibration velocity (mm/s), peak hold or RMS average over the selected time.
+- **mm/s** added to the time chart, Peak / EO, Trend / Cut, test compare and limit profile.
+- **Comparison tab:** healthy reference against an investigated test (TXT, TDMS). No diagnosis.
+- Checked only with synthetic data and a small sample LDSF, not with real engine data. Most of the V6 specification is not implemented yet: `docs/V6-gereksinim-tablosu.md` (Turkish).
 
 ## Speed from test data
 
