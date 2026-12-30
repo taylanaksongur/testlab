@@ -541,5 +541,11 @@
  "İstatistik": "Statistics",
  "Değer": "Value",
  "Eşik ": "Threshold ",
- "T² katkısı (ortalama, ${0} örnek)": "T² contribution (mean, ${0} samples)"
+ "T² katkısı (ortalama, ${0} örnek)": "T² contribution (mean, ${0} samples)",
+ "UYARI: z-skoru ${0} referansla hesaplandı. Referanslarla aynı normal dağılımdan gelen sağlıklı bir testin de bir noktada |z| > ${1} verme olasılığı yaklaşık %${2}; kanal sayısı ve kayıt süresi arttıkça yanlış olay beklenir. Referans ekle veya \"En az |Δ|\" gir.": "WARNING: the z-score uses ${0} references. A healthy test from the same normal distribution also has about a ${2}% chance of |z| > ${1} at any one point; expect false events as the number of channels and the record length grow. Add references or enter \"Minimum |Δ|\".",
+ "UYARI: robust z ${0} referansla hesaplandı. Az referansta MAD çok oynaktır: sağlıklı bir testin de bir noktada |z| > ${1} verme olasılığı %${2} değerinden yüksektir. Referans ekle veya \"En az |Δ|\" gir.": "WARNING: the robust z-score uses ${0} references. With few references the MAD is very unstable: a healthy test has more than a ${2}% chance of |z| > ${1} at any one point. Add references or enter \"Minimum |Δ|\".",
+ "CUSUM eşiği aştıktan sonra sıfırlanmaz: sapma bitse de birikim uzun süre eşiğin üstünde kalabilir. İlk aşım zamanına bak; sınır dışı nokta sayısı sapmanın süresi değildir.": "CUSUM is not reset after crossing the threshold: the sum can stay above it long after the deviation ends. Use the first crossing time; the out-of-limit count is not the duration of the deviation.",
+ "Sekme hesaplanıyor": "Calculating tab",
+ "Uzun kayıt: hesap bitene kadar ekran yanıt vermeyebilir": "Long record: the screen may not respond until the calculation ends",
+ "${0}: uzun kayıt; gecikme ve Granger için otomatik adım ${1} s blok ortalaması. Örnek aralığıyla (${2} s) hesaplamak için analiz adımını elle gir.": "${0}: long record; lag and Granger use an automatic step of ${1} s (block mean). To calculate at the sample interval (${2} s), enter the analysis step yourself."
 }

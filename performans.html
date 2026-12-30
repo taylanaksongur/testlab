@@ -173,7 +173,7 @@ function korelasyonGecerli(adlar,ciftler){
 }
 // u_c² = Σ(ci ui)² + 2Σ ci cj ui uj rij ; ci merkezi farkla
 function birlesikU(f,x,vars,u,ciftler){
-  const cu=vars.map(v=>{const h=Math.max(Math.abs(x[v]),1)*1e-6,eski=x[v];x[v]=eski+h;const a=f(x);x[v]=eski-h;const b=f(x);x[v]=eski;return(a-b)/(2*h)*u[v]});
+  const cu=vars.map(v=>{const h=Math.max(Math.abs(x[v])*1e-6,Math.abs(u[v])*1e-3)||1e-6,eski=x[v];x[v]=eski+h;const a=f(x);x[v]=eski-h;const b=f(x);x[v]=eski;return(a-b)/(2*h)*u[v]});
   let s=0;for(const q of cu)s+=q*q;
   for(const{a,b,r}of ciftler){const i=vars.indexOf(a),j=vars.indexOf(b);if(i>=0&&j>=0&&i!==j)s+=2*cu[i]*cu[j]*r}
   return Math.sqrt(Math.max(0,s));
@@ -200,10 +200,12 @@ function yayilim(diziler){
 }
 // [t-w/2, t+w/2] penceresinde en küçük kareler eğimi (en az 3 geçerli nokta)
 function egim(t,y,w){
-  const N=t.length,out=new Float64Array(N).fill(NaN),h=w/2*(1+1e-9);let a=0,b=0,k=0,sx=0,sy=0,sxx=0,sxy=0;const t0=N?t[0]:0;
-  const ek=(i,s)=>{if(!Number.isFinite(y[i]))return;const x=t[i]-t0,v=y[i];k+=s;sx+=s*x;sy+=s*v;sxx+=s*x*x;sxy+=s*x*v};
+  const N=t.length,out=new Float64Array(N).fill(NaN),h=w/2*(1+1e-9);let a=0,b=0,k=0,sx=0,sy=0,sxx=0,sxy=0,t0=N?t[0]:0,y0=0,son=-Infinity;
+  const ek=(i,s)=>{if(!Number.isFinite(y[i]))return;const x=t[i]-t0,v=y[i]-y0;k+=s;sx+=s*x;sy+=s*v;sxx+=s*x*x;sxy+=s*x*v};
   for(let i=0;i<N;i++){while(b<N&&t[b]<=t[i]+h)ek(b++,1);while(a<b&&t[a]<t[i]-h)ek(a++,-1);
-    const d=k*sxx-sx*sx;if(k>=3&&d>1e-12*Math.max(1,k*sxx)&&Number.isFinite(y[i]))out[i]=(k*sxy-sx*sy)/d}
+    // uzun kayıtta kayan toplamların yuvarlama hatası birikmesin: toplamlar ara ara pencerenin kendi yerinde yeniden kurulur
+    if(i-son>=Math.max(256,(b-a)/4)){son=i;t0=t[i];y0=Number.isFinite(y[i])?y[i]:0;k=sx=sy=sxx=sxy=0;for(let j=a;j<b;j++)ek(j,1)}
+    const d=k*sxx-sx*sx;if(k>=3&&d>1e-12*k*sxx&&Number.isFinite(y[i]))out[i]=(k*sxy-sx*sy)/d}
   return out;
 }
 const ozet=(y,U)=>{let n=0,t=0,lo=Infinity,hi=-Infinity,tu=0,nu=0;for(let i=0;i<y.length;i++){const v=y[i];if(!Number.isFinite(v))continue;n++;t+=v;if(v<lo)lo=v;if(v>hi)hi=v;if(U&&Number.isFinite(U[i])){tu+=U[i];nu++}}
@@ -270,8 +272,10 @@ function degerlendir(agac,ortam,N,t){
   const zaman=ne=>{if(!t)throw Error(`${ne}: artan bir zaman sütunu gerekir.`)};
   const sn=(q,ne)=>{if(q.c===undefined||!(boyutEsit(q.d,[0,0,1,0,0])||boyutsuz(q.d)))throw Error(`${ne}: ikinci değer saniye cinsinden sabit olmalı.`);return q.c};
   const wOrt=l=>l.every(q=>q.w===l[0].w)?l[0].w:NaN;
-  const hareketli=(y,w,f,son)=>{const out=new Float64Array(N).fill(NaN),h=w/2*(1+1e-9);let a=0,b=0,s=0,k=0;
-    for(let i=0;i<N;i++){while(b<N&&t[b]<=t[i]+h){const v=y[b++];if(Number.isFinite(v)){s+=f(v);k++}}while(a<b&&t[a]<t[i]-h){const v=y[a++];if(Number.isFinite(v)){s-=f(v);k--}}if(k)out[i]=son(s/k)}return out};
+  const hareketli=(y,w,f,son)=>{const out=new Float64Array(N).fill(NaN),h=w/2*(1+1e-9);let a=0,b=0,s=0,k=0,sonK=-Infinity;
+    for(let i=0;i<N;i++){while(b<N&&t[b]<=t[i]+h){const v=y[b++];if(Number.isFinite(v)){s+=f(v);k++}}while(a<b&&t[a]<t[i]-h){const v=y[a++];if(Number.isFinite(v)){s-=f(v);k--}}
+      if(i-sonK>=Math.max(256,(b-a)/4)){sonK=i;s=k=0;for(let j=a;j<b;j++)if(Number.isFinite(y[j])){s+=f(y[j]);k++}} // yuvarlama hatası birikmesin
+      if(k)out[i]=son(s/k)}return out};
   const git=n=>{
     if(n.t==='n'){if(n.birim===undefined)return{...sabit(n.v),yalin:true};const u=MB[n.birim],v=u.a*n.v+u.b;return{...sabit(v),d:u.d,w:u.w}}
     if(n.t==='v'){if(!Object.hasOwn(ortam,n.v))throw Error(`Kanal veya birimi tanımsız: ${n.v}`);const q=ortam[n.v];return{y:q.y,d:q.d,w:q.w}}
@@ -364,6 +368,12 @@ function stamp(s){
   if(ap){h%=12;if(/p/i.test(ap))h+=12}
   return Date.UTC(+y,a-1,b,h,+mi,+se)/1000+(fr?+('0.'+fr):0);
 }
+// Tarih-saat damgası; değilse ve başlıkta açık bir zaman birimi varsa sayısal zaman (s). Birim yoksa tahmin edilmez
+function zamanOku(v,birim,virgul){
+  const s=stamp(v);if(s===s||v==='')return s;
+  const u=(birim||'').toLowerCase(),k=/^(s|sec|sn|saniye)$/.test(u)?1:Object.hasOwn(KAT,u)?KAT[u]:0;
+  return k?Number(virgul?v.replace(',','.'):v)*k:NaN;
+}
 function parseHeader(line){
   const sep=line.includes('\t')?'\t':line.includes(';')?';':line.includes(',')?',':null;
   if(!sep)throw Error('Başlıkta sekme, noktalı virgül veya virgül ayırıcı bulunamadı.');
@@ -389,7 +399,7 @@ async function readColumns(F,names){
           let b=text.indexOf(F.sep,a);if(b<0||b>e)b=e;
           if(need.has(c)){
             let v=text.substring(a,b).trim();
-            if(times.has(c))v=stamp(v);else{if(F.decComma)v=v.replace(',','.');v=v===''?NaN:Number(v)}
+            if(times.has(c))v=zamanOku(v,F.cols[c].unit,F.decComma);else{if(F.decComma)v=v.replace(',','.');v=v===''?NaN:Number(v)}
             out.get(c).push(v);
           }
           c++;if(b>=e)break;a=b+1;
@@ -649,7 +659,8 @@ function eslemeTablosu(){
     const m=rolDurum(r),kanalSec=sec([['','—'],...kl.map(c=>[c.name,kanalAd(c)])],m.ch,v=>{m.ch=v;const t=v?birimTani(kanal(v).unit):{birim:'',ag:''};m.birim=BIRIM[t.birim]?.tur===tur?t.birim:'';m.ag=m.birim?t.ag:'';eskit();eslemeTablosu();korrTablosu();ozetSecim()});
     const sabit=r==='pa'&&!m.ch;
     const birimSec=sabit?sec(birimler(tur).map(b=>[b,b]),pasabit.birim,v=>{pasabit.birim=v;eskit()}):sec([['','birim seç…'],...birimler(tur).map(b=>[b,b])],m.birim,v=>{m.birim=v;eskit();eslemeTablosu()});
-    const ag=BASINC.includes(r)?sec([['','seç…'],['a','mutlak'],['g','gösterge']],m.ag,v=>{m.ag=v;eskit();eslemeTablosu()}):el('span',{textContent:r==='pa'?'mutlak':'-'});
+    const dAg=m.ch?birimTani(kanal(m.ch).unit).ag:'';
+    const ag=BASINC.includes(r)?el('div',{},[sec([['','seç…'],['a','mutlak'],['g','gösterge']],m.ag,v=>{m.ag=v;eskit();eslemeTablosu()}),el('small',{className:'over',textContent:dAg&&m.ag&&dAg!==m.ag?`Dosyadaki birim ${kanal(m.ch).unit}; seçimin farklı.`:''})]):el('span',{textContent:r==='pa'?'mutlak':'-'});
     const tp=ISTASYON(r)?sec([['','seç…'],['t','toplam'],['s','statik']],m.tp,v=>{m.tp=v;eskit()}):el('span',{textContent:'-'});
     const u=m.u,ug=a=>gir(u[a],v=>{u[a]=v;eskit()},{min:0});
     const kanalHucre=r==='pa'?el('div',{},[kanalSec,...(sabit?[el('div',{className:'bar'},[el('span',{textContent:'veya sabit değer'}),gir(pasabit.v,v=>{pasabit.v=v;eskit()},{id:'pasabit'})])]:[])]):kanalSec;
@@ -695,9 +706,9 @@ async function oku(adlar){
     if(zc){
       let ham=F.data.get(zc.name);zaman=zc.name;
       if(isDur(zc.name)){const k=KAT[(zc.unit||'').toLowerCase()]||1;if(k!==1)ham=ham.map(v=>v*k)}
-      else{let i=0;while(i<ham.length&&!Number.isFinite(ham[i]))i++;const a=ham[i];ham=ham.map(v=>v-a)}
+      else{let i=0;while(i<ham.length&&!Number.isFinite(ham[i]))i++;const a=ham[i];if(!(Math.abs(a)<1e8))ham=ham.map(v=>v-a)} // sayısal zaman (damga değil) olduğu gibi kalır
       idx=[];let son=-Infinity;for(let i=0;i<ham.length;i++){if(Number.isFinite(ham[i])&&ham[i]>son){idx.push(i);son=ham[i]}else atilan++}
-      if(idx.length>1)t=Float64Array.from(idx,i=>ham[i]);else idx=null;
+      if(idx.length>1)t=Float64Array.from(idx,i=>ham[i]);else{idx=null;atilan=0} // zaman okunamadı: bütün örnekler sıra numarasıyla kullanılır
     }
     const N=idx?idx.length:F.data.get(ilk[0]).length;
     veri={F,t,idx,N,atilan,zaman,x:t||Float64Array.from({length:N},(_,i)=>i)};
@@ -718,6 +729,7 @@ async function hesap(){
   const roller=ROLLER.map(r=>r[0]).filter(r=>rolDurum(r).ch&&rolDurum(r).birim);
   const egtAd=veriKanallari().map(c=>c.name).filter(n=>egtSec[n]?.on),egt=egtAd.filter(n=>egtSec[n].birim),trend=veriKanallari().map(c=>c.name).filter(n=>trendSec[n]);
   if(!roller.length&&!egt.length&&!trend.length)throw Error('Hesap için en az bir kanal eşle veya seç (birimiyle).');
+  if(rolDurum('pa').ch&&birimTani(kanal(rolDurum('pa').ch).unit).ag==='g')throw Error(`Ortam basıncı kanalı gösterge birimli (${kanal(rolDurum('pa').ch).unit}): ortam basıncı mutlak olmalı. Mutlak bir kanal seç veya sabit değer gir.`);
   const V=await oku([...roller.map(r=>esle[r].ch),...egt,...trend]),N=V.N,notlar=[];
   const S={},HAMV={},U={},secili={},ag={},tp={},girdi={};
   for(const r of roller){const m=esle[r],h=ham(m.ch);HAMV[r]=h;S[r]=h.map(v=>siYap(m.birim,v));secili[r]=true;ag[r]=m.ag;tp[r]=m.tp;girdi[r]={ch:m.ch,birim:m.birim,ag:m.ag,tp:m.tp,u:{...m.u}}}
@@ -1081,7 +1093,7 @@ $('theme').onclick=()=>temaAyarla(theme==='dark'?'light':'dark');
 addEventListener('resize',yenidenCiz);
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)dosyaSec(f)});
 globalThis.dilMesgul=()=>mesgul;
-globalThis.dilYenile=tx=>{if(tx)for(const m of matTanim)m.uyari=m.uyari.map(s=>tx(s));yenile();if(sonuc)goster()};
+globalThis.dilYenile=tx=>{if(tx){for(const m of matTanim)m.uyari=m.uyari.map(s=>tx(s));if(sonuc)sonuc.notlar=sonuc.notlar.map(s=>tx(s))}yenile();if(sonuc)goster()};
 yenile();
 </script>
 </body></html>

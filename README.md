@@ -1,4 +1,4 @@
-# Titreşim Analizi v6.0
+# Titreşim Analizi v6.1
 
 [English](README.en.md)
 
@@ -9,6 +9,14 @@ Simcenter Testlab `.ldsf` titreşim kayıtlarını tarayıcıda açan analiz pro
 1. `ldsf-goruntuleyici.html` dosyasını indir (**Download raw file**) ve Chrome ya da Edge ile aç.
 2. **LDSF aç** ile kaydı seç, soldan kanalları işaretle, zaman grafiğinde aralığı sürükle.
 3. Sol menüden analizi seç. CSV ondalık ayırıcısı **Grafik ayarları** altındadır.
+
+## v6.1: ileri titreşim analizi, karşılaştırma istatistikleri, performans
+
+- **Titreşim bölümü, 12 yeni sekme:** filtreler, pencere/ASD, hareketli istatistik, histogram/kutu, değişim hızı, korelasyon, oktav, cepstrum, spectral kurtosis/kurtogram, CWT, DWT, TSA.
+- **Karşılaştırma:** otomatik zaman kaydırması, spektrum farkı, IQR/SPC/EWMA/CUSUM, değişim noktası, Mahalanobis ve PCA, korelasyon ve Granger, veri kalitesi, kullanıcı kuralları.
+- **Performans bölümü (yeni):** güç, düzeltilmiş devir ve debi, basınç oranı, verim, SFC/TSFC, EGT, kompresör haritası, belirsizlik, matematiksel kanal. Birim, mutlak/gösterge ve toplam/statik seçilmeden ilgili hesap yapılmaz.
+- **Az referansla z-skoru yanlış alarm verir:** 3 referansla sağlıklı bir test tek noktada %12 olasılıkla eşiği aşar. Program bunu sonuçların üstünde yazar.
+- **Doğrulama durumu:** yalnızca yapay veriyle sınandı. Gerçek motor verisiyle ve Testlab sonucuyla karşılaştırılmadı.
 
 ## v6.0: frekansa göre hız, mm/s ve karşılaştırma
 
@@ -53,7 +61,9 @@ Titreşim dosyasında NG ya da NP eksikse devir, test verisinden (TXT) alınır:
 
 - `kaynak/titresim.html`: titreşim bölümü (Türkçe yazılır)
 - `test-data-grafik.html`: test verisi bölümü (Türkçe yazılır)
-- `kaynak/dil.json`: Türkçe metin → İngilizcesi
+- `karsilastirma.html`, `performans.html`: Karşılaştırma ve Performans bölümleri
+- `kaynak/moduller/`: yeni titreşim sekmeleri (`README.md` orada)
+- `kaynak/dil.json`, `kaynak/dil-karsilastirma.json`, `kaynak/dil-performans.json`: Türkçe metin → İngilizcesi
 
 Biri değişince `python3 birlestir.py` çalıştırılır (Node.js gerekir). Çevirisi olmayan metinleri ekrana yazar.
 

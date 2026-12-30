@@ -76,7 +76,7 @@ aksiModul(()=>({
       for(let i=1;i<s.n;i++){const f=rpm(s.t0+i*s.dt)/60;if(!(f>0))h.hata('Seçim boyunca pozitif devir gerekir.');const d=(once+f)/2*s.dt;while(sonraki<=faz+d){kenar.push((i-1+(sonraki-faz)/d)*s.dt);sonraki++}faz+=d;once=f}
       kaynak=`Devir başlangıçları ${k.name} kanalının integralinden; başlangıç açısı keyfidir. Devir kanalındaki küçük hata zamanla faz kaymasına ve TSA genliğinin düşmesine yol açar.`;
     }else{
-      if(!(v.rpm>0))h.hata('Sabit devir girin (rpm).');for(let t=0;t<=(s.n-1)*s.dt;t+=60/v.rpm)kenar.push(t);
+      if(!(v.rpm>0))h.hata('Sabit devir girin (rpm).');if(!(v.rpm/60*4<s.fs))h.hata(`Devir çok yüksek: bir devirde en az 4 örnek gerekir (en çok ${f4(s.fs*15)} rpm).`);for(let i=0;i*60/v.rpm<=(s.n-1)*s.dt;i++)kenar.push(i*60/v.rpm);
       kaynak=`Sabit ${f4(v.rpm)} rpm varsayıldı; gerçek devir farklıysa TSA genliği düşer. Başlangıç açısı keyfidir.`;
     }
     await h.ilerle(.4);

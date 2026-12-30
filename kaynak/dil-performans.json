@@ -257,5 +257,7 @@
  "Kanalı hesapla": "Calculate channel",
  "Zaman seçimi": "Time selection",
  "İfadeye kanal ekle": "Insert channel into expression",
- "İfade": "Expression"
+ "İfade": "Expression",
+ "Ortam basıncı kanalı gösterge birimli (${0}): ortam basıncı mutlak olmalı. Mutlak bir kanal seç veya sabit değer gir.": "The ambient pressure channel has a gauge unit (${0}): ambient pressure must be absolute. Select an absolute channel or enter a fixed value.",
+ "Dosyadaki birim ${0}; seçimin farklı.": "The unit in the file is ${0}; your selection differs."
 }

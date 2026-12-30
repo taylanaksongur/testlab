@@ -214,9 +214,10 @@ function kurtogram(x,fs,sMax){
   let top=0;for(let k=1;k<n/2;k++)top+=re[k]**2+im[k]**2;if(!(top>0))fail('Sabit sinyal; kurtogram tanımsız.');
   const sm=Math.min(sMax,Math.floor(Math.log2(n/2/128))),sv=[];
   for(let s=0;s<=sm;s++){const B=2**s,W=n/2/B,v=[];
-    for(let b=0;b<B;b++){const r=new Float64Array(W),q=new Float64Array(W);for(let k=0;k<W;k++){const j=b*W+k;if(j){r[k]=re[j];q[k]=im[j]}}
+    for(let b=0;b<B;b++){const G=2*W,r=new Float64Array(G),q=new Float64Array(G);for(let k=0;k<W;k++){const j=b*W+k; // zarf 2 kat sık örneklenir: |c|⁴ ortalaması W hızında örtüşür, 2W hızında tamdır
+      if(j){r[k]=re[j];q[k]=im[j]}}
       let e=0;for(let k=0;k<W;k++)e+=r[k]*r[k]+q[k]*q[k];if(!(e>top*1e-10)){v.push({k:NaN,f1:b*fs/2/B,f2:(b+1)*fs/2/B});continue}
-      ifft(r,q);const at=Math.ceil(W*.02),N=W-2*at;let a=0,c=0;for(let i=at;i<W-at;i++){const p=r[i]*r[i]+q[i]*q[i];a+=p;c+=p*p}v.push({k:N*c/(a*a)-2,f1:b*fs/2/B,f2:(b+1)*fs/2/B})}
+      ifft(r,q);const at=Math.ceil(G*.02),N=G-2*at;let a=0,c=0;for(let i=at;i<G-at;i++){const p=r[i]*r[i]+q[i]*q[i];a+=p;c+=p*p}v.push({k:N*c/(a*a)-2,f1:b*fs/2/B,f2:(b+1)*fs/2/B})}
     sv.push(v)}
   return{seviye:sv,n};
 }

@@ -24,6 +24,6 @@ const ok=t=>console.log('ok',t);
   // 4) az değerlendirilen kanal "sapma yok" listesinde oranıyla yazılır, zaman ekseni notu yön denetimi yapılmadığını söyler
   assert.match(h,/yalnız %\$\{fmt\(\+y\.toPrecision\(3\)\)\} değerlendirildi/);assert.match(h,/Devrin artıp azaldığına bakılmaz/);ok('kapsam ve hizalama uyarıları yerinde');
   // 5) dil değişince hesapla birlikte saklanan notlar ve nedenler de çevrilir
-  assert.match(h,/dilYenile=tx=>\{[^\n]*sonuc\.notlar=sonuc\.notlar\.map\(n=>tx\(n\)\)[^\n]*c\.neden=tx\(c\.neden\)/);ok('karşılaştırma notları dil değişince çevrilir');
+  assert.match(h,/dilYenile=tx=>\{[^\n]*sonuc\.notlar=sonuc\.notlar\.map\(n=>typeof n==='function'\?n:tx\(n\)\)[^\n]*c\.neden=tx\(c\.neden\)/);ok('karşılaştırma notları dil değişince çevrilir');
   console.log('PASS');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

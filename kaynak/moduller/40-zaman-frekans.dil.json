@@ -50,5 +50,6 @@
 "Artık kurtosis": "Residual kurtosis",
 "Artık crest factor": "Residual crest factor",
 "En düşük rpm": "Minimum rpm",
-"En yüksek rpm": "Maximum rpm"
+"En yüksek rpm": "Maximum rpm",
+"Devir çok yüksek: bir devirde en az 4 örnek gerekir (en çok ${0} rpm).": "Speed too high: at least 4 samples per revolution are needed (at most ${0} rpm)."
 }

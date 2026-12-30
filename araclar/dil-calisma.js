@@ -14,6 +14,7 @@ const cev=(n,key,get,set,k)=>{const s=get();if(!s||!/\p{L}{2}/u.test(s))return;l
 let LG_=LG;
 const gez=(D,k)=>{const w=D.createTreeWalker(D.documentElement,5,{acceptNode:n=>/^(SCRIPT|STYLE|IFRAME)$/.test(n.nodeName)||n.parentNode?.nodeName==='TEXTAREA'||n.id==='dilBar'?2:1});
   for(let n=w.currentNode;n;n=w.nextNode()){if(n.nodeType===3)cev(n,'t',()=>n.data,v=>n.data=v,k);else for(const a of['title','placeholder','aria-label','alt'])if(n.hasAttribute?.(a))cev(n,a,()=>n.getAttribute(a),v=>n.setAttribute(a,v),k)}
+  for(const n of D.querySelectorAll?.('iframe')||[])if(n.title)cev(n,'title',()=>n.title,v=>n.title=v,k);
   D.documentElement.lang=k};
 let no=0;const son=(k,n,b)=>{if(n!==no)return;if(globalThis.dilMesgul?.())return void setTimeout(son,250,k,n,true);if(b)gez(document,k);globalThis.dilYenile?.(s=>tx(s,k))};
 globalThis.dilSec=k=>{const eski=LG_;LG=k;try{localStorage.aksiDil=k}catch{}for(const f of dilSabit)f();if(k!==eski){for(const D of[document,...(globalThis.dilPencereler?.()||[])])gez(D,k);LG_=k;son(k,++no)}};

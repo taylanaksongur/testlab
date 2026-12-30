@@ -1,4 +1,4 @@
-# Vibration Analysis v6.0
+# Vibration Analysis v6.1
 
 [Türkçe](README.md)
 
@@ -12,6 +12,14 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
+
+## v6.1
+
+- **Vibration section, 12 new tabs:** filters, window/ASD, moving statistics, histogram/box, rate of change, correlation, octave, cepstrum, spectral kurtosis/kurtogram, CWT, DWT, TSA.
+- **Comparison:** automatic time shift, spectrum difference, IQR/SPC/EWMA/CUSUM, change points, Mahalanobis and PCA, correlation and Granger, data quality, user rules.
+- **Performance section (new):** power, corrected speed and flow, pressure ratio, efficiency, SFC/TSFC, EGT, compressor map, uncertainty, math channels. Nothing is calculated until the unit, absolute/gauge and total/static are set.
+- **The z-score gives false alarms with few references:** with 3 references a healthy test crosses the limit at any one point with 12% probability. The program states this above the results.
+- Checked only with synthetic data, not with real engine data or Testlab results.
 
 ## v6.0
 
@@ -34,4 +42,4 @@ If NG or NP is missing in the vibration file, open **Analysis settings → Take 
 
 ## Build
 
-`ldsf-goruntuleyici.html` is generated. Edit `kaynak/titresim.html`, `test-data-grafik.html` or the dictionary `kaynak/dil.json`, then run `python3 birlestir.py` (needs Node.js).
+`ldsf-goruntuleyici.html` is generated. Edit `kaynak/titresim.html`, `kaynak/moduller/`, `test-data-grafik.html`, `karsilastirma.html`, `performans.html` or the dictionaries `kaynak/dil*.json`, then run `python3 birlestir.py` (needs Node.js).

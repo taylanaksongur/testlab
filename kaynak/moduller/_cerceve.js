@@ -156,7 +156,7 @@ async function calistir(id,alive){
     ilerle:async p=>{if(!await alive(p))throw iptal;return true},
     // seçili aralığın örnekleri, kanal biriminde; sınır aşılırsa veya sonlu olmayan değer varsa hata
     oku:async(c,{enAz=2,enCok=2**22,sec=S.sel}={})=>{
-      if(!c)fail('Kanal seçilmedi.');await need(c);const[a,b]=idx(c,sec),n=b-a;
+      if(!c)fail('Kanal seçilmedi.');await need(c);let[a,b]=idx(c,sec);if(b-a===enCok+1)b--;const n=b-a; // aralığın iki ucu da dahildir: büyük kayıtta varsayılan seçim 2^21+1 örnektir
       if(n<enAz)fail(`${c.name}: seçimde ${n} örnek var, en az ${enAz} gerekir.`);
       if(n>enCok)fail(`${c.name}: seçimde ${n} örnek var; bu analiz en çok ${enCok} örnekle çalışır (${f4(enCok*c.dt)} s). Aralığı daraltın.`);
       const y=Float64Array.from(await read(c,a,b));for(let i=0;i<y.length;i++)if(!Number.isFinite(y[i]))fail(`${c.name}: seçimde geçersiz (sonlu olmayan) örnek var.`);
