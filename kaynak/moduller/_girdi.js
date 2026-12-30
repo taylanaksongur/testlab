@@ -78,7 +78,7 @@ async function csvOku(f,tick){
     return{ad,birim,y:a.slice(0,n),dt:null,t0:0,zamanAdayi:!!adlar&&zamanAdi(ad),grup:''};
   });
   if(!adlar)notlar.push('Başlık satırı yok: sütunlar numarayla adlandırıldı.');
-  notlar.push(`Ayraç: ${ayrac==='\t'?'sekme':ayrac===' '?'boşluk':ayrac}; ondalık işareti: ${ondalikVirgul?'virgül':'nokta'}; kodlama: ${kod}.`);
+  notlar.push(`Ayraç: ${ayrac==='\t'?'sekme':ayrac===' '?'boşluk':ayrac}; ondalık işareti: ${ondalikVirgul?'virgül (,)':'nokta (.)'}; kodlama: ${kod}.`);
   // zaman sütunu adı ve birimi dosyada ise adım doğrudan alınır
   const z=seriler.find(s=>s.zamanAdayi&&zamanKat(s.birim));
   if(z){const q=esitAdim(z.y,zamanKat(z.birim),z.ad);for(const s of seriler)if(s!==z){s.dt=q.dt;s.t0=q.t0}seriler.splice(seriler.indexOf(z),1);notlar.push(`Örnekleme hızı "${z.ad}" sütunundan: ${+(1/q.dt).toPrecision(10)} Hz (zaman değerlerinin doğrudan sapması en çok adımın %${+(100*q.sap).toFixed(2)}'i).`);if(q.sap>.05)notlar.push(`Dikkat: "${z.ad}" değerleri eşit aralıktan belirgin sapıyor. Neden yuvarlama değil gerçek örnekleme düzensizliği ise spektrum hatalı olur; hesap eşit aralık kabul eder.`)}

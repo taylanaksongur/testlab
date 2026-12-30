@@ -1,4 +1,4 @@
-# Vibration Analysis v6.4
+# Vibration Analysis v6.5
 
 [Türkçe](README.md)
 
@@ -12,6 +12,10 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
+
+## v6.5
+
+- Fixed: in English mode the engine configuration could not be saved ("Configuration format not recognised")
 
 ## v6.4
 
