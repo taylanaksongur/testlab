@@ -338,7 +338,8 @@ Yavaş test parametreleri (devir, sıcaklık, basınç…) içindir. **＋ Dosya
 
 1. Test dosyasını aç, **Anomali bul** düğmesine bas.
 2. Devir kanalını kontrol et (çoğu sıcaklık ve basınç için NG). Ortam sıcaklığı, yük, bleed veya VGV kaydedildiyse **Ayarlar** içindeki diğer etkenlerden seç.
-3. **Tara**. Tabloda bir satıra tıkla: ölçülen, beklenen, aradaki fark ve devir alt alta çizilir.
+3. **Taranacak parametreler** listesinde istediklerini işaretle; başta hepsi seçilidir. Aramaya «sıcaklık» veya «kPa» yazıp **Görünenleri seç** / **Görünenleri bırak** ile toplu seç; **Yalnız grafiktekiler** çizdiğin parametreleri alır.
+4. **Tara**. Tabloda bir satıra tıkla: ölçülen, beklenen, aradaki fark ve devir alt alta çizilir.
 
 **Geç tepki ve oturma:** her sensörün tepki süresi, gecikmesi ve varsa yavaş oturması veriden ayrı ayrı hesaplanır (**Sensörlerin tepki süreleri**). Devir yeni değişmişken süren normal oturma bu yüzden anomali sayılmaz. O sırada görülen değişimler gizlidir; **Devir değişirken olanları da göster** ile açılır ve güveni düşüktür.
 

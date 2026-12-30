@@ -245,7 +245,8 @@ For slow test parameters (speed, temperature, pressure…). [[＋ Add file]] (TX
 
 1. Open the test file and press [[Find anomalies]].
 2. Check the speed channel (NG for most temperatures and pressures). If ambient temperature, load, bleed or VGV was recorded, select it among the other drivers in [[Settings]].
-3. [[Scan]]. Click a row in the table: measured, expected, their difference and the speed are plotted one below the other.
+3. Tick the ones you want in the [[Parameters to scan]] list; all are selected at first. Type “temperature” or “kPa” in the search box and use [[Select shown]] / [[Clear shown]] for bulk selection; [[Only those in charts]] takes the parameters you have plotted.
+4. [[Scan]]. Click a row in the table: measured, expected, their difference and the speed are plotted one below the other.
 
 **Late response and settling:** the response time, delay and any slow settling of each sensor are computed from the data separately ([[Sensor response times]]). Normal settling after a speed change is therefore not counted as an anomaly. Changes seen during that time are hidden; [[Also show changes while the speed is changing]] shows them, with low confidence.
 

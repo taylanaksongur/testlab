@@ -1424,6 +1424,11 @@
 "Ölçülen − beklenen [${0}]": "Measured − expected [${0}]",
 "Başlangıç s": "Start s",
 "Bitiş s": "End s",
-"Saat": "Clock"
+"Saat": "Clock",
+"Taranacak parametreler": "Parameters to scan",
+"Görünenleri seç": "Select shown",
+"Görünenleri bırak": "Clear shown",
+"Yalnız grafiktekiler": "Only those in charts",
+"Taranacak en az bir parametre seç.": "Select at least one parameter to scan."
 }
 }

@@ -1,4 +1,4 @@
-# Vibration Analysis v6.6
+# Vibration Analysis v6.7
 
 [Türkçe](README.md)
 
@@ -12,6 +12,10 @@ Opens Simcenter Testlab `.ldsf` vibration records in the browser. No installatio
 4. Pick an analysis from the left menu.
 
 The **Test data (TXT, TDMS)** button at the top opens the second section: it plots and compares tab-separated test exports and NI TDMS files (speed, temperature, pressure, time). Channels whose thermocouple, RTD, strain or thermistor scale was saved raw are skipped and named.
+
+## v6.7
+
+- "Find anomalies": choose which parameters to scan (search, bulk selection, only those in charts)
 
 ## v6.6
 
