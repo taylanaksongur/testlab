@@ -45,6 +45,13 @@ aside label{display:flex;gap:6px;align-items:center;justify-content:space-betwee
 td small{display:block;color:var(--dim)}td small.over{color:var(--warn)}td select{max-width:220px}
 td,th{text-align:left}.neden{color:var(--warn);margin:2px 0 6px}.kucuk{color:var(--dim);font-size:12px;margin:4px 0;white-space:pre-wrap}
 h2{font-size:15px;margin:18px 0 6px}.uzun{max-height:340px;overflow:auto}#notlar{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}
+#sekmeler{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line)}
+#sekmeler button.on{font-weight:700}tr.tik{cursor:pointer}tr.tik:hover{background:var(--zone)}
+.sekme canvas{height:34vh;min-height:230px}.sekme #cv-ust{height:46vh;min-height:300px}.sekme #cv-isi,.sekme #cv-tl,.sekme #cv-har{min-height:0}
+.ikili{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:8px}
+.bar input[type=text],.panel input:not([type]){width:160px}textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+caption{text-align:left;font-weight:600;padding:4px 0}table.mat{width:auto}table.mat td,table.mat th{text-align:center}
+select[multiple]{min-width:180px;max-width:320px;vertical-align:top}aside #gkKanal{width:170px}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header><h1>Test Karşılaştırma</h1>
@@ -66,6 +73,10 @@ h2{font-size:15px;margin:18px 0 6px}.uzun{max-height:340px;overflow:auto}#notlar
 <label class="yalnizOp"><span>Evre penceresi (s)</span><input id="phaseWin" type="number" step="any" min="0" value="1" placeholder=""></label>
 <label class="yalnizOp"><span>Kutuda en az örnek</span><input id="minN" type="number" step="any" min="0" value="3" placeholder=""></label>
 <label class="yalnizZaman"><span>Devir eşitlik toleransı</span><input id="speedTol" type="number" step="any" min="0" value="" placeholder="oto"></label>
+<div class="yalnizZaman"><h3>Zaman kaydırmasını bul</h3>
+<label><span>Hizalama kanalı</span><select id="gkKanal"></select></label>
+<label><span>En büyük kaydırma (s)</span><input id="gkMax" type="number" step="any" min="0" value="60"></label>
+<button id="gkBul" style="width:100%">Çapraz korelasyonla bul</button><div class="kucuk" id="gkNot"></div></div>
 <h3>Sapma ölçütü</h3>
 <label><span>Ölçüt</span><select id="crit"><option value="z">z-skoru</option><option value="rz">Robust z (medyan/MAD)</option><option value="abs">Mutlak tolerans bandı</option><option value="pct">Yüzde tolerans bandı</option></select></label>
 <label class=""><span>Eşik (genel)</span><input id="thr" type="number" step="any" min="0" value="" placeholder=""></label>
@@ -84,20 +95,66 @@ h2{font-size:15px;margin:18px 0 6px}.uzun{max-height:340px;overflow:auto}#notlar
 <div id="notlar"></div>
 <div class="bar tools"><label>Kanal <select id="kanalSec"></select></label><label id="evreL">Evre <select id="evreSec"><option value="0">kararlı</option><option value="1">hızlanma</option><option value="2">yavaşlama</option></select></label><button id="sifirla">Zoom sıfırla</button><button id="pngGraf">PNG (grafikler)</button><button id="csvIz">Izgara verisi CSV</button></div>
 <div id="cur" class="kucuk"></div>
+<div class="bar" id="sekmeler" role="tablist"><button data-s="kar" class="on">Karşılaştırma</button><button data-s="map">Harita ve olaylar</button><button data-s="stat">İstatistik</button><button data-s="anom">Anomali</button><button data-s="cok">Çok değişkenli</button><button data-s="ilis">İlişkiler</button><button data-s="spk">Spektrum</button><button data-s="kal">Veri kalitesi</button><button data-s="ham">Ham sinyal</button></div>
+<div class="sekme" id="tb-kar">
 <div id="neden-ust" class="neden"></div><canvas id="cv-ust"></canvas>
 <div id="neden-dif" class="neden"></div><canvas id="cv-dif"></canvas>
 <div id="neden-yuz" class="neden"></div><canvas id="cv-yuz"></canvas>
 <div id="neden-ora" class="neden"></div><canvas id="cv-ora"></canvas>
 <div id="neden-zk" class="neden"></div><canvas id="cv-zk"></canvas>
 <div class="kucuk" id="yontem"></div>
+</div>
+<div class="sekme" id="tb-map" hidden>
 <div class="bar"><h2>Sapma haritası</h2><label>X <select id="hx"><option value="time">Zaman</option><option value="rpm">Devir</option></select></label><button id="pngIsi">PNG (harita)</button></div>
 <div class="kucuk" id="isiNot"></div><canvas id="cv-isi"></canvas><div class="kucuk" id="isiOku"></div>
+<canvas id="cv-tl"></canvas>
 <div class="bar"><h2>Kalıcı sapma olayları (sıralı)</h2><button id="csvOlay">Olaylar CSV</button></div><div class="kucuk" id="olayNot"></div><div class="scroll uzun"><table id="olay"></table></div>
+
+<div class="bar"><h2>Alt sistem eşlemesi ve gözlem kuralları</h2><button id="kuralEkle">Kural ekle</button><button id="kuralKaydet">Kuralları ve notları kaydet (JSON)</button><label class="file">Kuralları yükle<input id="kuralDosya" type="file" accept=".json"></label><button data-csv="kural">Gözlemler CSV</button></div>
+<div class="kucuk">Kuralları sen tanımlarsın; program yalnız tanımladığın eşiklerin aynı anda sağlandığı aralıkları listeler. Arıza nedeni, teşhis veya kabul/ret kararı üretmez.</div>
+<div class="scroll uzun"><table id="altT"></table></div><div id="kurallar"></div><textarea id="genelNot" rows="3" placeholder="Genel mühendis notu"></textarea>
+</div>
+<div class="sekme" id="tb-stat" hidden>
 <div class="bar"><h2>Kanal istatistikleri</h2><label>Taban <select id="taban"><option value="grid">Ortak ızgara değerleri</option><option value="raw">Ham örnekler</option></select></label><button id="csvStat">İstatistik CSV</button></div><div class="kucuk" id="statNot"></div><div class="scroll uzun"><table id="stat"></table></div>
+
+<div class="bar"><h2>Genişletilmiş istatistikler</h2><label>Entropi kutu sayısı <input id="entK" type="number" step="any" value="32"></label><button data-csv="genis">CSV</button></div>
+<div class="kucuk" id="genisNot"></div><div class="scroll uzun"><table id="genis"></table></div>
+<div class="bar"><h2>Referans persentil zarfı</h2><label>Alt persentil <input id="pAlt" type="number" step="any" value="5"></label><label>Üst persentil <input id="pUst" type="number" step="any" value="95"></label><button data-png="cv-zarf">PNG</button></div><div class="kucuk" id="zarfNot"></div><canvas id="cv-zarf"></canvas>
+</div>
+<div class="sekme" id="tb-anom" hidden>
+<div class="bar"><h2>Sapma skoru (0–100)</h2><button data-csv="skor">CSV</button></div>
+<div class="kucuk">Bu skor bir arıza olasılığı DEĞİLDİR; sapmaları incelemeye sıralamak için kullanılır. Skor = 100 × Σ(ağırlık × en çok 1 olan (metrik / tam puan değeri)) / Σ ağırlık. Hesaplanamayan metrik ağırlıktan düşülür. Varsayılan ağırlık ve tam puan değerleri bir standarda dayanmaz; kendi ölçütüne göre değiştir. Veri kalitesi skora katılmaz, ayrı gösterilir.</div>
+<div class="scroll"><table class="mat"><thead><tr><th>Alt metrik</th><th>Ağırlık</th><th>Tam puan değeri</th></tr></thead><tbody><tr><td>Büyüklük</td><td><input id="a-buyukluk" type="number" step="any" min="0" value="35"></td><td><input id="d-buyukluk" type="number" step="any" min="0" value="3"></td></tr><tr><td>Kalıcılık (oran)</td><td><input id="a-kalicilik" type="number" step="any" min="0" value="30"></td><td><input id="d-kalicilik" type="number" step="any" min="0" value="0.5"></td></tr><tr><td>Değişim hızı</td><td><input id="a-hiz" type="number" step="any" min="0" value="10"></td><td><input id="d-hiz" type="number" step="any" min="0" value="1"></td></tr><tr><td>Spektral fark (dB)</td><td><input id="a-spektral" type="number" step="any" min="0" value="10"></td><td><input id="d-spektral" type="number" step="any" min="0" value="6"></td></tr><tr><td>İlişki değişimi</td><td><input id="a-iliski" type="number" step="any" min="0" value="15"></td><td><input id="d-iliski" type="number" step="any" min="0" value="0.5"></td></tr></tbody></table></div><div class="scroll uzun"><table id="skor"></table></div>
+<div class="bar"><h2>Tek kanal yöntemleri (seçili kanal)</h2><button data-csv="anT">CSV</button><button data-png="cv-an">PNG</button></div>
+<div class="bar"><label>Yöntem <select id="anYontem"><option value="spc">SPC kontrol kartı</option><option value="iqr">IQR</option><option value="ewma">EWMA</option><option value="cusum">CUSUM</option><option value="cp">Değişim noktası</option></select></label><label>Sinyal <select id="anSinyal"><option value="fark">Δ (çalışma noktası etkisi çıkarılmış)</option><option value="ham">Ham sinyal</option></select></label><label>Blok ortalaması (s) <input id="anBlok" type="number" step="any" value="1"></label></div><div class="bar"><label data-an="spc iqr ewma cusum">Sağlıklı taban <select id="anTaban"><option value="ref">Sağlıklı referanslar</option><option value="pencere">İncelenen testte zaman penceresi</option></select></label><label data-an="spc iqr ewma cusum">Pencere başı (s) <input id="anT0" type="number" step="any" value=""></label><label data-an="spc iqr ewma cusum">Pencere sonu (s) <input id="anT1" type="number" step="any" value=""></label><label data-an="spc ewma cusum">σ kestirimi <select id="anSigma"><option value="std">taban std</option><option value="mr">hareketli aralık / 1,128</option></select></label><label data-an="iqr">IQR katsayısı <input id="iqrK" type="number" step="any" value="1.5"></label><label data-an="spc ewma">Sınır (σ katı) <input id="spcL" type="number" step="any" value="3"></label><label data-an="ewma">λ <input id="ewmaL" type="number" step="any" value="0.2"></label><label data-an="cusum">k (σ) <input id="cusK" type="number" step="any" value="0.5"></label><label data-an="cusum">h (σ) <input id="cusH" type="number" step="any" value="5"></label><label data-an="cp">Değişen özellik <select id="cpModel"><option value="ort">ortalama</option><option value="ortvar">ortalama ve varyans</option><option value="egim">eğilim (eğim)</option></select></label><label data-an="cp">En kısa parça (s) <input id="cpMin" type="number" step="any" value="5"></label><label data-an="cp">Ceza çarpanı <input id="cpCeza" type="number" step="any" value="1"></label></div><div class="kucuk" id="anNot"></div><canvas id="cv-an"></canvas><canvas id="cv-an2"></canvas><div class="scroll uzun"><table id="anT"></table></div>
+</div>
+<div class="sekme" id="tb-cok" hidden>
+<div class="bar"><h2>Çok değişkenli: Mahalanobis ve PCA</h2><button data-csv="cokT yuk2">CSV</button><button data-png="cv-md cv-scree cv-pc cv-t2 cv-q cv-katki">PNG</button></div>
+<div class="bar"><label>Kanallar <select id="cokKanal" multiple size="6"></select></label><label>Sinyal <select id="cokSinyal"><option value="fark">Δ (çalışma noktası etkisi çıkarılmış)</option><option value="ham">Ham sinyal</option></select></label><label>Sağlıklı taban <select id="cokTaban"><option value="ref">Sağlıklı referanslar</option><option value="pencere">İncelenen testte zaman penceresi</option></select></label><label>Pencere başı (s) <input id="cokT0" type="number" step="any" value=""></label><label>Pencere sonu (s) <input id="cokT1" type="number" step="any" value=""></label></div><div class="bar"><label>PCA matrisi <select id="cokOlcek"><option value="kor">korelasyon (standartlaştırılmış)</option><option value="kov">kovaryans</option></select></label><label>Düzenlileştirme α <input id="cokAlfa" type="number" step="any" value="0"></label><label>Bileşen sayısı <input id="cokK" type="number" step="any" value="" placeholder="oto"></label><label>Sınır persentili <input id="cokPct" type="number" step="any" value="99"></label><label>Katkı aralığı başı (s) <input id="katT0" type="number" step="any" value=""></label><label>Katkı aralığı sonu (s) <input id="katT1" type="number" step="any" value=""></label></div><div class="kucuk" id="cokNot"></div><canvas id="cv-md"></canvas><div class="ikili"><canvas id="cv-scree"></canvas><canvas id="cv-pc"></canvas></div><canvas id="cv-t2"></canvas><canvas id="cv-q"></canvas><canvas id="cv-katki"></canvas><div class="scroll uzun"><table id="yuk2" class="mat"></table></div><div class="scroll uzun"><table id="cokT"></table></div>
+</div>
+<div class="sekme" id="tb-ilis" hidden>
+<div class="bar"><h2>İlişki matrisleri</h2><button data-csv="mRef mInv mFark">CSV</button></div>
+<div class="bar"><label>Kanallar (en çok 20) <select id="ilKanal" multiple size="6"></select></label><label>Sinyal <select id="ilSinyal"><option value="ham">Ham sinyal</option><option value="fark">Δ (çalışma noktası etkisi çıkarılmış)</option></select></label><label>Ölçü <select id="ilOlcu"><option value="pearson">Pearson</option><option value="spearman">Spearman</option><option value="kismi">Kısmi korelasyon</option><option value="mi">Karşılıklı bilgi</option></select></label><label id="kontrolL">Kontrol değişkenleri <select id="ilKontrol" multiple size="6"></select></label><label id="miL">Kutu sayısı <input id="miK" type="number" step="any" value="8"></label></div><div class="kucuk" id="ilNot"></div><div class="scroll uzun"><table id="mRef" class="mat"></table></div><div class="scroll uzun"><table id="mInv" class="mat"></table></div><div class="scroll uzun"><table id="mFark" class="mat"></table></div>
+<div class="bar"><h2>İki parametre: saçılım, gecikme, regresyon, Granger</h2><button data-csv="regT grT">CSV</button><button data-png="cv-sac cv-lag cv-art">PNG</button></div>
+<div class="bar"><label>Parametre A <select id="ilA"></select></label><label>Parametre B <select id="ilB"></select></label><label>Analiz adımı (s) <input id="ilAdim" type="number" step="any" value="" placeholder="oto"></label><label>En büyük gecikme (s) <input id="ilLag" type="number" step="any" value="10"></label><label>Granger model derecesi <input id="grP" type="number" step="any" value="5"></label><label><input id="grFark" type="checkbox"> Granger için birinci fark al</label></div><canvas id="cv-sac"></canvas><canvas id="cv-lag"></canvas><div class="scroll uzun"><table id="regT"></table></div><canvas id="cv-art"></canvas><div class="kucuk" id="ikiNot"></div><div class="scroll uzun"><table id="grT"></table></div>
+</div>
+<div class="sekme" id="tb-spk" hidden>
+<div class="bar"><h2>Spektrum farkı (seçili kanal)</h2><button data-csv="spT">Tepe tablosu CSV</button><button data-png="cv-psd cv-db cv-gen cv-gfark">PNG</button></div>
+<div class="bar"><label>Blok boyutu N <select id="spN"><option value="0">oto</option><option value="32">32</option><option value="64">64</option><option value="128">128</option><option value="256">256</option><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option></select></label><label>İncelenen başı (s) <input id="spI0" type="number" step="any" value=""></label><label>İncelenen sonu (s) <input id="spI1" type="number" step="any" value=""></label><label>Referans başı (s) <input id="spR0" type="number" step="any" value=""></label><label>Referans sonu (s) <input id="spR1" type="number" step="any" value=""></label><label>Tepe sayısı <input id="spTepe" type="number" step="any" value="5"></label></div><div class="kucuk" id="spNot"></div><canvas id="cv-psd"></canvas><canvas id="cv-db"></canvas><canvas id="cv-gen"></canvas><canvas id="cv-gfark"></canvas><div class="scroll uzun"><table id="spT"></table></div>
+</div>
+<div class="sekme" id="tb-kal" hidden>
 <div class="bar"><h2>Değerlendirme kapsamı</h2></div><div class="scroll uzun"><table id="oran"></table></div>
 <div class="bar"><h2>Eşleşmeyen bölgeler</h2><button id="csvBolge">Bölgeler CSV</button></div><div class="kucuk" id="bolgeNot"></div><div class="scroll uzun"><table id="bolge"></table></div>
 <div class="bar"><h2>Veri kalitesi</h2><button id="csvKal">Kalite CSV</button></div><div class="kucuk" id="kalNot"></div><div class="scroll uzun"><table id="kal"></table></div>
 <div class="scroll"><table id="ornek"></table></div>
+
+<div class="bar"><h2>Ayrıntılı kalite denetimi</h2><label>Uçta takılma en az örnek <input id="ucM" type="number" step="any" value="5"></label><label>Sivri uç eşiği (σ katı) <input id="sivriK" type="number" step="any" value="8"></label><button data-csv="kal2">CSV</button><button data-png="cv-har cv-gurultu cv-dt">PNG</button></div>
+<div class="kucuk" id="kal2Not"></div><div class="scroll uzun"><table id="kal2"></table></div><canvas id="cv-har"></canvas><canvas id="cv-gurultu"></canvas><div class="bar"><label>Histogram testi <select id="dtTest"></select></label><button data-csv="dtH">Histogram CSV</button></div><canvas id="cv-dt"></canvas><div class="kucuk">Sensörün ölçüm aralığını biliyorsan gir (boş: denetlenmez).</div><div class="scroll uzun"><table id="aralikT"></table></div>
+</div>
+<div class="sekme" id="tb-ham" hidden>
+<div class="bar"><h2>Ham sinyal (seçili kanal)</h2><button id="hamSp">Bu aralığın spektrumu</button><button data-csv="hamT2">CSV</button><button data-png="cv-ham cv-hamd cv-hamn">PNG</button></div>
+<div class="bar"><label>Merkez zaman (s) <input id="hamT" type="number" step="any" value="" placeholder="tümü"></label><label>Yarı pencere (s) <input id="hamW" type="number" step="any" value="20"></label></div><div class="kucuk" id="hamNot"></div><canvas id="cv-ham"></canvas><canvas id="cv-hamd"></canvas><canvas id="cv-hamn"></canvas><div class="scroll uzun"><table id="hamT2"></table></div>
+</div>
 </div>
 </section>
 </main>
@@ -325,6 +382,308 @@ function ornekleme(t,atilan){
   return{dt,duzensiz,enBuyuk,atilan};
 }
 // ==SAF-BITIR==
+// ==SAF2-BASLA== (ileri analiz hesapları: DOM ve arayüz metni yok; test/test-v6-karsilastirma-ileri.cjs bunları sınar)
+// SAF bloğundaki ortalama, stdSapma, medyan, madHesap, ornekAraligi, olaylar işlevlerini kullanır.
+const sonlu=a=>{const v=[];for(const x of a)if(Number.isFinite(x))v.push(x);return v};
+// Persentil: sıralı örnekler arasında doğrusal ara değer (NumPy varsayılanı)
+function persentilSirali(s,p){if(!s.length)return NaN;const h=(s.length-1)*p/100,i=Math.floor(h);return i+1<s.length?s[i]+(h-i)*(s[i+1]-s[i]):s[i]}
+const persentil=(a,p)=>persentilSirali(Float64Array.from(sonlu(a)).sort(),p);
+function egim(t,y){let n=0,sx=0,sy=0,sxx=0,sxy=0;const t0=t.length?t[0]:0;for(let i=0;i<y.length;i++){const v=y[i],x=t[i]-t0;if(!Number.isFinite(v)||!Number.isFinite(x))continue;n++;sx+=x;sy+=v;sxx+=x*x;sxy+=x*v}const d=n*sxx-sx*sx;return n>1&&d>0?(n*sxy-sx*sy)/d:NaN}
+// Genişletilmiş istatistik. lo/hi/kutu: entropi histogramının sınırları (testler arasında ortak verilmelidir)
+function genisIstatistik(t,y,boslukMax,lo,hi,kutu){
+  const v=sonlu(y),n=v.length,bos={n,mean:NaN,std:NaN,var:NaN,rms:NaN,crest:NaN,skew:NaN,kurt:NaN,egim:NaN,hizOrt:NaN,hizMax:NaN,enerji:NaN,entropi:NaN,p1:NaN,p5:NaN,p25:NaN,p50:NaN,p75:NaN,p95:NaN,p99:NaN};
+  if(!n)return bos;
+  const m=ortalama(v);let m2=0,m3=0,m4=0,q=0,tepe=0;
+  for(const x of v){const d=x-m;m2+=d*d;m3+=d*d*d;m4+=d*d*d*d;q+=x*x;if(Math.abs(x)>tepe)tepe=Math.abs(x)}
+  m2/=n;m3/=n;m4/=n;const rms=Math.sqrt(q/n),degisken=m2>1e-24*Math.max(1,m*m);
+  let enerji=0,hs=0,hn=0,hm=0,cift=0;
+  for(let i=1;i<y.length;i++){const d=t[i]-t[i-1],a=y[i-1],b=y[i];if(!(d>0&&d<=boslukMax)||!Number.isFinite(a)||!Number.isFinite(b))continue;cift++;enerji+=(a*a+b*b)/2*d;const r=Math.abs(b-a)/d;hs+=r;hn++;if(r>hm)hm=r}
+  let entropi=NaN;
+  if(hi>lo&&kutu>1){const c=new Float64Array(kutu);for(const x of v)c[Math.min(kutu-1,Math.max(0,Math.floor((x-lo)/(hi-lo)*kutu)))]++;entropi=0;for(const k of c)if(k)entropi-=k/n*Math.log2(k/n)}
+  else if(hi===lo)entropi=0;
+  const s=Float64Array.from(v).sort(),p=k=>persentilSirali(s,k);
+  return{n,mean:m,var:n>1?m2*n/(n-1):NaN,std:n>1?Math.sqrt(m2*n/(n-1)):NaN,rms,crest:rms>0?tepe/rms:NaN,skew:degisken?m3/Math.pow(m2,1.5):NaN,kurt:degisken?m4/(m2*m2):NaN,
+    egim:egim(t,y),hizOrt:hn?hs/hn:NaN,hizMax:hn?hm:NaN,enerji:cift?enerji:NaN,entropi,p1:p(1),p5:p(5),p25:p(25),p50:p(50),p75:p(75),p95:p(95),p99:p(99)};
+}
+// Ham referans örneklerinin ortak eksen kutularındaki persentilleri
+function persentilZarfi(refler,evre,w,pAlt,pUst,enAz){
+  const m=new Map();
+  for(const r of refler)for(let i=0;i<r.y.length;i++){if(r.ph&&r.ph[i]!==evre)continue;const x=r.x[i],v=r.y[i];if(!Number.isFinite(x)||!Number.isFinite(v))continue;const k=Math.floor(x/w);let q=m.get(k);if(!q)m.set(k,q=[]);q.push(v)}
+  const out=new Map();for(const[k,l]of m){if(l.length<enAz)continue;const s=Float64Array.from(l).sort();out.set(k,{n:l.length,alt:persentilSirali(s,pAlt),orta:persentilSirali(s,50),ust:persentilSirali(s,pUst)})}
+  return out;
+}
+// Düzgün ızgaraya doğrusal ara değer; kaynakta 'bosluk'tan büyük aralık veya NaN varsa sonuç NaN
+function duzgun(t,y,dt,bosluk){
+  const n=t.length?Math.floor((t[t.length-1]-t[0])/dt+1e-9)+1:0,o=new Float64Array(n).fill(NaN);let j=0;
+  for(let i=0;i<n;i++){
+    const x=t[0]+i*dt;while(j+1<t.length&&t[j+1]<=x+dt*1e-9)j++;
+    if(Math.abs(x-t[j])<=dt*1e-6){o[i]=y[j];continue}
+    if(j+1<t.length&&t[j+1]-t[j]<=bosluk)o[i]=y[j]+(y[j+1]-y[j])*(x-t[j])/(t[j+1]-t[j]);
+  }
+  return o;
+}
+function pearson(a,b){
+  let n=0,mx=0,my=0,sxx=0,syy=0,sxy=0;const N=Math.min(a.length,b.length);
+  for(let i=0;i<N;i++){const x=a[i],y=b[i];if(!Number.isFinite(x)||!Number.isFinite(y))continue;n++;const dx=x-mx,dy=y-my;mx+=dx/n;my+=dy/n;sxx+=dx*(x-mx);syy+=dy*(y-my);sxy+=dx*(y-my)}
+  return{n,r:n>2&&sxx>1e-24*n*Math.max(1,mx*mx)&&syy>1e-24*n*Math.max(1,my*my)?Math.max(-1,Math.min(1,sxy/Math.sqrt(sxx*syy))):NaN};
+}
+// Gecikmeli Pearson korelasyonu: k>0 iken b, a'yı k adım geriden izler (a[i] ile b[i+k])
+function gecikmeliKorelasyon(a,b,kMin,kMax,enAz){
+  const out=[];
+  for(let k=kMin;k<=kMax;k++){
+    const i0=Math.max(0,-k),i1=Math.min(a.length,b.length-k);let n=0,sa=0,sb=0,saa=0,sbb=0,sab=0;
+    for(let i=i0;i<i1;i++){const x=a[i],y=b[i+k];if(x!==x||y!==y)continue;n++;sa+=x;sb+=y;saa+=x*x;sbb+=y*y;sab+=x*y}
+    const va=saa-sa*sa/n,vb=sbb-sb*sb/n;
+    out.push({k,n,r:n>=enAz&&va>1e-12*Math.max(1,saa)&&vb>1e-12*Math.max(1,sbb)?(sab-sa*sb/n)/Math.sqrt(va*vb):NaN});
+  }
+  return out;
+}
+// Zaman kaydırması: a(t) ≈ b(t − gecikme). Sonuç b'nin zamanına EKLENECEK süredir.
+// bayrak: 'sabit' (korelasyon hesaplanamaz), 'sinir' (arama sınırında), 'belirsiz' (neredeyse eşit ikinci tepe), 'zayif' (r<0,8)
+function gecikmeBul(ta,a,tb,b,maxGecikme){
+  const sure=Math.max(ta[ta.length-1]-ta[0],tb[tb.length-1]-tb[0]),dA=ornekAraligi(ta),dB=ornekAraligi(tb),dt=Math.max(Math.min(dA,dB),sure/6000);
+  const A=duzgun(ta,a,dt,Math.max(5*dA,1.5*dt)),B=duzgun(tb,b,dt,Math.max(5*dB,1.5*dt)),fark=ta[0]-tb[0];
+  // a[i] ~ b[i+j]  =>  gecikme = fark − j*dt
+  const j0=Math.ceil((fark-maxGecikme)/dt),j1=Math.floor((fark+maxGecikme)/dt),enAz=Math.max(10,Math.floor(0.5*Math.min(A.length,B.length)));
+  const L=gecikmeliKorelasyon(A,B,j0,j1,enAz);let e=-1;L.forEach((q,i)=>{if(Number.isFinite(q.r)&&(e<0||q.r>L[e].r))e=i});
+  if(e<0)return{gecikme:NaN,r:NaN,n:0,dt,bayrak:['sabit']};
+  const bayrak=[],best=L[e];
+  if(e===0||e===L.length-1||!Number.isFinite(L[e-1]?.r)||!Number.isFinite(L[e+1]?.r))bayrak.push('sinir');
+  // ana tepenin dışındaki (korelasyon bir kez belirgin düştükten sonraki) tepeler
+  let ikinci=-Infinity;for(const yon of[-1,1]){let indi=false;for(let i=e+yon;i>=0&&i<L.length;i+=yon){const r=L[i].r;if(!Number.isFinite(r))continue;if(r<best.r-0.05)indi=true;if(indi&&r>ikinci)ikinci=r}}
+  if(ikinci>best.r-0.02)bayrak.push('belirsiz');
+  if(best.r<0.8)bayrak.push('zayif');
+  return{gecikme:fark-best.k*dt,r:best.r,ikinci:Number.isFinite(ikinci)?ikinci:NaN,n:best.n,dt,bayrak};
+}
+function fftKarmasik(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j|=bit;if(i<j){let q=re[i];re[i]=re[j];re[j]=q;q=im[i];im[i]=im[j];im[j]=q}}
+  for(let len=2;len<=n;len<<=1){const h=len>>1;for(let k=0;k<h;k++){const c=Math.cos(2*Math.PI*k/len),s=-Math.sin(2*Math.PI*k/len);for(let i=k;i<n;i+=len){const j=i+h,xr=re[j]*c-im[j]*s,xi=re[j]*s+im[j]*c;re[j]=re[i]-xr;im[j]=im[i]-xi;re[i]+=xr;im[i]+=xi}}}
+}
+// Welch: periyodik Hann, %50 örtüşme, her blokta ortalama çıkarılır, tek taraflı PSD [birim²/Hz]
+// (scipy.signal.welch varsayılanlarıyla aynı). genlik: blokların güç ortalamasından 0-tepe genlik [birim]
+function welch(y,fs,N){
+  if(y.length<N)return null;
+  const w=Float64Array.from({length:N},(_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/N));let s1=0,s2=0;for(const v of w){s1+=v;s2+=v*v}
+  const M=N/2+1,P=new Float64Array(M),adim=N/2;let nb=0;
+  for(let a=0;a+N<=y.length;a+=adim){
+    let m=0;for(let i=0;i<N;i++)m+=y[a+i];m/=N;
+    const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=(y[a+i]-m)*w[i];
+    fftKarmasik(re,im);for(let k=0;k<M;k++)P[k]+=re[k]*re[k]+im[k]*im[k];nb++;
+  }
+  const f=Float64Array.from({length:M},(_,k)=>k*fs/N),psd=new Float64Array(M),genlik=new Float64Array(M);
+  for(let k=0;k<M;k++){const c=k===0||k===N/2?1:2,p=P[k]/nb;psd[k]=c*p/(fs*s2);genlik[k]=c*Math.sqrt(p)/s1}
+  return{f,psd,genlik,blok:nb,df:fs/N};
+}
+// Spektrum için kayıt uygunluğu: eksiksiz ve aralıklar medyandan en çok %5 farklı
+function spektrumUygun(t,y){
+  if(y.length<8)return{neden:'kisa'};
+  for(const v of y)if(!Number.isFinite(v))return{neden:'nan'};
+  const d=[];for(let i=1;i<t.length;i++)d.push(t[i]-t[i-1]);const dt=medyan(d);
+  for(const x of d)if(Math.abs(x-dt)>0.05*dt)return{neden:'duzensiz'};
+  return{neden:'',fs:(t.length-1)/(t[t.length-1]-t[0])};
+}
+// Yerel tepeler (0 Hz hariç), büyükten küçüğe
+function tepeBul(f,a,adet){const o=[];for(let k=2;k<a.length-1;k++)if(a[k]>a[k-1]&&a[k]>=a[k+1])o.push({k,f:f[k],a:a[k]});return o.sort((p,q)=>q.a-p.a).slice(0,adet)}
+// Blok ortalaması; sn<=0 ise ham örnekler
+function blokla(t,y,sn){
+  if(!(sn>0))return{t:Array.from(t),y:Array.from(y),i:Array.from(t,(_,i)=>i)};
+  const T=[],Y=[],I=[];let k=null,st=0,sy=0,n=0,ilk=0;
+  const kapat=()=>{if(n){T.push(st/n);Y.push(sy/n);I.push(ilk)}st=sy=n=0};
+  for(let i=0;i<t.length;i++){const b=Math.floor((t[i]-t[0])/sn+1e-9);if(b!==k){kapat();k=b}if(!Number.isFinite(y[i]))continue;if(!n)ilk=i;st+=t[i];sy+=y[i];n++}
+  kapat();return{t:T,y:Y,i:I};
+}
+function otokor1(y){const a=[],b=[];for(let i=1;i<y.length;i++){a.push(y[i-1]);b.push(y[i])}return pearson(a,b).r}
+// Taban (sağlıklı) istatistikleri. diziler: ayrı kayıtlar (hareketli aralık kayıtlar arasında alınmaz)
+function tabanIstatistik(diziler){
+  const v=[];let mr=0,n=0,ac=0,an=0;
+  for(const d of diziler){const s=sonlu(d);for(const x of s)v.push(x);for(let i=1;i<s.length;i++){mr+=Math.abs(s[i]-s[i-1]);n++}const r=otokor1(s);if(Number.isFinite(r)){ac+=r*s.length;an+=s.length}}
+  if(v.length<2)return null;
+  const s=Float64Array.from(v).sort();
+  return{n:v.length,mu:ortalama(v),std:stdSapma(v,1),sigmaMR:n?mr/n/1.128379:NaN,q1:persentilSirali(s,25),q3:persentilSirali(s,75),r1:an?ac/an:NaN};
+}
+function ewma(y,mu,sigma,lambda,L){
+  const z=[],ust=[],alt=[];let e=mu,k=0;
+  for(const v of y){if(Number.isFinite(v)){e=lambda*v+(1-lambda)*e;k++}const h=L*sigma*Math.sqrt(lambda/(2-lambda)*(1-Math.pow(1-lambda,2*k)));z.push(k?e:NaN);ust.push(mu+h);alt.push(mu-h)}
+  return{z,ust,alt};
+}
+// Tablo biçiminde CUSUM, sigma birimiyle
+function cusum(y,mu,sigma,k){
+  const art=[],aza=[];let p=0,n=0;
+  for(const v of y){if(Number.isFinite(v)){const z=(v-mu)/sigma;p=Math.max(0,p+z-k);n=Math.max(0,n-z-k)}art.push(p);aza.push(n)}
+  return{art,aza};
+}
+// Cezalı en uygun bölümleme (PELT'in en küçüklediği amaç; budamasız tam dinamik programlama).
+// model: 'ort' (ortalama), 'ortvar' (ortalama+varyans, -2logL), 'egim' (doğrusal eğilim artığı)
+function degisimNoktalari(y,enAz,model,ceza){
+  const n=y.length;if(n<2*enAz)return{sinir:[],parca:[[0,n]]};
+  const S=new Float64Array(n+1),Q=new Float64Array(n+1),X=new Float64Array(n+1);const m0=ortalama(y);
+  for(let i=0;i<n;i++){const v=y[i]-m0;S[i+1]=S[i]+v;Q[i+1]=Q[i]+v*v;X[i+1]=X[i]+i*v}
+  let vt=0;for(let i=1;i<n;i++)vt+=(y[i]-y[i-1])**2;const taban=Math.max(vt/(n-1)/2*1e-3,1e-12);
+  const maliyet=(a,b)=>{
+    const L=b-a,s=S[b]-S[a],r=Math.max(0,Q[b]-Q[a]-s*s/L);
+    if(model==='ort')return r;
+    if(model==='ortvar')return L*Math.log(Math.max(r/L,taban));
+    const ib=(a+b-1)/2,sxx=L*(L*L-1)/12,sxy=X[b]-X[a]-ib*s;return Math.max(0,r-(sxx>0?sxy*sxy/sxx:0));
+  };
+  const F=new Float64Array(n+1).fill(Infinity),onceki=new Int32Array(n+1);F[0]=-ceza;
+  for(let t=enAz;t<=n;t++)for(let s=0;s<=t-enAz;s++){if(F[s]===Infinity)continue;const c=F[s]+maliyet(s,t)+ceza;if(c<F[t]){F[t]=c;onceki[t]=s}}
+  const sinir=[];for(let t=n;t>0;t=onceki[t])if(onceki[t]>0)sinir.push(onceki[t]);sinir.reverse();
+  const k=[0,...sinir,n];return{sinir,parca:k.slice(1).map((b,i)=>[k[i],b])};
+}
+// Farklardan sağlam gürültü varyansı (seviye değişimlerinden etkilenmez)
+function farkVaryansi(y){const d=[];for(let i=1;i<y.length;i++)d.push(y[i]-y[i-1]);if(!d.length)return NaN;const s=madHesap(d)/0.6744897501960817;return s*s/2}
+// Simetrik matris özdeğer ayrışımı (Jacobi). Büyükten küçüğe; her özvektörün en büyük bileşeni pozitif
+function ozayrisim(A){
+  const n=A.length,a=A.map(r=>r.slice()),V=A.map((_,i)=>A.map((_,j)=>+(i===j)));
+  for(let tur=0;tur<60;tur++){
+    let off=0,top=0;for(let i=0;i<n;i++){top+=a[i][i]*a[i][i];for(let j=i+1;j<n;j++)off+=a[i][j]*a[i][j]}
+    if(off<=1e-26*(top+off))break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+      if(!a[p][q])continue;
+      const th=(a[q][q]-a[p][p])/(2*a[p][q]),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<n;k++){const x=a[k][p],y=a[k][q];a[k][p]=c*x-s*y;a[k][q]=s*x+c*y}
+      for(let k=0;k<n;k++){const x=a[p][k],y=a[q][k];a[p][k]=c*x-s*y;a[q][k]=s*x+c*y}
+      for(let k=0;k<n;k++){const x=V[k][p],y=V[k][q];V[k][p]=c*x-s*y;V[k][q]=s*x+c*y}
+    }
+  }
+  const sira=a.map((r,i)=>i).sort((i,j)=>a[j][j]-a[i][i]);
+  return{deger:sira.map(i=>a[i][i]),vektor:sira.map(i=>{const v=V.map(r=>r[i]);let m=0;v.forEach((x,k)=>{if(Math.abs(x)>Math.abs(v[m]))m=k});return v[m]<0?v.map(x=>-x):v})};
+}
+// Sütunlardan yalnız bütün değerleri sonlu olan satırlar
+function tamSatirlar(sutunlar){const n=sutunlar[0]?.length||0,satir=[],ix=[];for(let i=0;i<n;i++){const r=sutunlar.map(c=>c[i]);if(r.every(Number.isFinite)){satir.push(r);ix.push(i)}}return{satir,ix}}
+// Tabandan PCA / Mahalanobis modeli. olcekle: korelasyon (true) veya kovaryans; alfa: köşegene büzme (0..1)
+// hata: 'az' (örnek yetersiz), 'sabit' (sıfır varyanslı değişken: sabit[]), 'tekil'
+function cokModel(satir,olcekle,alfa){
+  const n=satir.length,p=satir[0]?.length||0;
+  if(p<2||n<Math.max(20,5*p))return{hata:'az',n,p};
+  const mu=Array(p).fill(0);for(const r of satir)for(let j=0;j<p;j++)mu[j]+=r[j]/n;
+  const C=Array.from({length:p},()=>Array(p).fill(0));
+  for(const r of satir)for(let j=0;j<p;j++)for(let k=j;k<p;k++)C[j][k]+=(r[j]-mu[j])*(r[k]-mu[k])/(n-1);
+  for(let j=0;j<p;j++)for(let k=0;k<j;k++)C[j][k]=C[k][j];
+  const sd=mu.map((m,j)=>Math.sqrt(C[j][j])),sabit=sd.flatMap((s,j)=>s>1e-12*Math.max(1,Math.abs(mu[j]))?[]:[j]);
+  if(sabit.length)return{hata:'sabit',sabit,n,p};
+  const olcek=olcekle?sd:sd.map(()=>1),S=C.map((r,j)=>r.map((v,k)=>v/olcek[j]/olcek[k]*(j===k?1:1-alfa)));
+  const E=ozayrisim(S),kosul=E.deger[0]/Math.max(E.deger[p-1],0);
+  return{hata:'',n,p,mu,olcek,deger:E.deger,vektor:E.vektor,kosul,tekil:!(E.deger[p-1]>1e-10*E.deger[0])};
+}
+const olcekliSatir=(M,r)=>r.map((v,j)=>(v-M.mu[j])/M.olcek[j]);
+function mahalanobis(M,r){const z=olcekliSatir(M,r);let s=0;M.vektor.forEach((v,i)=>{let t=0;for(let j=0;j<z.length;j++)t+=v[j]*z[j];s+=t*t/M.deger[i]});return Math.sqrt(s)}
+// k bileşenli PCA: skor, T², Q ve değişken katkıları (T² katkıları toplamı T², Q katkıları toplamı Q)
+function pcaNokta(M,r,k){
+  const z=olcekliSatir(M,r),p=z.length,skor=[],tk=Array(p).fill(0),geri=Array(p).fill(0);let t2=0;
+  for(let i=0;i<k;i++){const v=M.vektor[i];let t=0;for(let j=0;j<p;j++)t+=v[j]*z[j];skor.push(t);t2+=t*t/M.deger[i];for(let j=0;j<p;j++){tk[j]+=t/M.deger[i]*v[j]*z[j];geri[j]+=t*v[j]}}
+  const qk=z.map((x,j)=>(x-geri[j])**2);return{skor,t2,q:qk.reduce((a,b)=>a+b,0),t2Katki:tk,qKatki:qk};
+}
+// Sıra (bağlarda ortalama sıra)
+function siralama(a){const ix=Array.from(a,(_,i)=>i).sort((i,j)=>a[i]-a[j]),o=new Float64Array(a.length);for(let i=0;i<ix.length;){let j=i;while(j+1<ix.length&&a[ix[j+1]]===a[ix[i]])j++;for(let k=i;k<=j;k++)o[ix[k]]=(i+j)/2+1;i=j+1}return o}
+function spearman(a,b){const x=[],y=[];for(let i=0;i<a.length;i++)if(Number.isFinite(a[i])&&Number.isFinite(b[i])){x.push(a[i]);y.push(b[i])}return pearson(siralama(x),siralama(y))}
+function matrisTers(A){
+  const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>+(i===j))]),olcek=Math.max(...A.map((r,i)=>Math.abs(r[i])),1e-300);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(!(Math.abs(M[p][c])>1e-10*olcek))return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=0;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
+  return M.map(r=>r.slice(n));
+}
+// Sabit terimli en küçük kareler; X: sütun dizileri. Sütunlar içte ölçeklenir. Tekilse null
+function ekk(X,y){
+  const n=y.length,p=X.length;if(n<p+2)return null;
+  const mx=X.map(c=>ortalama(c)),sx=X.map((c,j)=>stdSapma(c,0)),my=ortalama(y);
+  if(sx.some((s,j)=>!(s>1e-12*Math.max(1,Math.abs(mx[j])))))return null;
+  const A=Array.from({length:p},()=>Array(p).fill(0)),b=Array(p).fill(0),z=Array(p);
+  for(let i=0;i<n;i++){for(let j=0;j<p;j++)z[j]=(X[j][i]-mx[j])/sx[j];for(let j=0;j<p;j++){b[j]+=z[j]*(y[i]-my);for(let k=j;k<p;k++)A[j][k]+=z[j]*z[k]}}
+  for(let j=0;j<p;j++)for(let k=0;k<j;k++)A[j][k]=A[k][j];
+  const V=p?matrisTers(A):[];if(!V)return null;
+  const g=V.map(r=>r.reduce((s,v,k)=>s+v*b[k],0)),artik=new Float64Array(n);let rss=0,tss=0;
+  for(let i=0;i<n;i++){let t=my;for(let j=0;j<p;j++)t+=g[j]*(X[j][i]-mx[j])/sx[j];artik[i]=y[i]-t;rss+=artik[i]**2;tss+=(y[i]-my)**2}
+  const sd=n-p-1,s2=rss/sd,beta=g.map((v,j)=>v/sx[j]),sabit=my-beta.reduce((s,v,j)=>s+v*mx[j],0);
+  return{sabit,beta,artik,rss,tss,r2:tss>0?1-rss/tss:NaN,sd,tDeger:g.map((v,j)=>v/Math.sqrt(s2*V[j][j]))};
+}
+// Kontrol değişkenlerinden arındırılmış (kısmi) korelasyon
+function kismiKorelasyon(a,b,kontrol){
+  const{satir}=tamSatirlar([a,b,...kontrol]);if(satir.length<kontrol.length+5)return{n:satir.length,r:NaN};
+  const s=j=>satir.map(r=>r[j]),C=kontrol.map((_,j)=>s(j+2));if(!C.length)return pearson(s(0),s(1));
+  const A=ekk(C,s(0)),B=ekk(C,s(1));
+  if(!A||!B||!(A.rss>1e-20*Math.max(A.tss,1e-300))||!(B.rss>1e-20*Math.max(B.tss,1e-300)))return{n:satir.length,r:NaN};
+  return{n:satir.length,r:pearson(A.artik,B.artik).r};
+}
+// Karşılıklı bilgi: eşit frekanslı K kutu, doğrudan olasılık kestirimi [bit]; yanlilik ≈ (K−1)²/(2n ln2)
+function karsilikliBilgi(a,b,K){
+  const{satir}=tamSatirlar([a,b]),n=satir.length;if(n<5*K*K)return{n,mi:NaN,yanlilik:NaN};
+  const kutu=j=>Array.from(siralama(satir.map(r=>r[j])),s=>Math.min(K-1,Math.floor((s-0.5)*K/n))),x=kutu(0),y=kutu(1);
+  const c=new Float64Array(K*K),px=new Float64Array(K),py=new Float64Array(K);for(let i=0;i<n;i++){c[x[i]*K+y[i]]++;px[x[i]]++;py[y[i]]++}
+  let mi=0;for(let i=0;i<K;i++)for(let j=0;j<K;j++){const v=c[i*K+j];if(v)mi+=v/n*Math.log2(v*n/(px[i]*py[j]))}
+  return{n,mi,yanlilik:(K-1)**2/(2*n*Math.LN2)};
+}
+function logGamma(x){const g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.001208650973866179,-.000005395239384953];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;for(const c of g)s+=c/++y;return-t+Math.log(2.5066282746310005*s/x)}
+function eksikBeta(a,b,x){
+  if(x<=0)return 0;if(x>=1)return 1;
+  const kesir=(a,b,x)=>{let c=1,d=1-(a+b)*x/(a+1);if(Math.abs(d)<1e-300)d=1e-300;d=1/d;let h=d;for(let m=1;m<=500;m++){const m2=2*m;for(const q of[m*(b-m)*x/((a-1+m2)*(a+m2)),-(a+m)*(a+b+m)*x/((a+m2)*(a+1+m2))]){d=1+q*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+q/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;h*=d*c;var f=d*c}if(Math.abs(f-1)<1e-15)break}return h};
+  const on=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?on*kesir(a,b,x)/a:1-on*kesir(b,a,1-x)/b;
+}
+const fOlasilik=(F,d1,d2)=>F>0?eksikBeta(d2/2,d1/2,d2/(d2+d1*F)):1;
+// Gecikme sütunları (NaN içeren satırlar atılır)
+function gecikmeliTasarim(hedef,kaynaklar,p){
+  const y=[],X=[];for(const k of kaynaklar)for(let l=1;l<=p;l++)X.push([]);
+  for(let t=p;t<hedef.length;t++){const r=[];for(const k of kaynaklar)for(let l=1;l<=p;l++)r.push(k[t-l]);if(!Number.isFinite(hedef[t])||!r.every(Number.isFinite))continue;y.push(hedef[t]);r.forEach((v,j)=>X[j].push(v))}
+  return{y,X};
+}
+// Genişletilmiş Dickey-Fuller (sabit terimli). %5 asimptotik kritik değer -2,86
+function adf(x,p){
+  const d=[];for(let i=1;i<x.length;i++)d.push(x[i]-x[i-1]);
+  const y=[],X=Array.from({length:p+1},()=>[]);
+  for(let t=p;t<d.length;t++){const r=[x[t]];for(let l=1;l<=p;l++)r.push(d[t-l]);if(!Number.isFinite(d[t])||!r.every(Number.isFinite))continue;y.push(d[t]);r.forEach((v,j)=>X[j].push(v))}
+  const R=ekk(X,y);return R?{t:R.tDeger[0],n:y.length,duragan:R.tDeger[0]<-2.86}:{t:NaN,n:y.length,duragan:false};
+}
+// Granger: a'nın geçmişi b'yi, b'nin kendi geçmişine ek olarak açıklıyor mu (F testi)
+function granger(a,b,p){
+  const U=gecikmeliTasarim(b,[b,a],p);if(U.y.length<Math.max(30,5*(2*p+1)))return{n:U.y.length,F:NaN,pDeger:NaN};
+  const u=ekk(U.X,U.y),r=ekk(U.X.slice(0,p),U.y);if(!u||!r||!(u.rss>1e-20*Math.max(u.tss,1e-300)))return{n:U.y.length,F:NaN,pDeger:NaN};
+  const F=((r.rss-u.rss)/p)/(u.rss/u.sd);return{n:U.y.length,F,d1:p,d2:u.sd,pDeger:fOlasilik(F,p,u.sd)};
+}
+// Uçta takılma: kaydın en büyük / en küçük değerinde ardışık en az m örnek (kırpılma adayı)
+function ucTakilma(y,m){
+  const v=sonlu(y);let lo=Infinity,hi=-Infinity;for(const x of v){if(x<lo)lo=x;if(x>hi)hi=x}
+  const isaret=new Uint8Array(y.length);let adet=0;if(!(hi>lo))return{adet,isaret,lo,hi};
+  for(const u of[lo,hi])for(let i=0;i<y.length;){if(y[i]!==u){i++;continue}let j=i;while(j<y.length&&y[j]===u)j++;if(j-i>=m){isaret.fill(1,i,j);adet+=j-i}i=j}
+  return{adet,isaret,lo,hi};
+}
+// Sivri uç: 11 örneklik hareketli medyandan k×σ uzakta, en çok 2 ardışık örnek.
+// σ = 1,4826×medyan|ikinci fark|/√6 (rampadan etkilenmez; medyan süzgeci artığı rampada σ'yı küçük gösterir)
+function sivriUc(y,k){
+  const n=y.length,art=new Float64Array(n).fill(NaN),pen=[];
+  for(let i=0;i<n;i++){if(!Number.isFinite(y[i]))continue;pen.length=0;for(let j=Math.max(0,i-5);j<=Math.min(n-1,i+5);j++)if(Number.isFinite(y[j]))pen.push(y[j]);pen.sort((a,b)=>a-b);const h=pen.length>>1;art[i]=y[i]-(pen.length&1?pen[h]:(pen[h-1]+pen[h])/2)}
+  const d2=[];for(let i=1;i<n-1;i++){const d=y[i+1]-2*y[i]+y[i-1];if(Number.isFinite(d))d2.push(Math.abs(d))}
+  const s=medyan(d2)/0.6744897501960817/Math.sqrt(6),isaret=new Uint8Array(n);
+  if(!(s>0))return{adet:NaN,isaret,sigma:s};
+  let adet=0;for(let i=0;i<n;){if(!(Math.abs(art[i])>k*s)){i++;continue}let j=i;while(j<n&&Math.abs(art[j])>k*s)j++;if(j-i<=2){isaret.fill(1,i,j);adet+=j-i}i=j}
+  return{adet,isaret,sigma:s};
+}
+// Kayıt eşit parçalara bölünür: her parçada gürültü σ'sı (ikinci farklardan), medyan dt, eksik sayısı
+function kaliteEgilimi(t,y,parca){
+  const o=[],n=y.length;
+  for(let k=0;k<parca;k++){const a=Math.floor(k*n/parca),b=Math.floor((k+1)*n/parca);if(b-a<8)continue;const s=y.slice(a,b),d=[];for(let i=a+1;i<b;i++)d.push(t[i]-t[i-1]);o.push({t:(t[a]+t[b-1])/2,gurultu:Math.sqrt(gurultuVaryans(s)),dt:medyan(d),eksik:s.length-sonlu(s).length})}
+  return o;
+}
+function histogram(a,K){const v=sonlu(a);if(!v.length)return[];let lo=Infinity,hi=-Infinity;for(const x of v){if(x<lo)lo=x;if(x>hi)hi=x}if(!(hi>lo))return[{a:lo,b:hi,n:v.length}];const w=(hi-lo)/K,c=Array.from({length:K},(_,i)=>({a:lo+i*w,b:lo+(i+1)*w,n:0}));for(const x of v)c[Math.min(K-1,Math.floor((x-lo)/w))].n++;return c}
+// Kullanıcı kuralı: her koşul artığın (incelenen − referans) yönü ve eşiği. ve=true: hepsi birden
+function kuralDegerlendir(t,kosullar,ve,sure,boslukMax){
+  const n=t.length,durum=new Uint8Array(n),skor=new Float64Array(n).fill(1);
+  const saglanan=kosullar.map(c=>{let s=0,d=0;for(let i=0;i<n;i++){const v=c.y[i];if(!Number.isFinite(v))continue;d++;if(c.yon>0?v>c.esik:v<-c.esik)s++}return{saglanan:s,degerlendirilen:d}});
+  for(let i=0;i<n;i++){
+    let hep=true,bir=false,eksik=false;
+    for(const c of kosullar){const v=c.y[i];if(!Number.isFinite(v)){eksik=true;hep=false;continue}const q=c.yon>0?v>c.esik:v<-c.esik;if(q)bir=true;else hep=false}
+    durum[i]=(ve?hep&&kosullar.length:bir)?2:ve&&eksik?0:1;
+  }
+  return{araliklar:olaylar(t,durum,skor,sure,boslukMax),saglanan};
+}
+// 0–100 sapma skoru: alt metrikler doyum değerine bölünüp [0,1]'e kırpılır, ağırlıklı ortalaması alınır.
+// Hesaplanamayan (NaN) alt metrik ağırlıktan düşülür. Arıza olasılığı DEĞİLDİR.
+function sapmaSkoru(metrik,doyum,agirlik){
+  let s=0,w=0;const alt={};
+  for(const k in agirlik){const m=metrik[k];if(!Number.isFinite(m)||!(doyum[k]>0)||!(agirlik[k]>0)){alt[k]=NaN;continue}alt[k]=Math.min(1,Math.max(0,m/doyum[k]));s+=agirlik[k]*alt[k];w+=agirlik[k]}
+  return{skor:w>0?100*s/w:NaN,alt,agirlik:w};
+}
+// ==SAF2-BITIR==
 // ---- yükleme çubuğu (test-data-grafik.html ile aynı)
 const YUK=new Map();let yukKanca=null;
 function yuk(id,baslik,aciklama,p){
@@ -646,7 +1005,11 @@ function devirSecimi(){
   $('speed').replaceChildren(new Option('Devir kanalı seç…',''),...l);
   $('speed').value=kanallar.some(k=>k.ad===keep)?keep:(kanallar.find(k=>birimKey(k.birim)==='rpm')?.ad||'');
 }
-function yenile(){testListesi();kanalHazirla();eslestirmeTablosu();devirSecimi();ayarGorunum();$('calistir').disabled=!(incelenen()&&referanslar().length)}
+function hizalamaSecimi(){
+  const keep=$('gkKanal').value;$('gkKanal').replaceChildren(...kanallar.map(k=>new Option(k.ad+(k.birim?` [${k.birim}]`:''),k.ad)));
+  $('gkKanal').value=kanallar.some(k=>k.ad===keep)?keep:(kanallar.find(k=>birimKey(k.birim)==='rpm')?.ad||kanallar[0]?.ad||'');
+}
+function yenile(){testListesi();kanalHazirla();eslestirmeTablosu();devirSecimi();hizalamaSecimi();ayarGorunum();$('calistir').disabled=!(incelenen()&&referanslar().length)}
 function ayarGorunum(){
   const op=$('mode').value==='op',c=$('crit').value;
   for(const e of document.querySelectorAll('.yalnizOp'))e.hidden=!op;
@@ -728,7 +1091,7 @@ async function hesapla(){
     const k=secili[n];yuk('hesap','Karşılaştırma',k.ad,n/secili.length);await new Promise(q=>setTimeout(q));
     const iy=kanalY(I,k),kul=R.filter(T=>M.get(k)[T.j].durum==='tamam');
     Q.push({kanal:k.ad,test:I.x.etiket,...kalite(I.t,iy,ayar.sabitSure,5*I.ornek.dt)});
-    const RY=kul.map(T=>{const y=kanalY(T,k);Q.push({kanal:k.ad,test:T.x.etiket,...kalite(T.t,y,ayar.sabitSure,5*T.ornek.dt)});return{x:T.xx,ph:T.ph,y,spd:k===hizK?null:T.spd,ad:T.x.etiket}});
+    const RY=kul.map(T=>{const y=kanalY(T,k);Q.push({kanal:k.ad,test:T.x.etiket,...kalite(T.t,y,ayar.sabitSure,5*T.ornek.dt)});return{x:T.xx,t:T.t,j:T.j,ph:T.ph,y,spd:k===hizK?null:T.spd,ad:T.x.etiket}});
     if(!kul.length){notlar.push(`${k.ad}: hiçbir referansta uyumlu kanal yok, karşılaştırılmadı.`);continue}
     const thrMetin=k.esik!==''?Number(k.esik):crit==='abs'?NaN:sayi('thr',crit==='pct'?NaN:3);
     const o={...ayar,thr:thrMetin,minAbs:k.enAz===''?0:Number(k.enAz),yuzdeGecersiz:oranGecersiz(k.birim)};
@@ -781,7 +1144,7 @@ function istatistik(c,e,taban){
   return{inv:ozet(al(sonuc.I.xx,sonuc.I.ph,c.iy)),ref:ozet(c.refs.flatMap(r=>al(r.x,r.ph,r.y)))};
 }
 function tablolar(){
-  sonuc.csv={};
+  sonuc.csv=sonuc.csv||{};
   const e=evre(),taban=$('taban').value,rows=[];
   for(const c of sonuc.KS){
     const s=istatistik(c,e,taban);
@@ -789,15 +1152,17 @@ function tablolar(){
   }
   tablo('stat',['Kanal','Birim','Taraf','n','Ortalama','Medyan','Min','Maks','RMS','Std (n−1)','Tepe-tepe'],rows);
   $('statNot').textContent=(taban==='grid'?'Taban: her iki tarafta da değeri olan ortak ızgara noktaları (kutu ortalamaları); örnek içi tepe ve gürültü bu tabloda yoktur.':'Taban: eşleşen kutulardaki ham örnekler; referans testleri birleştirilir. Testlerin kutuda kalma süreleri farklıysa ortalamalar bundan etkilenir.')+(sonuc.ayar.mode==='op'?` Evre: ${EVRE[e]}.`:'');
-  const olay=[];
+  const olay=[],gucK=sonuc.KS.find(c=>birimBul(c.birim)?.grup==='guc');
   for(const c of sonuc.KS)for(const o of c.r.olaylar){
+    const skr=kanalSkoru(c)?.skor,gc=gucK?birimBul(gucK.birim):null;
     const I=sonuc.I,y=c.r.fark,i=o.i0,p=o.tepe,z=c.o.crit==='z'||c.o.crit==='rz';
     const yz=c.o.yuzdeGecersiz||!(Math.abs(c.r.mu[p])>c.r.sifirEsik)?'-':100*y[p]/c.r.mu[p];
-    olay.push([o.t0,[c.ad,o.t0,I.saat&&Number.isFinite(I.saat[i])?saatYaz(I.saat[i]):'-',o.t1,o.sure,I.spd?I.spd[i]:'-',I.ph?EVRE[I.ph[i]]:'-',y[i],y[p],c.birim,yz,z?c.r.z[p]:Math.abs(c.r.skor[p]),o.belirsiz?'evet: öncesi değerlendirilemiyor':'hayır']]);
+    olay.push([o.t0,[c.ad,o.t0,I.saat&&Number.isFinite(I.saat[i])?saatYaz(I.saat[i]):'-',o.t1,o.sure,I.spd?I.spd[i]:'-',I.ph?EVRE[I.ph[i]]:'-',y[i],y[p],c.birim,yz,z?c.r.z[p]:Math.abs(c.r.skor[p]),o.belirsiz?'evet: öncesi değerlendirilemiyor':'hayır',altYaz(altSistemAd.get(c.ad)),gucK&&Number.isFinite(gucK.iy[i])?gc.a*gucK.iy[i]/1000:'-',Number.isFinite(skr)?+skr.toPrecision(3):'-',kaliteMetni(c.ad,I.x.etiket)],[sonuc.KS.indexOf(c),o.t0]]);
   }
   olay.sort((a,b)=>a[0]-b[0]);
   const z=sonuc.ayar.crit==='z'||sonuc.ayar.crit==='rz';
-  tablo('olay',['Sıra','Kanal','İlk kalıcı sapma (s, özgün)','Saat','Bitiş (s)','Süre (s)','Devir','Evre','Δ başlangıçta','Δ tepe','Birim','Δ tepe %',z?'Tepe z':'Tepe |Δ| / tolerans','Başlangıç belirsiz'],olay.map((o,i)=>[i+1,...o[1]]));
+  tablo('olay',['Sıra','Kanal','İlk kalıcı sapma (s, özgün)','Saat','Bitiş (s)','Süre (s)','Devir','Evre','Δ başlangıçta','Δ tepe','Birim','Δ tepe %',z?'Tepe z':'Tepe |Δ| / tolerans','Başlangıç belirsiz','Alt sistem','Güç (kW)','Kanal skoru','Veri kalitesi'],olay.map((o,i)=>[i+1,...o[1]]));
+  tikla('olay',olay.map(o=>o[2]));
   const nedenler=sonuc.KS.filter(c=>c.neden).map(c=>`${c.ad}: sapma analizi yapılmadı. ${c.neden}`);
   const bos=sonuc.KS.filter(c=>!c.neden&&!c.r.olaylar.length).map(c=>{const y=100*c.r.degerlendirilen/c.iy.length;return y<95?`${c.ad} (yalnız %${fmt(+y.toPrecision(3))} değerlendirildi)`:c.ad});
   $('olayNot').replaceChildren(...[...nedenler,...(bos.length?[`Ölçütü aşan kalıcı sapma bulunmadı (değerlendirilebilen örneklerde): ${bos.join(', ')}`]:[])].map(n=>el('div',{textContent:n})));
@@ -918,7 +1283,7 @@ function goster(){
   $('hx').querySelector('[value=rpm]').disabled=!sonuc.I.spd;if(!sonuc.I.spd)$('hx').value='time';
   $('notlar').replaceChildren(...sonuc.notlar.map(n=>el('div',{textContent:n})));
   $('yontem').replaceChildren(...yontem().map(n=>el('div',{textContent:n})));
-  grafikler();harita();tablolar();
+  tablolar();sekmeCiz();
 }
 function grafikler(){for(const[id,ad]of GRAF)ciz(id,ad);okuma()}
 
@@ -975,8 +1340,8 @@ $('refFile').onchange=e=>{const l=[...e.target.files];e.target.value='';ekle(l,'
 $('invFile').onchange=e=>{const l=[...e.target.files];e.target.value='';ekle(l,'inv')};
 $('calistir').onclick=karsilastir;
 for(const id of['mode','speed','width','tol','rate','phaseWin','minN','speedTol','crit','thr','dur','gap','zero','flat','ic'])$(id).onchange=()=>{if(id==='mode'){$('width').value=''}ayarGorunum();eskit()};
-$('kanalSec').onchange=()=>{zoom=null;imlec=null;grafikler()};
-$('evreSec').onchange=()=>{zoom=null;imlec=null;grafikler();harita();tablolar()};
+$('kanalSec').onchange=()=>{zoom=null;imlec=null;if(aktifSekme==='ham')$('hamT').value='';sekmeCiz()};
+$('evreSec').onchange=()=>{zoom=null;imlec=null;tablolar();sekmeCiz()};
 $('taban').onchange=tablolar;$('hx').onchange=harita;
 $('tumu').onclick=()=>{kanallar.forEach(k=>k.sec=true);eskit();eslestirmeTablosu()};
 $('hicbiri').onclick=()=>{kanallar.forEach(k=>k.sec=false);eskit();eslestirmeTablosu()};
@@ -988,13 +1353,552 @@ $('csvKal').onclick=()=>csvTablo('kal','veri_kalitesi.csv');
 $('csvEs').onclick=csvEs;$('csvIz').onclick=csvIzgara;
 $('pngGraf').onclick=()=>png(GRAF.map(([id])=>'cv-'+id),'karsilastirma_grafik.png');
 $('pngIsi').onclick=()=>png(['cv-isi'],'karsilastirma_isi.png');
-const temaAyarla=t=>{theme=t;document.body.classList.toggle('light',t==='light');$('theme').textContent=t==='light'?'Koyu tema':'Açık tema';if(sonuc){grafikler();harita()}};
+const temaAyarla=t=>{theme=t;document.body.classList.toggle('light',t==='light');$('theme').textContent=t==='light'?'Koyu tema':'Açık tema';sekmeCiz()};
 $('theme').onclick=()=>temaAyarla(theme==='dark'?'light':'dark');
-addEventListener('resize',()=>{if(sonuc){grafikler();harita()}});
+addEventListener('resize',()=>sekmeCiz());
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();say('Dosyayı "Sağlıklı referans ekle" veya "İncelenen dosya ekle" düğmesiyle seç; rolü karışmasın.',true)});
 // Dil değişince (yalnız birleşik programda çağrılır) ekranı yeniden kur
 globalThis.dilMesgul=()=>mesgul;
 globalThis.dilYenile=tx=>{yenile();if(!sonuc)return;if(tx){sonuc.notlar=sonuc.notlar.map(n=>tx(n));for(const c of sonuc.KS)c.neden=tx(c.neden)}goster()};
+// ---- ileri analiz arayüzü
+let aktifSekme='kar';
+const altSistemAd=new Map(),kurallar=[];let genelNot='';
+const ALT=['compressor','turbine','rotor','bearings','lubrication','fuel','combustion','gearbox','cooling','control','instrumentation'];
+const altYaz=a=>({'':'-',compressor:'Kompresör',turbine:'Türbin',rotor:'Rotor',bearings:'Rulmanlar',lubrication:'Yağlama',fuel:'Yakıt',combustion:'Yanma',gearbox:'Dişli kutusu',cooling:'Soğutma',control:'Kontrol',instrumentation:'Enstrümantasyon'})[a||''];
+const EVRE_AD=()=>sonuc.ayar.mode==='op'?` · ${EVRE[evre()]}`:'';
+const sec=id=>+$(id).value;
+const simdiki=()=>sonuc.KS[sec('kanalSec')];
+const coklu=id=>[...$(id).selectedOptions].map(o=>+o.value);
+const yaz=(id,satirlar)=>$(id).replaceChildren(...satirlar.filter(Boolean).map(n=>el('div',{textContent:n})));
+const bosNokta=()=>5*sonuc.I.ornek.dt;
+
+// ---- genel çizim: seriler [{ad,x,y,renk,nokta,kalin,kes}], yatay/dikey çizgiler, bant, log y
+function cizim(id,o){
+  const cv=$(id);cv.hidden=false;const k=hazirla(cv);if(!k)return;const{g,W,H,c:C}=k;
+  const L=70,TOP=40,B=34,pw=Math.max(10,W-L-12),ph=Math.max(10,H-TOP-B);
+  let x0=Infinity,x1=-Infinity,lo=Infinity,hi=-Infinity;const T=v=>o.log?(v>0?Math.log10(v):NaN):v;
+  for(const s of o.seriler)for(let i=0;i<s.x.length;i++){const x=s.x[i],y=T(s.y[i]);if(!Number.isFinite(x)||!Number.isFinite(y))continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<lo)lo=y;if(y>hi)hi=y}
+  if(o.bant)for(let i=0;i<o.bant.x.length;i++){const x=o.bant.x[i];if(x<x0)x0=x;if(x>x1)x1=x;if(o.bant.alt[i]<lo)lo=o.bant.alt[i];if(o.bant.ust[i]>hi)hi=o.bant.ust[i]}
+  for(const h of o.yatay||[]){const y=T(h.y);if(Number.isFinite(y)){if(y<lo)lo=y;if(y>hi)hi=y}}
+  g.fillStyle=C.ink;g.textAlign='left';g.fillText(o.baslik,8,14,W-16);
+  if(!(x1>=x0)||!(hi>=lo)){g.fillText('veri yok',L,TOP+20);cv.onpointermove=null;return}
+  if(x1===x0){x0-=.5;x1+=.5}const pad=(hi-lo)*.06||Math.abs(hi)*.01||1;lo-=pad;hi+=pad;
+  const px=v=>L+(v-x0)/(x1-x0)*pw,py=v=>TOP+ph-(T(v)-lo)/(hi-lo)*ph,pyy=v=>TOP+ph-(v-lo)/(hi-lo)*ph;
+  g.strokeStyle=C.line;g.fillStyle=C.dim;g.textAlign='right';
+  for(const v of nice(lo,hi,4)){g.fillText(fmt(o.log?10**v:v),L-6,pyy(v)+4);g.beginPath();g.moveTo(L,pyy(v));g.lineTo(L+pw,pyy(v));g.stroke()}
+  g.textAlign='center';for(const v of nice(x0,x1,Math.max(2,Math.floor(pw/100))))g.fillText(fmt(v),px(v),TOP+ph+15);
+  g.fillText(o.xAd,L+pw/2,H-4);
+  g.textAlign='left';let lx=8;
+  for(const s of o.seriler){if(!s.ad)continue;g.fillStyle=s.renk;g.fillRect(lx,28,16,3);g.fillStyle=C.ink;g.fillText(s.ad,lx+20,33);lx+=34+g.measureText(s.ad).width}
+  for(const h of o.yatay||[]){if(!h.ad)continue;g.fillStyle=h.renk;g.fillRect(lx,28,6,3);g.fillRect(lx+10,28,6,3);g.fillStyle=C.ink;g.fillText(h.ad,lx+20,33);lx+=34+g.measureText(h.ad).width}
+  if(o.bant?.ad){g.fillStyle=C.band;g.fillRect(lx,23,16,11);g.fillStyle=C.ink;g.fillText(o.bant.ad,lx+20,33)}
+  g.save();g.beginPath();g.rect(L,TOP,pw,ph);g.clip();
+  if(o.bant&&o.bant.x.length){g.fillStyle=C.band;g.beginPath();o.bant.x.forEach((x,i)=>g[i?'lineTo':'moveTo'](px(x),pyy(o.bant.ust[i])));for(let i=o.bant.x.length-1;i>=0;i--)g.lineTo(px(o.bant.x[i]),pyy(o.bant.alt[i]));g.fill()}
+  for(const s of o.seriler){
+    g.strokeStyle=g.fillStyle=s.renk;g.lineWidth=s.kalin||1.3;g.setLineDash(s.kes||[]);
+    if(s.nokta){const adim=Math.max(1,Math.ceil(s.x.length/6000));for(let i=0;i<s.x.length;i+=adim)if(Number.isFinite(s.x[i])&&Number.isFinite(T(s.y[i])))g.fillRect(px(s.x[i])-1.5,py(s.y[i])-1.5,3,3);continue}
+    g.beginPath();let acik=false;
+    for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];if(!Number.isFinite(x)||!Number.isFinite(T(y))||(s.bosluk&&i&&x-s.x[i-1]>s.bosluk))acik=false;if(!Number.isFinite(x)||!Number.isFinite(T(y)))continue;g[acik?'lineTo':'moveTo'](px(x),py(y));acik=true}
+    g.stroke();
+  }
+  g.lineWidth=1;
+  for(const h of o.yatay||[]){g.strokeStyle=h.renk;g.setLineDash([8,4]);g.beginPath();g.moveTo(L,py(h.y));g.lineTo(L+pw,py(h.y));g.stroke()}
+  for(const d of o.dikey||[]){g.strokeStyle=d.renk;g.setLineDash([2,3]);g.beginPath();g.moveTo(px(d.x),TOP);g.lineTo(px(d.x),TOP+ph);g.stroke()}
+  g.setLineDash([]);g.restore();
+  cv.onpointermove=e=>{
+    const r=cv.getBoundingClientRect(),v=x0+(e.clientX-r.left-L)/pw*(x1-x0),parca=[];let xk=NaN;
+    for(const s of o.seriler){let b=-1,en=Infinity;for(let i=0;i<s.x.length;i++){const d=Math.abs(s.x[i]-v);if(d<en&&Number.isFinite(s.y[i])){en=d;b=i}}if(b<0||en>(x1-x0)/50)continue;if(!Number.isFinite(xk))xk=s.x[b];parca.push(`${s.ad?s.ad+': ':''}${fmt(s.y[b])}`)}
+    cv.title=parca.length?`${o.xAd}: ${fmt(xk)}\n${parca.join('\n')}`:'';
+  };
+}
+function cubukCiz(id,baslik,etiketler,degerler){
+  const cv=$(id);cv.hidden=false;const k=hazirla(cv);if(!k)return;const{g,W,H,c:C}=k,L=70,TOP=26,B=46,pw=Math.max(10,W-L-12),ph=Math.max(10,H-TOP-B),n=etiketler.length;
+  const hi=Math.max(0,...sonlu(degerler))||1,lo=Math.min(0,...sonlu(degerler)),py=v=>TOP+ph-(v-lo)/(hi-lo)*ph;
+  g.fillStyle=C.ink;g.fillText(baslik,8,14,W-16);g.strokeStyle=C.line;g.fillStyle=C.dim;g.textAlign='right';
+  for(const v of nice(lo,hi,4)){g.fillText(fmt(v),L-6,py(v)+4);g.beginPath();g.moveTo(L,py(v));g.lineTo(L+pw,py(v));g.stroke()}
+  g.textAlign='center';const w=pw/Math.max(1,n);
+  etiketler.forEach((e,i)=>{const v=degerler[i];if(Number.isFinite(v)){g.fillStyle=C.extra[1];g.fillRect(L+i*w+w*.15,Math.min(py(v),py(0)),w*.7,Math.abs(py(v)-py(0)))}g.fillStyle=C.ink;g.fillText(e,L+(i+.5)*w,TOP+ph+15+(i%2?14:0),Math.max(20,w*1.8))});
+}
+// renkli matris tablosu; eksi/artı uçlar ±tavan
+function matris(id,adlar,M,tavan,baslik){
+  const renk=v=>{if(!Number.isFinite(v))return'';const q=Math.min(1,Math.abs(v)/tavan);return`background:rgba(${v<0?'40,110,230':'224,50,50'},${(q*.75).toFixed(3)})`};
+  $(id).replaceChildren(el('caption',{textContent:baslik}),el('thead',{},[el('tr',{},['',...adlar].map(a=>el('th',{textContent:a})))]),
+    el('tbody',{},M.map((r,i)=>el('tr',{},[el('th',{textContent:adlar[i]}),...r.map(v=>{const td=el('td',{textContent:Number.isFinite(v)?fmt(+v.toPrecision(3)):'-'});td.style.cssText=renk(v);return td})]))));
+  sonuc.csv[id]=[[baslik],['',...adlar],...M.map((r,i)=>[adlar[i],...r])];
+}
+
+// ---- ortak veri hazırlığı
+function loo(c){
+  if(!c.loo)c.loo=c.refs.length<2?[]:c.refs.map((r,j)=>{
+    const diger=c.refs.filter((_,i)=>i!==j),k=kanalKarsilastir({t:r.t,x:r.x,ph:r.ph,y:r.y,spd:r.spd},diger,c.o);
+    return{j:r.j,t:r.t,y:k.fark};
+  });
+  return c.loo;
+}
+// sağlıklı taban: kayıt dizisi listesi; yoksa neden metni
+function taban(c,isaret,kaynak,t0,t1){
+  if(kaynak==='ref'){
+    if(isaret==='ham')return{diziler:c.refs.map(r=>r.y),kayitlar:c.refs.map(r=>({j:r.j,t:r.t,y:r.y}))};
+    const l=loo(c);if(!l.length)return{neden:'Δ için sağlıklı taban en az 2 referans ister (her referans diğerleriyle karşılaştırılır). Taban olarak incelenen testin bir zaman penceresini seç.'};
+    return{diziler:l.map(q=>q.y),kayitlar:l};
+  }
+  if(!(t1>t0))return{neden:'Taban penceresinin başlangıç ve bitiş zamanını gir (incelenen testin, mühendis tarafından sağlıklı kabul edilen bölümü).'};
+  const y=isaret==='ham'?c.iy:c.r.fark,d=[],t=[];sonuc.I.t.forEach((v,i)=>{if(v>=t0&&v<=t1){d.push(y[i]);t.push(v)}});
+  return{diziler:[d],kayitlar:[{j:-1,t,y:d}],pencere:true};
+}
+const sayiAl=(id,d)=>{const v=$(id).value.trim();return v===''||!Number.isFinite(+v)?d:+v};
+
+// ---- istatistik: genişletilmiş ve persentil zarfı
+function genisTablo(){
+  const kutu=Math.max(2,Math.round(sayiAl('entK',32))),rows=[];
+  for(const c of sonuc.KS){
+    let lo=Infinity,hi=-Infinity;for(const d of[c.iy,...c.refs.map(r=>r.y)])for(const v of d){if(v<lo)lo=v;if(v>hi)hi=v}
+    for(const[ad,t,y]of[[sonuc.invAd,sonuc.I.t,c.iy],...c.refs.map(r=>[r.ad,r.t,r.y])]){
+      const s=genisIstatistik(t,y,5*ornekAraligi(t),lo,hi,kutu),i=tabanIstatistik([y]);
+      let dis=0;if(i){const q=i.q3-i.q1,a=i.q1-1.5*q,b=i.q3+1.5*q;for(const v of y)if(v<a||v>b)dis++}
+      let asim='-';if(y===c.iy){let sn=0;for(let k=1;k<t.length;k++)if(c.r.durum[k]===2&&t[k]-t[k-1]<=bosNokta())sn+=t[k]-t[k-1];asim=c.neden?'-':sn}
+      rows.push([c.ad,c.birim,ad,s.n,s.var,s.rms,s.crest,s.skew,s.kurt,s.egim,s.hizOrt,s.hizMax,s.enerji,s.entropi,s.p1,s.p5,s.p25,s.p50,s.p75,s.p95,s.p99,dis,asim]);
+    }
+  }
+  tablo('genis',['Kanal','Birim','Test','n','Varyans','RMS','Crest','Çarpıklık','Basıklık','Eğim (birim/s)','Ort. |değişim hızı| (birim/s)','En büyük |değişim hızı| (birim/s)','Enerji ∫x²dt (birim²·s)','Entropi (bit)','P1','P5','P25','P50','P75','P95','P99','IQR dışı örnek (1,5×IQR)','Sınır aşım süresi (s)'],rows);
+  yaz('genisNot',[`Taban: her testin kendi kaydının tamamındaki ham örnekler (evre ve çalışma noktası süzgeci yok). Crest = en büyük |x| / RMS. Çarpıklık m3/m2^1,5; basıklık m4/m2² (normal dağılımda 3). Eğim: zamana göre doğrusal regresyon; sensör kayması ile gerçek değişimi ayırmaz. Entropi: Shannon, ${kutu} eşit genişlikte kutu, kutu sınırları kanalın bütün testlerindeki en küçük–en büyük değer. IQR sınırı her testin kendi çeyreklerinden.`]);
+}
+function zarf(){
+  const c=simdiki(),a=sonuc.ayar,pa=sayiAl('pAlt',5),pu=sayiAl('pUst',95),C=TH[theme],G=c.r.izgara[evre()];
+  if(!(pa>=0&&pu<=100&&pa<pu)){yaz('zarfNot',['Persentil sınırları 0 ≤ alt < üst ≤ 100 olmalı.']);$('cv-zarf').hidden=true;return}
+  const Z=persentilZarfi(c.refs,evre(),a.w,pa,pu,20),k=[...Z.keys()].sort((p,q)=>p-q),x=k.map(q=>(q+.5)*a.w);
+  yaz('zarfNot',[`Persentiller, her ortak eksen kutusundaki bütün referans ham örneklerinden (en az 20 örnek; azsa boşluk). Bant testten teste değişkenliği değil, örneklerin dağılımını gösterir; tek referansta yalnız o testin kutu içi saçılımıdır. Güven aralığı değildir.`,k.length?'':'Hiçbir kutuda 20 örnek yok: kutu genişliğini artır.']);
+  cizim('cv-zarf',{baslik:`${c.ad} — referans persentil bandı${c.birim?` [${c.birim}]`:''}${EVRE_AD()}`,xAd:xAd(),bant:{x,alt:k.map(q=>Z.get(q).alt),ust:k.map(q=>Z.get(q).ust),ad:`P${fmt(pa)}–P${fmt(pu)}`},
+    seriler:[{ad:'Referans medyanı',x,y:k.map(q=>Z.get(q).orta),renk:C.ref,bosluk:1.5*a.w},{ad:sonuc.invAd,x:G.x,y:G.inv,renk:C.inv,bosluk:1.5*a.w}]});
+}
+
+// ---- anomali: 0–100 skor
+const METRIK=['buyukluk','kalicilik','hiz','spektral','iliski'];
+function spektrumN(n){let N=64;while(N*2<=n/4&&N<8192)N*=2;return N}
+function spektralFark(c){
+  const u=spektrumUygun(sonuc.I.t,c.iy);if(u.neden)return NaN;const p=[];
+  for(const r of c.refs){const q=spektrumUygun(r.t,r.y);if(q.neden||Math.abs(q.fs/u.fs-1)>.001)continue;p.push(r.y)}
+  if(!p.length)return NaN;const N=spektrumN(Math.min(c.iy.length,...p.map(y=>y.length)));
+  const guc=y=>{const w=welch(y,u.fs,N);if(!w)return NaN;let s=0;for(let k=1;k<w.psd.length;k++)s+=w.psd[k]*w.df;return s};
+  const a=guc(c.iy),b=ortalama(p.map(guc));return a>0&&b>0?Math.abs(10*Math.log10(a/b)):NaN;
+}
+function iliskiFark(c){
+  const d=[];
+  for(const o of sonuc.KS){
+    if(o===c)continue;const ri=pearson(c.iy,o.iy).r;
+    const rr=sonlu(c.refs.map(r=>{const q=o.refs.find(x=>x.j===r.j);return q?pearson(r.y,q.y).r:NaN}));
+    if(Number.isFinite(ri)&&rr.length)d.push(Math.abs(ri-ortalama(rr)));
+  }
+  return d.length?ortalama(d):NaN;
+}
+function skorMetrik(c){
+  if(c.neden||!c.r.degerlendirilen)return null;
+  if(!c.metrik){
+    const t=sonuc.I.t,a=[],sk=[];let say=0,asim=0;
+    for(let i=0;i<t.length;i++){sk.push(c.r.durum[i]?c.r.skor[i]:NaN);if(!c.r.durum[i])continue;say++;if(c.r.durum[i]===2)asim++;a.push(Math.abs(c.r.skor[i]))}
+    const b=blokla(t,sk,1),h=[];for(let i=1;i<b.t.length;i++){const d=b.t[i]-b.t[i-1];if(d<=2)h.push(Math.abs(b.y[i]-b.y[i-1])/d)}
+    c.metrik={buyukluk:persentil(a,95),kalicilik:asim/say,hiz:persentil(h,95),spektral:spektralFark(c),iliski:iliskiFark(c),kapsam:say/t.length};
+  }
+  return c.metrik;
+}
+const kaliteMetni=(ad,test)=>{const q=sonuc.Q.find(x=>x.kanal===ad&&x.test===test);return q?[q.nan?'eksik veri':'',q.tumSabit?'tüm kayıt sabit':q.sabitBayrak?'uzun süre sabit':''].filter(Boolean).join(', ')||'-':'-'};
+function skorAyar(){
+  const doyum={},agirlik={};METRIK.forEach(k=>{doyum[k]=sayiAl('d-'+k,NaN);agirlik[k]=sayiAl('a-'+k,0)});return{doyum,agirlik};
+}
+const kanalSkoru=c=>{const m=skorMetrik(c);if(!m)return null;const a=skorAyar(),s=sapmaSkoru(m,a.doyum,a.agirlik);return{...s,m}};
+function skorTablo(){
+  const l=sonuc.KS.map((c,i)=>({c,i,s:kanalSkoru(c)})).sort((p,q)=>(q.s?.skor??-1)-(p.s?.skor??-1));
+  const v=x=>Number.isFinite(x)?+x.toPrecision(3):'-';
+  tablo('skor',['Kanal','Sapma skoru (0–100)','Büyüklük P95 |skor|','Kalıcılık (aşım %)','Değişim hızı P95 (eşik/s)','Spektral güç farkı (dB)','İlişki değişimi |Δr|','Kullanılan ağırlık toplamı','Değerlendirilen %','Veri kalitesi'],
+    l.map(({c,s})=>s?[c.ad,v(s.skor),v(s.m.buyukluk),v(100*s.m.kalicilik),v(s.m.hiz),v(s.m.spektral),v(s.m.iliski),s.agirlik,v(100*s.m.kapsam),kaliteMetni(c.ad,sonuc.invAd)]:[c.ad,'-','-','-','-','-','-','-','-',kaliteMetni(c.ad,sonuc.invAd)]));
+  tikla('skor',l.map(q=>[q.i,null]));
+}
+function tikla(id,hedef){[...$(id).querySelectorAll('tbody tr')].forEach((tr,n)=>{tr.className='tik';tr.title='Ham sinyali aç';tr.onclick=()=>hamGit(...hedef[n])})}
+
+// ---- anomali: tek kanal yöntemleri
+function anomali(){
+  const c=simdiki(),m=$('anYontem').value,isaret=$('anSinyal').value,C=TH[theme],I=sonuc.I;
+  for(const e of document.querySelectorAll('[data-an]'))e.hidden=!e.dataset.an.split(' ').includes(m);
+  const not=[],gizle=n=>{yaz('anNot',[n]);$('cv-an').hidden=$('cv-an2').hidden=true;tablo('anT',['Büyüklük','Değer'],[])};
+  const ham=isaret==='ham'?c.iy:c.r.fark,blokS=Math.max(0,sayiAl('anBlok',1));
+  let B=blokla(I.t,ham,blokS);
+  const birim=c.birim,ad=isaret==='ham'?c.ad:`Δ ${c.ad}`,xx='İncelenen özgün zaman [s]';
+  if(m==='cp'){
+    let sn=blokS;while(B.y.length>3000){sn=sn?sn*2:2*sonuc.I.ornek.dt;B=blokla(I.t,ham,sn)}
+    const f=Array.from(B.y).map((v,i)=>[B.t[i],v]).filter(q=>Number.isFinite(q[1])),t=f.map(q=>q[0]),y=f.map(q=>q[1]);
+    if(y.length<10)return gizle('Değişim noktası için en az 10 geçerli nokta gerekir.');
+    const model=$('cpModel').value,dt=ornekAraligi(t),enAz=Math.max(model==='ort'?2:3,Math.round(Math.max(0,sayiAl('cpMin',5))/dt)),kat=Math.max(.01,sayiAl('cpCeza',1));
+    let s2=farkVaryansi(y);if(!(s2>0)){const d=y.slice(1).map((v,i)=>v-y[i]);s2=stdSapma(d,1)**2/2}
+    if(!(s2>0))return gizle('Sinyal sabit: değişim noktası aranmadı.');
+    const ceza=kat*(model==='ort'?2*s2:model==='ortvar'?3:3*s2)*Math.log(y.length),R=degisimNoktalari(y,enAz,model,ceza);
+    const uyd=new Array(y.length);for(const[a,b]of R.parca){const s=y.slice(a,b),mu=ortalama(s),e=model==='egim'?egim(t.slice(a,b),s):0,tm=ortalama(t.slice(a,b));for(let i=a;i<b;i++)uyd[i]=mu+(e||0)*(t[i]-tm)}
+    cizim('cv-an',{baslik:`${ad} — değişim noktaları${birim?` [${birim}]`:''}`,xAd:xx,seriler:[{ad,x:t,y,renk:C.inv},{ad:'Parça modeli',x:t,y:uyd,renk:C.ink,kalin:2}],dikey:R.sinir.map(i=>({x:t[i],renk:C.ink}))});
+    $('cv-an2').hidden=true;
+    tablo('anT',['Parça','Başlangıç (s)','Bitiş (s)','Ortalama','Std (n−1)','Eğim (birim/s)'],R.parca.map(([a,b],n)=>[n+1,t[a],t[b-1],ortalama(y.slice(a,b)),stdSapma(y.slice(a,b),1),egim(t.slice(a,b),y.slice(a,b))]));
+    yaz('anNot',[`${R.sinir.length} değişim noktası. Cezalı en uygun bölümleme (PELT amacı, tam dinamik programlama). Ceza = ${fmt(ceza)} (BIC cezası × ${fmt(kat)}), en kısa parça ${enAz} nokta, blok ${fmt(sn)} s. Gürültü bağımsız (beyaz) varsayılır; ilişkili veya rampalı veride fazla nokta bulunabilir.`,sonuc.ayar.mode==='op'&&isaret==='ham'?'Ham sinyalde çalışma noktası değişimleri de değişim noktası olarak çıkar; Δ ile bak.':'']);
+    return;
+  }
+  const T=taban(c,isaret,$('anTaban').value,sayiAl('anT0',NaN),sayiAl('anT1',NaN));if(T.neden)return gizle(T.neden);
+  const diz=T.kayitlar.map(k=>blokla(k.t,k.y,blokS).y),st=tabanIstatistik(diz);
+  if(!st||st.n<20)return gizle('Sağlıklı tabanda 20 geçerli noktadan az veri var.');
+  const sigma=$('anSigma').value==='mr'?st.sigmaMR:st.std;
+  if(m!=='iqr'&&!(sigma>1e-12*Math.max(1,Math.abs(st.mu))))return gizle('Taban saçılımı sıfır (σ = 0): bu yöntem uygulanamaz.');
+  not.push(`Sağlıklı taban: ${T.pencere?'incelenen testin seçilen zaman penceresi':isaret==='ham'?'referansların ham örnekleri (yalnız çalışma koşulu aynıysa anlamlıdır)':'referansların birbirine göre Δ değerleri (biri dışarıda)'}; n = ${st.n}, blok ${fmt(blokS)} s.`);
+  if(st.r1>.5)not.push(`UYARI: taban verisinde ardışık noktalar ilişkili (gecikme 1 öz korelasyonu ${fmt(+st.r1.toPrecision(2))}). Kontrol sınırları bağımsızlık varsayar; yanlış alarm oranı beklenenden yüksektir.`);
+  let ilk=NaN,adet=0;const say=(asti,i)=>{if(asti){adet++;if(!Number.isFinite(ilk))ilk=B.t[i]}};
+  const t=B.t,y=B.y,bosluk=Math.max(3*blokS,bosNokta()),satir=[['Taban ortalaması',st.mu],['Taban σ',sigma]];
+  $('cv-an2').hidden=true;
+  if(m==='iqr'){
+    const k=Math.max(0,sayiAl('iqrK',1.5)),q=st.q3-st.q1,a=st.q1-k*q,u=st.q3+k*q;
+    if(!(q>0))return gizle('Taban çeyrekler arası açıklığı sıfır: IQR sınırı tanımsız.');
+    y.forEach((v,i)=>say(v<a||v>u,i));
+    cizim('cv-an',{baslik:`${ad} — IQR sınırları${birim?` [${birim}]`:''}`,xAd:xx,seriler:[{ad,x:t,y,renk:C.inv,bosluk}],yatay:[{y:a,ad:'Alt sınır',renk:C.ink},{y:u,ad:'Üst sınır',renk:C.ink}]});
+    satir.splice(0,2,['Q1',st.q1],['Q3',st.q3],['IQR',q],['Alt sınır',a],['Üst sınır',u]);
+  }else if(m==='spc'){
+    const L=Math.max(0,sayiAl('spcL',3));y.forEach((v,i)=>say(Math.abs(v-st.mu)>L*sigma,i));
+    cizim('cv-an',{baslik:`${ad} — bireysel değer kontrol kartı${birim?` [${birim}]`:''}`,xAd:xx,seriler:[{ad,x:t,y,renk:C.inv,bosluk}],yatay:[{y:st.mu,ad:'Merkez',renk:C.ref},{y:st.mu+L*sigma,ad:'Kontrol sınırları',renk:C.ink},{y:st.mu-L*sigma,renk:C.ink}]});
+    satir.push(['Üst kontrol sınırı',st.mu+L*sigma],['Alt kontrol sınırı',st.mu-L*sigma]);
+  }else if(m==='ewma'){
+    const l=Math.min(1,Math.max(.001,sayiAl('ewmaL',.2))),L=Math.max(0,sayiAl('spcL',3)),E=ewma(y,st.mu,sigma,l,L);E.z.forEach((v,i)=>say(v>E.ust[i]||v<E.alt[i],i));
+    cizim('cv-an',{baslik:`${ad} — EWMA (λ = ${fmt(l)})${birim?` [${birim}]`:''}`,xAd:xx,seriler:[{ad:'EWMA',x:t,y:E.z,renk:C.inv,bosluk},{ad:'Kontrol sınırları',x:t,y:E.ust,renk:C.ink,kes:[8,4]},{x:t,y:E.alt,renk:C.ink,kes:[8,4]}],yatay:[{y:st.mu,ad:'Merkez',renk:C.ref}]});
+  }else{
+    const k=Math.max(0,sayiAl('cusK',.5)),h=Math.max(0,sayiAl('cusH',5)),S=cusum(y,st.mu,sigma,k);S.art.forEach((v,i)=>say(v>h||S.aza[i]>h,i));
+    cizim('cv-an',{baslik:`${ad} — CUSUM (k = ${fmt(k)}, h = ${fmt(h)}, σ birimiyle)`,xAd:xx,seriler:[{ad:'Pozitif birikim',x:t,y:S.art,renk:C.inv},{ad:'Negatif birikim',x:t,y:S.aza,renk:C.extra[1]}],yatay:[{y:h,ad:'Karar eşiği h',renk:C.ink}]});
+  }
+  satir.push(['Sınır dışı nokta',adet],['İncelenen nokta',sonlu(y).length],['İlk sınır dışı zaman (s)',Number.isFinite(ilk)?ilk:'-']);
+  tablo('anT',['Büyüklük','Değer'],satir);yaz('anNot',not);
+}
+
+// ---- çok değişkenli: Mahalanobis, PCA
+function cokDegisken(){
+  const l=coklu('cokKanal').map(i=>sonuc.KS[i]),isaret=$('cokSinyal').value,C=TH[theme],I=sonuc.I;
+  const cv=['cv-md','cv-scree','cv-pc','cv-t2','cv-q','cv-katki'];
+  const gizle=n=>{yaz('cokNot',[n]);cv.forEach(i=>$(i).hidden=true);$('yuk2').replaceChildren();tablo('cokT',['Büyüklük','Değer'],[])};
+  if(l.length<2)return gizle('En az iki kanal seç.');
+  const kaynak=$('cokTaban').value,t0=sayiAl('cokT0',NaN),t1=sayiAl('cokT1',NaN);
+  const TB=l.map(c=>taban(c,isaret,kaynak,t0,t1)),neden=TB.find(q=>q.neden);if(neden)return gizle(neden.neden);
+  // aynı referans kaydındaki bütün kanallar aynı örnek sırasını paylaşır
+  const bs=[];for(const k of TB[0].kayitlar){const s=TB.map(q=>q.kayitlar.find(x=>x.j===k.j));if(s.every(Boolean))for(const r of tamSatirlar(s.map(x=>x.y)).satir)bs.push(r)}
+  const M=cokModel(bs,$('cokOlcek').value==='kor',Math.min(1,Math.max(0,sayiAl('cokAlfa',0))));
+  if(M.hata==='az')return gizle(`Sağlıklı tabanda yeterli eşzamanlı örnek yok: ${M.n} satır, ${M.p} kanal (en az max(20, 5×kanal) gerekir).`);
+  if(M.hata==='sabit')return gizle(`Tabanda saçılımı sıfır olan kanal var, seçimden çıkar: ${M.sabit.map(j=>l[j].ad).join(', ')}`);
+  if(M.tekil)return gizle(`Kovaryans matrisi tekil (kanallardan biri diğerlerinden hesaplanabiliyor). Bir kanalı çıkar ya da düzenlileştirme α > 0 gir. Koşul sayısı: ${fmt(M.kosul)}`);
+  const pct=Math.min(100,Math.max(50,sayiAl('cokPct',99))),top=M.deger.reduce((a,b)=>a+b,0);let kum=0;const oran=M.deger.map(v=>100*v/top),kumul=oran.map(v=>kum+=v);
+  let k=Math.round(sayiAl('cokK',0));if(!(k>=1))k=kumul.findIndex(v=>v>=90-1e-9)+1||M.p;k=Math.min(M.p,Math.max(1,k));
+  const bd=bs.map(r=>mahalanobis(M,r)),bp=bs.map(r=>pcaNokta(M,r,k)),ld=persentil(bd,pct),lt=persentil(bp.map(q=>q.t2),pct),lq=persentil(bp.map(q=>q.q),pct);
+  const sut=l.map(c=>isaret==='ham'?c.iy:c.r.fark),{satir,ix}=tamSatirlar(sut);
+  if(!satir.length)return gizle('İncelenen testte seçili kanalların hepsinin değerli olduğu örnek yok.');
+  const t=ix.map(i=>I.t[i]),D=satir.map(r=>mahalanobis(M,r)),P=satir.map(r=>pcaNokta(M,r,k)),xx='İncelenen özgün zaman [s]',bosluk=bosNokta();
+  cizim('cv-md',{baslik:'Mahalanobis uzaklığı (boyutsuz)',xAd:xx,seriler:[{ad:sonuc.invAd,x:t,y:D,renk:C.inv,bosluk}],yatay:[{y:ld,ad:`Taban P${fmt(pct)}`,renk:C.ink}]});
+  cubukCiz('cv-scree','Scree: açıklanan varyans (%)',oran.map((_,i)=>`PC${i+1}`),oran);
+  if(M.p>1)cizim('cv-pc',{baslik:'PCA skor: PC1 – PC2',xAd:'PC1',seriler:[{ad:'Sağlıklı taban',x:bp.map((q,i)=>pcaIki(M,bs[i])[0]),y:bs.map(r=>pcaIki(M,r)[1]),renk:C.ref,nokta:true},{ad:sonuc.invAd,x:satir.map(r=>pcaIki(M,r)[0]),y:satir.map(r=>pcaIki(M,r)[1]),renk:C.inv,nokta:true}]});
+  cizim('cv-t2',{baslik:`Hotelling T² (ilk ${k} bileşen)`,xAd:xx,seriler:[{ad:sonuc.invAd,x:t,y:P.map(q=>q.t2),renk:C.inv,bosluk}],yatay:[{y:lt,ad:`Taban P${fmt(pct)}`,renk:C.ink}]});
+  if(k<M.p)cizim('cv-q',{baslik:'Q (artık kareler toplamı, ölçekli birim)',xAd:xx,seriler:[{ad:sonuc.invAd,x:t,y:P.map(q=>q.q),renk:C.inv,bosluk}],yatay:[{y:lq,ad:`Taban P${fmt(pct)}`,renk:C.ink}]});else $('cv-q').hidden=true;
+  matris('yuk2',l.map(c=>c.ad),l.map((c,j)=>l.map((_,i)=>M.vektor[i][j])),1,'PCA yükleri (satır: kanal, sütun: bileşen PC1, PC2, …)');
+  $('yuk2').querySelectorAll('thead th').forEach((th,i)=>{if(i)th.textContent=`PC${i}`});sonuc.csv.yuk2[1]=['',...l.map((_,i)=>`PC${i+1}`)];
+  const a0=sayiAl('katT0',NaN),a1=sayiAl('katT1',NaN),elle=a1>a0;
+  const secili=P.map((q,i)=>i).filter(i=>elle?t[i]>=a0&&t[i]<=a1:P[i].t2>lt||(k<M.p&&P[i].q>lq));
+  const tk=l.map((_,j)=>ortalama(secili.map(i=>P[i].t2Katki[j]))),qk=l.map((_,j)=>ortalama(secili.map(i=>P[i].qKatki[j])));
+  if(secili.length)cubukCiz('cv-katki',k<M.p?`Q katkısı (ortalama, ${secili.length} örnek)`:`T² katkısı (ortalama, ${secili.length} örnek)`,l.map(c=>c.ad),k<M.p?qk:tk);else $('cv-katki').hidden=true;
+  const asan=v=>100*v/satir.length;
+  tablo('cokT',['Büyüklük','Değer'],[['Taban örnek sayısı',M.n],['İncelenen örnek sayısı',satir.length],['Seçilen bileşen sayısı',k],['Seçilen bileşenlerin açıkladığı varyans (%)',kumul[k-1]],['Koşul sayısı',M.kosul],
+    ['Mahalanobis sınırı',ld],['Mahalanobis sınır üstü (%)',asan(D.filter(v=>v>ld).length)],['T² sınırı',lt],['T² sınır üstü (%)',asan(P.filter(q=>q.t2>lt).length)],['Q sınırı',k<M.p?lq:'-'],['Q sınır üstü (%)',k<M.p?asan(P.filter(q=>q.q>lq).length):'-'],
+    ...oran.map((v,i)=>[`PC${i+1} açıklanan varyans (%)`,v]),...l.map((c,j)=>[`${c.ad}: T² katkısı`,secili.length?tk[j]:'-']),...l.map((c,j)=>[`${c.ad}: Q katkısı`,secili.length&&k<M.p?qk[j]:'-'])]);
+  yaz('cokNot',[`Klasik istatistik (eğitilmiş yapay zekâ değil). Model yalnız sağlıklı tabandan kurulur; incelenen veri bu modele izdüşürülür. Sınırlar taban değerlerinin P${fmt(pct)} persentilidir: dağılım varsayımı yoktur, taban kendi modelinde sınandığı için sınır iyimserdir. Bileşen sayısı boş bırakılırsa birikimli varyans %90 olacak kadar alınır.`,
+    elle?'Katkılar seçilen zaman aralığının ortalamasıdır.':'Katkılar T² veya Q sınırını aşan örneklerin ortalamasıdır. Katkı büyüklüğü nedensellik veya arıza kaynağı göstermez.',isaret==='ham'?'Ham sinyalde çalışma noktası değişimleri modele girer; farklı koşullarda Δ ile bak.':'']);
+}
+const pcaIki=(M,r)=>pcaNokta(M,r,2).skor;
+
+// ---- ilişkiler
+function veriIliski(c,hangi,isaret){
+  const L=isaret==='ham'?null:loo(c);
+  if(hangi==='inv')return isaret==='ham'?[{j:-1,t:sonuc.I.t,y:c.iy}]:[{j:-1,t:sonuc.I.t,y:c.r.fark}];
+  return isaret==='ham'?c.refs.map(r=>({j:r.j,t:r.t,y:r.y})):L;
+}
+// kanalları aynı referans kayıtlarında yan yana getirip uç uca ekler
+function havuz(l,hangi,isaret){
+  const D=l.map(c=>veriIliski(c,hangi,isaret)),out=l.map(()=>[]);
+  for(const k of D[0]){const s=D.map(q=>q.find(x=>x.j===k.j));if(!s.every(Boolean))continue;s.forEach((x,i)=>{for(const v of x.y)out[i].push(v)})}
+  return out;
+}
+function iliski(){
+  const l=coklu('ilKanal').slice(0,20).map(i=>sonuc.KS[i]),isaret=$('ilSinyal').value,olcu=$('ilOlcu').value,K=Math.max(2,Math.round(sayiAl('miK',8)));
+  const kontrol=coklu('ilKontrol').map(i=>sonuc.KS[i]).filter(c=>!l.includes(c));
+  $('kontrolL').hidden=olcu!=='kismi';$('miL').hidden=olcu!=='mi';
+  const tum=[...l,...(olcu==='kismi'?kontrol:[])];
+  if(l.length<2){yaz('ilNot',['En az iki kanal seç.']);['mRef','mInv','mFark'].forEach(i=>{$(i).replaceChildren();delete sonuc.csv[i]});return}
+  const hesap=h=>{
+    const d=havuz(tum,h,isaret);if(!d[0].length)return null;const n=l.length,kn=d.slice(n);
+    return l.map((_,i)=>l.map((_,j)=>{
+      if(olcu==='mi')return karsilikliBilgi(d[i],d[j],K).mi;if(i===j)return Number.isFinite(pearson(d[i],d[i]).r)?1:NaN;
+      return olcu==='pearson'?pearson(d[i],d[j]).r:olcu==='spearman'?spearman(d[i],d[j]).r:kismiKorelasyon(d[i],d[j],kn).r;
+    }));
+  };
+  const R=hesap('ref'),V=hesap('inv'),adlar=l.map(c=>c.ad),tavan=olcu==='mi'?Math.log2(K):1;
+  const not=['Korelasyon ve ilişki ölçüleri nedensellik göstermez. Ortak çalışma koşulu (devir, güç, ortam) iki parametreyi birlikte sürükleyebilir.'];
+  if(R)matris('mRef',adlar,R,tavan,'Sağlıklı referans (birleştirilmiş)');else{$('mRef').replaceChildren();delete sonuc.csv.mRef;not.push('Referans Δ matrisi için en az 2 referans gerekir.')}
+  if(V)matris('mInv',adlar,V,tavan,`İncelenen: ${sonuc.invAd}`);else{$('mInv').replaceChildren();delete sonuc.csv.mInv}
+  if(R&&V)matris('mFark',adlar,V.map((r,i)=>r.map((v,j)=>v-R[i][j])),2*tavan,'Fark (incelenen − referans)');else{$('mFark').replaceChildren();delete sonuc.csv.mFark}
+  if(olcu==='kismi')not.push(kontrol.length?`Kontrol değişkenleri (doğrusal etkisi çıkarılan): ${kontrol.map(c=>c.ad).join(', ')}`:'Kontrol değişkeni seçilmedi: sonuç Pearson ile aynıdır.');
+  if(olcu==='mi'){const n=havuz(l,'inv',isaret)[0].length;not.push(`Karşılıklı bilgi: her değişken eşit frekanslı ${K} kutu, doğrudan olasılık kestirimi, birim bit. Küçük örnekte yukarı yanlıdır: incelenen için yaklaşık yanlılık ${fmt((K-1)**2/(2*n*Math.LN2))} bit. En az ${5*K*K} örnek gerekir.`)}
+  yaz('ilNot',not);
+}
+function ikili(){
+  const a=sonuc.KS[sec('ilA')],b=sonuc.KS[sec('ilB')],isaret=$('ilSinyal').value,C=TH[theme];
+  const testler=[{ad:sonuc.invAd,j:-1,h:'inv',renk:C.inv},...a.refs.map((r,n)=>({ad:r.ad,j:r.j,h:'ref',renk:C.extra[n%6]}))];
+  const al=(c,t)=>veriIliski(c,t.h,isaret).find(x=>x.j===t.j);
+  const adim=Math.max(0,sayiAl('ilAdim',0)),L=Math.max(0,sayiAl('ilLag',10)),p=Math.min(50,Math.max(1,Math.round(sayiAl('grP',5)))),farkAl=$('grFark').checked;
+  const S=[],LC=[],reg=[],gr=[],art=[];const not=[];
+  for(const T of testler){
+    const x=al(a,T),y=al(b,T);if(!x||!y)continue;
+    S.push({ad:T.ad,x:x.y,y:y.y,renk:T.renk,nokta:true});
+    const{satir,ix}=tamSatirlar([x.y,y.y]);
+    const R=ekk([satir.map(r=>r[0])],satir.map(r=>r[1]));
+    if(R){reg.push([T.ad,satir.length,R.sabit,R.beta[0],R.r2,Math.sqrt(R.rss/R.sd)]);art.push({ad:T.ad,x:ix.map(i=>x.t[i]),y:R.artik,renk:T.renk,nokta:true})}
+    else reg.push([T.ad,satir.length,'-','-','-','-']);
+    // düzgün zaman ızgarası
+    const dt0=ornekAraligi(x.t),dt=adim>dt0?adim:dt0;
+    const duz=v=>{const k=dt>dt0?blokla(x.t,v,dt):{t:x.t,y:v};const f=Array.from(k.t,(t,i)=>[t,k.y[i]]).filter(q=>Number.isFinite(q[1]));return duzgun(f.map(q=>q[0]),f.map(q=>q[1]),dt,2.5*dt)};
+    const u=duz(x.y),w=duz(y.y),m=Math.min(u.length,w.length);
+    if(m<30){not.push(`${T.ad}: gecikme analizi için 30 noktadan az veri.`);continue}
+    const kk=Math.min(2000,Math.round(L/dt),Math.floor(m/2)),G=gecikmeliKorelasyon(u,w,-kk,kk,Math.max(10,Math.floor(m/2)));
+    let e=null;for(const q of G)if(Number.isFinite(q.r)&&(!e||Math.abs(q.r)>Math.abs(e.r)))e=q;
+    LC.push({ad:e?`${T.ad} (tepe ${fmt(+(e.k*dt).toPrecision(4))} s, r=${fmt(+e.r.toPrecision(3))})`:T.ad,x:G.map(q=>q.k*dt),y:G.map(q=>q.r),renk:T.renk});
+    for(const[yon,n,h]of[[`${a.ad} → ${b.ad}`,u,w],[`${b.ad} → ${a.ad}`,w,u]]){
+      const f=v=>{if(!farkAl)return Array.from(v);const d=[NaN];for(let i=1;i<v.length;i++)d.push(v[i]-v[i-1]);return d};
+      const s=f(n),hd=f(h),as=adf(s,p),ah=adf(hd,p),ok=as.duragan&&ah.duragan,g=granger(s,hd,p);
+      gr.push([T.ad,yon,dt,p,g.n,as.t,ah.t,ok?'evet':'hayır',Number.isFinite(g.F)?g.F:'-',ok&&Number.isFinite(g.pDeger)?g.pDeger:'-',ok?'':'durağanlık sağlanmadı: yorumlanamaz']);
+    }
+  }
+  cizim('cv-sac',{baslik:`Saçılım: ${a.ad} – ${b.ad}`,xAd:`${a.ad}${a.birim?` [${a.birim}]`:''}`,seriler:S});
+  cizim('cv-lag',{baslik:`Gecikmeli korelasyon (pozitif gecikme: ${b.ad}, ${a.ad} parametresini geriden izler)`,xAd:'Gecikme [s]',seriler:LC,dikey:[{x:0,renk:C.dim}]});
+  cizim('cv-art',{baslik:`Regresyon artığı: ${b.ad} − (a + b·${a.ad})`,xAd:'Test zamanı [s]',seriler:art});
+  tablo('regT',['Test','n','Sabit a','Eğim b','R²','Artık std'],reg);
+  tablo('grT',['Test','Yön','Adım (s)','Model derecesi','n','ADF t (kaynak)','ADF t (hedef)','İkisi de durağan','F','p-değeri','Not'],gr);
+  yaz('ikiNot',[...not,'Granger: yalnız istatistiksel zamansal öncelik (geçmiş değerlerin öngörü katkısı); fiziksel nedensellik kanıtı değildir. Durağanlık: genişletilmiş Dickey-Fuller (sabit terimli, aynı derece), %5 asimptotik kritik değer −2,86. Koşullar sağlanmazsa p-değeri verilmez. F testi artıkların ilişkisiz olduğunu varsayar; çok sayıda çift denenirse yanlış pozitif artar.']);
+}
+
+// ---- spektrum farkı
+function spektrum(){
+  const c=simdiki(),C=TH[theme],gizle=n=>{yaz('spNot',n);['cv-psd','cv-db','cv-gen','cv-gfark'].forEach(i=>$(i).hidden=true);tablo('spT',['Frekans (Hz)'],[])};
+  const dilim=(t,y,a,b)=>{const T=[],Y=[];t.forEach((v,i)=>{if((a===null||v>=a)&&(b===null||v<=b)){T.push(v);Y.push(y[i])}});return[T,Y]};
+  const al=id=>sayiAl(id,null),I=dilim(sonuc.I.t,c.iy,al('spI0'),al('spI1'));
+  const NEDEN={kisa:'kayıt çok kısa',nan:'seçilen aralıkta eksik (NaN) değer var',duzensiz:'örnekleme aralıkları düzensiz (medyandan %5’ten fazla sapma veya boşluk)'};
+  const u=spektrumUygun(...I);if(u.neden)return gizle([`${sonuc.invAd}: spektrum hesaplanmadı: ${NEDEN[u.neden]}.`]);
+  const R=[],not=[];
+  for(const r of c.refs){const d=dilim(r.t,r.y,al('spR0'),al('spR1')),q=spektrumUygun(...d);
+    if(q.neden)not.push(`${r.ad}: spektrum hesaplanmadı: ${NEDEN[q.neden]}.`);
+    else if(Math.abs(q.fs/u.fs-1)>.001)not.push(`${r.ad}: örnekleme frekansı farklı (${fmt(q.fs)} Hz), karşılaştırılmadı.`);
+    else R.push({ad:r.ad,y:d[1]})}
+  if(!R.length)return gizle([...not,'Uygun referans kaydı yok.']);
+  let N=+$('spN').value||spektrumN(Math.min(I[1].length,...R.map(r=>r.y.length)));
+  const P=welch(I[1],u.fs,N),Q=R.map(r=>welch(r.y,u.fs,N));
+  if(!P||Q.some(q=>!q))return gizle([...not,`Kayıt, ${N} noktalı bloktan kısa: blok boyutunu küçült veya aralığı büyüt.`]);
+  const f=Array.from(P.f),bir=c.birim||'birim';
+  const rp=f.map((_,k)=>ortalama(Q.map(q=>q.psd[k]))),rg=f.map((_,k)=>Math.sqrt(ortalama(Q.map(q=>q.genlik[k]**2))));
+  const db=f.map((_,k)=>k&&rp[k]>0&&P.psd[k]>0?10*Math.log10(P.psd[k]/rp[k]):NaN),gf=f.map((_,k)=>k?P.genlik[k]-rg[k]:NaN),f1=f.slice(1);
+  cizim('cv-psd',{baslik:`${c.ad} — PSD [${bir}²/Hz]`,xAd:'Frekans [Hz]',log:true,seriler:[{ad:'Referans (güç ortalaması)',x:f1,y:rp.slice(1),renk:C.ref},{ad:sonuc.invAd,x:f1,y:Array.from(P.psd.slice(1)),renk:C.inv}]});
+  cizim('cv-db',{baslik:`${c.ad} — PSD oranı 10·log10(incelenen/referans) [dB]`,xAd:'Frekans [Hz]',seriler:[{x:f,y:db,renk:C.inv}],yatay:[{y:0,renk:C.dim}]});
+  cizim('cv-gen',{baslik:`${c.ad} — genlik spektrumu, 0-tepe [${bir}]`,xAd:'Frekans [Hz]',seriler:[{ad:'Referans (güç ortalaması)',x:f1,y:rg.slice(1),renk:C.ref},{ad:sonuc.invAd,x:f1,y:Array.from(P.genlik.slice(1)),renk:C.inv}]});
+  cizim('cv-gfark',{baslik:`${c.ad} — genlik farkı (incelenen − referans) [${bir}]`,xAd:'Frekans [Hz]',seriler:[{x:f,y:gf,renk:C.inv}],yatay:[{y:0,renk:C.dim}]});
+  const adet=Math.max(1,Math.round(sayiAl('spTepe',5))),K=[];
+  for(const q of[...tepeBul(f,P.genlik,adet),...tepeBul(f,rg,adet)])if(!K.some(k=>Math.abs(k-q.k)<=1))K.push(q.k);
+  tablo('spT',['Frekans (Hz)','Referans genliği (0-tepe)','İncelenen genliği (0-tepe)','Δ genlik','PSD oranı (dB)'],K.sort((a,b)=>a-b).map(k=>[f[k],rg[k],P.genlik[k],gf[k],db[k]]));
+  yaz('spNot',[...not,`Ortak ayarlar: Welch, periyodik Hann, %50 örtüşme, blok ortalaması çıkarılır, N = ${N}, fs = ${fmt(u.fs)} Hz, Δf = ${fmt(P.df)} Hz, en yüksek frekans ${fmt(u.fs/2)} Hz. Blok sayısı: incelenen ${P.blok}, referans ${Q.map(q=>q.blok).join(' + ')}.`,
+    `Yalnız bu örnekleme frekansının yarısına kadarını gösterir; veri toplamada örtüşme (anti-aliasing) süzgeci olup olmadığı dosyadan bilinemez. Genlik spektrumu farkı, sinyallerin farkının spektrumu değildir.`,
+    P.blok<4||Q.some(q=>q.blok<4)?'UYARI: 4’ten az blok ortalaması; spektrum kestirimi çok saçılımlıdır.':'',sonuc.ayar.mode==='op'?'Spektrum zaman aralığından hesaplanır, devir eşleştirmesi uygulanmaz: eşdeğer kararlı aralıkları elle gir.':'']);
+}
+
+// ---- veri kalitesi: ayrıntı
+const aralik=new Map();
+function kaliteDetay(){
+  const k=Math.max(1,sayiAl('sivriK',8)),m=Math.max(2,Math.round(sayiAl('ucM',5))),rows=[],serit=[],c0=simdiki(),C=TH[theme],hist=[],egilim=[];
+  for(const c of sonuc.KS)for(const[ad,t,y]of[[sonuc.invAd,sonuc.I.t,c.iy],...c.refs.map(r=>[r.ad,r.t,r.y])]){
+    const dt=ornekAraligi(t),uc=ucTakilma(y,m),sv=sivriUc(y,k),lim=aralik.get(c.ad)||{};
+    let bos=0,tekrar=0,dis=0;const durum=new Uint8Array(y.length);
+    for(let i=0;i<y.length;i++){
+      const v=y[i],disari=(lim.lo!==undefined&&v<=lim.lo)||(lim.hi!==undefined&&v>=lim.hi);if(disari)dis++;
+      if(i&&t[i]-t[i-1]>5*dt){bos++;durum[i]=2}if(i&&v===y[i-1])tekrar++;
+      durum[i]=Math.max(durum[i],!Number.isFinite(v)?5:disari?4:uc.isaret[i]?3:sv.isaret[i]?1:0);
+    }
+    const q=kaliteEgilimi(t,y,10),g=sonlu(q.map(x=>x.gurultu)),dts=sonlu(q.map(x=>x.dt));
+    rows.push([c.ad,ad,uc.adet,lim.lo!==undefined||lim.hi!==undefined?dis:'-',Number.isFinite(sv.adet)?sv.adet:'belirlenemedi',y.length>1?100*tekrar/(y.length-1):'-',bos,g.length>1&&Math.min(...g)>0?Math.max(...g)/Math.min(...g):'-',dts.length>1?Math.max(...dts)/Math.min(...dts):'-']);
+    serit.push({ad:`${c.ad} · ${ad}`,t,durum});
+    if(c===c0){egilim.push({ad,x:q.map(x=>x.t),y:q.map(x=>x.gurultu),renk:ad===sonuc.invAd?C.inv:C.extra[egilim.length%6]})}
+  }
+  tablo('kal2',['Kanal','Test','Uçta takılan örnek (kırpılma adayı)','Sensör aralığı dışı / sınırda','Sivri uç örneği','Tekrar eden değer (%)','Zaman boşluğu','Gürültü σ en büyük/en küçük','Medyan dt en büyük/en küçük'],rows);
+  harVeri(serit);
+  cizim('cv-gurultu',{baslik:`${c0.ad} — gürültü σ eğilimi (10 parça, ikinci farklardan)${c0.birim?` [${c0.birim}]`:''}`,xAd:'Test zamanı [s]',seriler:egilim});
+  const hs=$('dtTest'),T=[[sonuc.invAd,sonuc.I.t],...sonuc.R.map(r=>[r.x.etiket,r.t])];
+  const sc=Math.min(+hs.value||0,T.length-1),t=T[sc][1],d=[];for(let i=1;i<t.length;i++)d.push(t[i]-t[i-1]);
+  const h=histogram(d,20);cubukCiz('cv-dt',`${T[sc][0]} — örnekleme aralığı histogramı (dt, s → adet)`,h.map(b=>fmt(+((b.a+b.b)/2).toPrecision(3))),h.map(b=>b.n));
+  sonuc.csv.dtH=[['dt alt (s)','dt üst (s)','Adet'],...h.map(b=>[b.a,b.b,b.n])];
+  yaz('kal2Not',[`Uçta takılma: kaydın en büyük veya en küçük değerinde en az ${m} ardışık örnek. Sivri uç: 11 örneklik medyandan ${fmt(k)}×σ uzak (σ ikinci farklardan), en çok 2 örnek; ikinci ölçümü olmayan gerçek bir olaydan ayrılamaz. Gürültü oranındaki artış ve eğim, sensör kayması veya kalibrasyon değişimi olduğunu tek başına göstermez. Kalibrasyon değişimi dosyadan saptanamaz. Ham veri değiştirilmez.`]);
+}
+function harVeri(serit){
+  const cv=$('cv-har');cv.style.height=(serit.length*16+70)+'px';const k=hazirla(cv);if(!k)return;const{g,W,c:C}=k;
+  const L=Math.min(220,Math.max(...serit.map(s=>g.measureText(s.ad).width))+14),pw=Math.max(10,W-L-12),n=Math.max(1,Math.floor(pw/3));
+  let x0=Infinity,x1=-Infinity;for(const s of serit){x0=Math.min(x0,s.t[0]);x1=Math.max(x1,s.t[s.t.length-1])}if(!(x1>x0))x1=x0+1;
+  const R=[C.ref,C.extra[3],C.dim,C.extra[2],C.extra[4],C.inv];
+  serit.forEach((s,j)=>{const y=40+j*16,h=new Int8Array(n).fill(-1);for(let i=0;i<s.t.length;i++){const q=Math.min(n-1,Math.floor((s.t[i]-x0)/(x1-x0)*n));if(s.durum[i]>h[q])h[q]=s.durum[i]}
+    g.fillStyle=C.ink;g.textAlign='right';g.fillText(s.ad,L-6,y+11,L-8);for(let q=0;q<n;q++){g.fillStyle=h[q]<0?C.yok:R[h[q]];g.fillRect(L+q*pw/n,y,pw/n+.5,13)}});
+  g.textAlign='left';g.fillStyle=C.ink;g.fillText('Veri kullanılabilirlik haritası',8,14);let lx=8;
+  [['sorun işareti yok',R[0]],['sivri uç',R[1]],['boşluk sonrası',R[2]],['uçta takılma',R[3]],['sensör aralığı dışı',R[4]],['eksik (NaN)',R[5]],['örnek yok',C.yok]].forEach(([a,r])=>{g.fillStyle=r;g.fillRect(lx,23,12,10);g.fillStyle=C.ink;g.fillText(a,lx+16,32);lx+=30+g.measureText(a).width});
+  g.fillStyle=C.dim;g.textAlign='center';const y=40+serit.length*16;for(const v of nice(x0,x1,Math.max(2,Math.floor(pw/100))))g.fillText(fmt(v),L+(v-x0)/(x1-x0)*pw,y+14);g.fillText('Her testin kendi zamanı [s]',L+pw/2,y+28);
+}
+function aralikTablo(){
+  $('aralikT').replaceChildren(el('thead',{},[el('tr',{},['Kanal','Sensör alt sınırı','Sensör üst sınırı'].map(h=>el('th',{textContent:h})))]),el('tbody',{},sonuc.KS.map(c=>{
+    const q=aralik.get(c.ad)||{},h=a=>{const i=el('input',{type:'number',step:'any',value:q[a]??'',onchange:()=>{const o=aralik.get(c.ad)||{};if(i.value==='')delete o[a];else o[a]=+i.value;aralik.set(c.ad,o);kaliteDetay()}});return el('td',{},[i])};
+    return el('tr',{},[el('td',{textContent:c.ad+(c.birim?` [${c.birim}]`:'')}),h('lo'),h('hi')]);
+  })));
+}
+
+// ---- olay zaman çizgisi, kurallar, notlar
+function zamanCizgisi(){
+  const l=sonuc.KS.filter(c=>c.r.olaylar.length).sort((a,b)=>a.r.olaylar[0].t0-b.r.olaylar[0].t0),cv=$('cv-tl'),C=TH[theme];
+  if(!l.length){cv.hidden=true;return}
+  cv.hidden=false;cv.style.height=(l.length*18+60)+'px';const k=hazirla(cv);if(!k)return;const{g,W}=k,t=sonuc.I.t;
+  const L=Math.min(200,Math.max(...l.map(c=>g.measureText(c.ad).width+90))+14),pw=Math.max(10,W-L-12),x0=t[0],x1=t[t.length-1],px=v=>L+(v-x0)/(x1-x0)*pw;
+  g.fillStyle=C.ink;g.fillText('İlk sapma zaman çizgisi (incelenen özgün zaman)',8,14);
+  l.forEach((c,j)=>{const y=22+j*18,a=altSistemAd.get(c.ad);g.textAlign='right';g.fillStyle=C.ink;g.fillText(a?`${c.ad} (${altYaz(a)})`:c.ad,L-6,y+12,L-8);
+    g.strokeStyle=C.line;g.beginPath();g.moveTo(L,y+8);g.lineTo(L+pw,y+8);g.stroke();
+    for(const o of c.r.olaylar){g.fillStyle=C.inv;g.fillRect(px(o.t0),y+3,Math.max(2,px(o.t1)-px(o.t0)),10)}g.fillStyle=C.ink;g.fillRect(px(c.r.olaylar[0].t0)-1,y,2,16)});
+  g.fillStyle=C.dim;g.textAlign='center';const y=22+l.length*18;for(const v of nice(x0,x1,Math.max(2,Math.floor(pw/100))))g.fillText(fmt(v),px(v),y+14);g.fillText('İncelenen özgün zaman [s]',L+pw/2,y+30);
+}
+function altSistemTablo(){
+  $('altT').replaceChildren(el('thead',{},[el('tr',{},['Kanal','Alt sistem'].map(h=>el('th',{textContent:h})))]),el('tbody',{},sonuc.KS.map(c=>{
+    const s=el('select',{},[new Option(altYaz(''),''),...ALT.map(a=>new Option(altYaz(a),a))]);s.value=altSistemAd.get(c.ad)||'';s.onchange=()=>{altSistemAd.set(c.ad,s.value);tablolar();zamanCizgisi()};
+    return el('tr',{},[el('td',{textContent:c.ad}),el('td',{},[s])]);
+  })));
+}
+function kuralCiz(){
+  const rows=[];
+  $('kurallar').replaceChildren(...kurallar.map((K,n)=>{
+    const inp=(prop,o={})=>{const i=el('input',{value:K[prop],...o,onchange:()=>{K[prop]=o.type==='number'?+i.value:i.value;kuralCiz()}});return i};
+    const sc=(opts,v,f)=>{const s=el('select',{},opts.map(([a,b])=>new Option(a,b)));s.value=v;s.onchange=()=>{f(s.value);kuralCiz()};return s};
+    const kanalOps=sonuc.KS.map(c=>[c.ad,c.ad]);
+    const kos=K.kosullar.map((q,i)=>el('div',{className:'bar'},[sc(kanalOps,q.kanal,v=>q.kanal=v),sc([['Δ > +eşik (arttı)','1'],['Δ < −eşik (azaldı)','-1']],String(q.yon),v=>q.yon=+v),el('label',{},['Eşik ',(()=>{const e=el('input',{type:'number',step:'any',min:0,value:q.esik,onchange:()=>{q.esik=e.value===''?'':+e.value;kuralCiz()}});return e})()]),el('button',{textContent:'✕',title:'Koşulu kaldır',onclick:()=>{K.kosullar.splice(i,1);kuralCiz()}})]));
+    const eksik=K.kosullar.some(q=>q.esik===''||!Number.isFinite(+q.esik)||!sonuc.KS.some(c=>c.ad===q.kanal));
+    let sonucDiv;
+    if(!K.kosullar.length||eksik)sonucDiv=el('div',{className:'kucuk',textContent:'Değerlendirilmedi: her koşulda eşleşen bir kanal ve sayısal eşik gerekir.'});
+    else{
+      const R=kuralDegerlendir(sonuc.I.t,K.kosullar.map(q=>({y:sonuc.KS.find(c=>c.ad===q.kanal).r.fark,yon:q.yon,esik:+q.esik})),K.mantik==='ve',Math.max(0,+K.sure||0),bosNokta());
+      const gozlem=R.araliklar.length?R.araliklar.map(o=>`${fmt(o.t0)}–${fmt(o.t1)} s`).join('; '):'gözlenmedi';
+      const destek=K.kosullar.map((q,i)=>`${q.kanal} ${q.yon>0?'↑':'↓'} ${fmt(+q.esik)}: ${R.saglanan[i].degerlendirilen?`değerlendirilebilen örneklerin %${fmt(+(100*R.saglanan[i].saglanan/R.saglanan[i].degerlendirilen).toPrecision(3))} kadarında sağlandı`:'değerlendirilemedi'}; veri kalitesi: ${kaliteMetni(q.kanal,sonuc.invAd)}`);
+      rows.push([K.ad,altYaz(K.alt),gozlem,destek.join(' | '),K.not]);
+      sonucDiv=el('div',{},[el('div',{textContent:`Gözlem aralıkları: ${gozlem}`}),...destek.map(d=>el('div',{className:'kucuk',textContent:d}))]);
+    }
+    return el('div',{className:'panel'},[el('div',{className:'bar'},[el('label',{},['Kural adı ',inp('ad')]),sc(ALT.map(a=>[altYaz(a),a]),K.alt,v=>K.alt=v),sc([['hepsi birden (VE)','ve'],['herhangi biri (VEYA)','veya']],K.mantik,v=>K.mantik=v),el('label',{},['En kısa süre (s) ',inp('sure',{type:'number',step:'any',min:0})]),el('button',{textContent:'Koşul ekle',onclick:()=>{K.kosullar.push({kanal:sonuc.KS[0].ad,yon:1,esik:''});kuralCiz()}}),el('button',{textContent:'Kuralı sil',onclick:()=>{kurallar.splice(n,1);kuralCiz()}})]),...kos,sonucDiv,
+      el('textarea',{value:K.not,placeholder:'Mühendis notu',rows:2,onchange:e=>{K.not=e.target.value}})]);
+  }));
+  sonuc.csv.kural=[['Kural adı','Alt sistem','Gözlem aralıkları','Koşul kapsamı','Mühendis notu'],...rows];
+  $('genelNot').value=genelNot;
+}
+function kuralKaydet(){download(new Blob([JSON.stringify({tur:'aksi-karsilastirma-kural',surum:1,kurallar,altSistem:[...altSistemAd],not:genelNot},null,1)],{type:'application/json'}),'karsilastirma_kurallar.json')}
+async function kuralYukle(f){
+  try{
+    const o=JSON.parse(await f.text());if(o.tur!=='aksi-karsilastirma-kural'||!Array.isArray(o.kurallar))throw 0;
+    kurallar.length=0;
+    for(const k of o.kurallar)kurallar.push({ad:String(k.ad??''),alt:ALT.includes(k.alt)?k.alt:ALT[0],mantik:k.mantik==='veya'?'veya':'ve',sure:+k.sure||0,not:String(k.not??''),kosullar:(Array.isArray(k.kosullar)?k.kosullar:[]).map(q=>({kanal:String(q.kanal),yon:q.yon<0?-1:1,esik:q.esik===''||!Number.isFinite(+q.esik)?'':+q.esik}))});
+    altSistemAd.clear();for(const[a,b]of o.altSistem||[])if(ALT.includes(b))altSistemAd.set(String(a),b);genelNot=String(o.not??'');
+    if(sonuc){altSistemTablo();kuralCiz();tablolar();zamanCizgisi()}
+  }catch{say('Kural dosyası okunamadı.',true)}
+}
+
+// ---- ham sinyal
+function hamGit(i,t){
+  $('kanalSec').value=String(i);
+  if(t!==null&&t!==undefined)$('hamT').value=+t.toPrecision(8);else{const o=sonuc.KS[i].r.olaylar[0];$('hamT').value=o?+o.t0.toPrecision(8):''}
+  zoom=null;imlec=null;sekmeSec('ham');$('sekmeler').scrollIntoView();
+}
+function ham(){
+  const c=simdiki(),C=TH[theme],I=sonuc.I,m=sayiAl('hamT',NaN),w=Math.max(0,sayiAl('hamW',20));
+  const a=Number.isFinite(m)?m-w:-Infinity,b=Number.isFinite(m)?m+w:Infinity;
+  const kes=(t,y,kay=0)=>{const T=[],Y=[];for(let i=0;i<t.length;i++){const x=t[i]+kay;if(x>=a&&x<=b){T.push(x);Y.push(y[i])}}return{x:T,y:Y}};
+  const d=Number.isFinite(m)?[{x:m,renk:C.ink}]:[],xx='İncelenen özgün zaman [s]';
+  const refs=sonuc.ayar.mode==='time'?c.refs.map((r,n)=>({ad:r.ad,...kes(r.t,r.y,sonuc.R.find(T=>T.j===r.j).x.kaydir-I.x.kaydir),renk:C.extra[n%6]})):[];
+  cizim('cv-ham',{baslik:`${c.ad} — ham sinyal${c.birim?` [${c.birim}]`:''}`,xAd:xx,seriler:[...refs,{ad:sonuc.invAd,...kes(I.t,c.iy),renk:C.inv}],dikey:d});
+  cizim('cv-hamd',{baslik:`${c.ad} — Δ (incelenen − referans)${c.birim?` [${c.birim}]`:''}`,xAd:xx,seriler:[{...kes(I.t,c.r.fark),renk:C.inv,bosluk:bosNokta()}],yatay:[{y:0,renk:C.dim}],dikey:d});
+  if(I.spd)cizim('cv-hamn',{baslik:`${sonuc.ayar.hizAd} [${sonuc.ayar.hizBirim}]`,xAd:xx,seriler:[{...kes(I.t,I.spd),renk:C.inv}],dikey:d});else $('cv-hamn').hidden=true;
+  // eşzamanlı ve gecikmeli ilişkili kanallar (bu pencere)
+  const u=kes(I.t,c.iy),dt=Math.max(I.ornek.dt,(u.x[u.x.length-1]-u.x[0])/4000||I.ornek.dt),duz=q=>duzgun(q.x,q.y,dt,5*dt),A=u.x.length>10?duz(u):null,rows=[];
+  if(A)for(const o of sonuc.KS){
+    if(o===c)continue;const B=duz(kes(I.t,o.iy)),kk=Math.min(Math.round(10/dt),Math.floor(A.length/4)),G=gecikmeliKorelasyon(A,B,-kk,kk,Math.max(10,Math.floor(A.length/2)));
+    let e=null;for(const q of G)if(Number.isFinite(q.r)&&(!e||Math.abs(q.r)>Math.abs(e.r)))e=q;
+    const s=G.find(q=>q.k===0)?.r;rows.push([o.ad,Number.isFinite(s)?s:'-',e?e.r:'-',e?e.k*dt:'-',sonuc.KS.indexOf(o)]);
+  }
+  rows.sort((p,q)=>(Math.abs(q[2])||0)-(Math.abs(p[2])||0));
+  tablo('hamT2',['Kanal','Eşzamanlı r','En büyük |r| (±10 s)','Gecikme (s, + geriden izler)'],rows.map(r=>r.slice(0,4)));tikla('hamT2',rows.map(r=>[r[4],Number.isFinite(m)?m:null]));
+  yaz('hamNot',[sonuc.ayar.mode==='op'?'Çalışma noktası modunda referanslar farklı zaman eksenindedir; burada yalnız incelenen ham sinyal ve Δ çizilir.':'Referanslar girilen kaydırmalarla incelenen testin zaman eksenine taşınır.',`Pencere: ${Number.isFinite(m)?`${fmt(a)} … ${fmt(b)} s`:'kaydın tamamı'}. İlişki tablosu incelenen testin bu penceresinden; ortak devir değişimi yüksek korelasyon üretebilir.`]);
+}
+
+// ---- zaman kaydırması (çapraz korelasyon)
+async function gecikmeUygula(){
+  const inv=incelenen(),refs=referanslar(),k=kanallar.find(q=>q.ad===$('gkKanal').value);
+  if(!inv||!refs.length||!k){yaz('gkNot',['Önce dosyaları ekle ve hizalama kanalını seç.']);return}
+  if(mesgul)return;mesgul=true;
+  try{
+    const I=await testOku(inv,[k.ad]),a=I.al(inv.F.data.get(k.ad)),satir=[];
+    const BAYRAK={sabit:'sinyal sabit',sinir:'tepe arama sınırında',belirsiz:'birden fazla yakın tepe',zayif:'korelasyon zayıf (r < 0,8)'};
+    for(const r of refs){
+      const m=eslesme(k,r);if(m.durum!=='tamam'){satir.push(`${r.etiket}: hizalama kanalı eşleşmedi.`);continue}
+      const R=await testOku(r,[m.ad]),b=R.al(r.F.data.get(m.ad));for(let i=0;i<b.length;i++)b[i]=m.a*b[i]+m.b;
+      const g=gecikmeBul(I.t,a,R.t,b,Math.max(0,sayiAl('gkMax',60)));
+      if(!g.bayrak.length)r.kaydir=+(inv.kaydir+g.gecikme).toPrecision(8);
+      satir.push(g.bayrak.length?`${r.etiket}: uygulanmadı (${g.bayrak.map(q=>BAYRAK[q]).join(', ')}; r = ${fmt(+g.r.toPrecision(3))}, bulunan gecikme ${fmt(+g.gecikme.toPrecision(4))} s).`:`${r.etiket}: kaydırma ${fmt(r.kaydir)} s uygulandı (r = ${fmt(+g.r.toPrecision(3))}, çözünürlük ${fmt(+g.dt.toPrecision(3))} s).`);
+    }
+    eskit();testListesi();yaz('gkNot',satir);
+  }catch(e){yaz('gkNot',[e.message])}finally{mesgul=false}
+}
+
+// ---- sekmeler
+function sekmeCiz(){
+  if(!sonuc)return;
+  if(sonuc.ek!==true){sonuc.ek=true;secimleriDoldur()}
+  const s=aktifSekme;
+  if(s==='kar')grafikler();
+  if(s==='map'){harita();zamanCizgisi();altSistemTablo();kuralCiz()}
+  if(s==='stat'){genisTablo();zarf()}
+  if(s==='anom'){skorTablo();anomali()}
+  if(s==='cok')cokDegisken();
+  if(s==='ilis'){iliski();ikili()}
+  if(s==='spk')spektrum();
+  if(s==='kal'){aralikTablo();kaliteDetay()}
+  if(s==='ham')ham();
+}
+function sekmeSec(s){
+  aktifSekme=s;for(const b of $('sekmeler').querySelectorAll('button'))b.classList.toggle('on',b.dataset.s===s);
+  for(const d of document.querySelectorAll('.sekme'))d.hidden=d.id!=='tb-'+s;
+  if(sonuc){const y=()=>{try{sekmeCiz()}catch(e){say(e.message,true)}};y()}
+}
+function secimleriDoldur(){
+  const ad=(c,i)=>new Option(c.ad+(c.birim?` [${c.birim}]`:''),i);
+  for(const[id,n]of[['cokKanal',8],['ilKanal',8],['ilKontrol',0]])$(id).replaceChildren(...sonuc.KS.map((c,i)=>{const o=ad(c,i);o.selected=i<n;return o}));
+  $('ilA').replaceChildren(...sonuc.KS.map(ad));$('ilB').replaceChildren(...sonuc.KS.map(ad));$('ilB').value=String(Math.min(1,sonuc.KS.length-1));
+  $('dtTest').replaceChildren(...[sonuc.invAd,...sonuc.refAd].map((a,i)=>new Option(a,i)));
+  for(const id of['anT0','anT1','cokT0','cokT1','katT0','katT1','spI0','spI1','spR0','spR1','hamT'])$(id).value='';
+}
+for(const b of $('sekmeler').querySelectorAll('button'))b.onclick=()=>sekmeSec(b.dataset.s);
+const degisince=(ids,f)=>{for(const id of ids)$(id).onchange=()=>{if(sonuc)f()}};
+degisince(['entK'],genisTablo);degisince(['pAlt','pUst'],zarf);
+degisince(['anYontem','anSinyal','anTaban','anT0','anT1','anBlok','anSigma','iqrK','spcL','ewmaL','cusK','cusH','cpModel','cpMin','cpCeza'],anomali);
+degisince([...METRIK.flatMap(k=>['d-'+k,'a-'+k])],()=>{skorTablo();tablolar()});
+degisince(['cokKanal','cokSinyal','cokTaban','cokT0','cokT1','cokOlcek','cokAlfa','cokK','cokPct','katT0','katT1'],cokDegisken);
+degisince(['ilKanal','ilKontrol','ilOlcu','miK'],iliski);degisince(['ilA','ilB','ilAdim','ilLag','grP','grFark'],ikili);degisince(['ilSinyal'],()=>{iliski();ikili()});
+degisince(['spN','spI0','spI1','spR0','spR1','spTepe'],spektrum);
+degisince(['sivriK','ucM','dtTest'],kaliteDetay);
+degisince(['hamT','hamW'],ham);
+for(const b of document.querySelectorAll('[data-csv]'))b.onclick=()=>{const l=b.dataset.csv.split(' ').filter(i=>sonuc?.csv[i]);if(l.length)csvFile([...yontem().map(n=>[n]),[],...l.flatMap(i=>[...sonuc.csv[i],[]])],b.dataset.csv.split(' ')[0]+'.csv')};
+for(const b of document.querySelectorAll('[data-png]'))b.onclick=()=>png(b.dataset.png.split(' '),b.dataset.png.split(' ')[0].slice(3)+'.png');
+$('kuralEkle').onclick=()=>{if(!sonuc)return;kurallar.push({ad:`Kural ${kurallar.length+1}`,alt:ALT[0],mantik:'ve',sure:1,not:'',kosullar:[{kanal:sonuc.KS[0].ad,yon:1,esik:''}]});kuralCiz()};
+$('kuralKaydet').onclick=kuralKaydet;$('kuralDosya').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)kuralYukle(f)};
+$('genelNot').onchange=()=>{genelNot=$('genelNot').value};
+$('gkBul').onclick=gecikmeUygula;
+$('hamSp').onclick=()=>{const m=sayiAl('hamT',NaN),w=Math.max(0,sayiAl('hamW',20));$('spI0').value=Number.isFinite(m)?m-w:'';$('spI1').value=Number.isFinite(m)?m+w:'';sekmeSec('spk')};
+$('cv-isi').onclick=e=>{const cv=$('cv-isi'),v=cv.gorunum;if(!v)return;const r=cv.getBoundingClientRect(),h=Math.floor((e.clientX-r.left-v.L)/v.pw*v.n),j=Math.floor((e.clientY-r.top-22)/20);
+  if(h<0||h>=v.n||j<0||j>=v.sirali.length)return;const a=v.x0+(h+.5)*(v.x1-v.x0)/v.n;
+  let t=a;if($('hx').value==='rpm'&&sonuc.I.spd){let en=Infinity;t=null;const c=v.sirali[j];sonuc.I.spd.forEach((s,i)=>{const d=Math.abs(s-a);if(d<=(v.x1-v.x0)/v.n&&c.r.durum[i]){const q=-Math.abs(c.r.skor[i]);if(q<en){en=q;t=sonuc.I.t[i]}}})}
+  hamGit(sonuc.KS.indexOf(v.sirali[j]),t)};
 yenile();
 </script>
 </body></html>

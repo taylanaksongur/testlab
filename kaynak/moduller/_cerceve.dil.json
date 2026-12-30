@@ -1,0 +1,12 @@
+{
+"05 · FİLTRE VE PENCERE": "05 · FILTER AND WINDOW",
+"06 · İSTATİSTİK": "06 · STATISTICS",
+"07 · İLERİ FREKANS": "07 · ADVANCED FREQUENCY",
+"08 · ZAMAN-FREKANS VE DEVİR": "08 · TIME-FREQUENCY AND SPEED",
+"Kanal seçilmedi.": "No channel selected.",
+"${0}: seçimde ${1} örnek var, en az ${2} gerekir.": "${0}: the selection has ${1} samples, at least ${2} are required.",
+"${0}: seçimde ${1} örnek var; bu analiz en çok ${2} örnekle çalışır (${3} s). Aralığı daraltın.": "${0}: the selection has ${1} samples; this analysis works with at most ${2} samples (${3} s). Narrow the range.",
+"${0}: seçimde geçersiz (sonlu olmayan) örnek var.": "${0}: the selection contains invalid (non-finite) samples.",
+"Gösterilecek sonuç yok.": "No result to show.",
+"modül id kullanımda: ": "module id in use: "
+}

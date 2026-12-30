@@ -1086,7 +1086,9 @@
 "Test karşılaştırma": "Test comparison",
 "${0}: bant alt sınırı ${1} Hz alındı (hız alt frekansı, en az 3 FFT çizgisi).": "${0}: lower band edge set to ${1} Hz (velocity low cutoff, at least 3 FFT lines).",
 "Analiz aralığı ${0}–${1} s; kaydın tamamı değil (${2}–${3} s).": "Analysis range ${0}–${1} s; not the whole recording (${2}–${3} s).",
-"Analiz aralığı ${0}–${1} s, kaydın tamamı.": "Analysis range ${0}–${1} s, whole recording."
+"Analiz aralığı ${0}–${1} s, kaydın tamamı.": "Analysis range ${0}–${1} s, whole recording.",
+"Performans": "Performance",
+"Motor performansı": "Engine performance"
 },
 "testverisi": {
 "Test Verisi Analizi": "Test Data Analysis",

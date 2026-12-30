@@ -2,6 +2,16 @@
 const fs=require('fs'),path=require('path'),acorn=require('acorn'),R=path.join(__dirname,'..')+'/';
 const D=JSON.parse(fs.readFileSync(R+'kaynak/dil.json','utf8')),RT=fs.readFileSync(R+'araclar/dil-calisma.js','utf8');
 D.karsilastirma=JSON.parse(fs.readFileSync(R+'kaynak/dil-karsilastirma.json','utf8'));
+// kaynak/moduller/*.js: her biri ayrı bir işlev kapsamında (adlar çakışmaz), uygulama kodunun kapsamı içine eklenir (adı _ ile başlayanlar önce)
+const MD=R+'kaynak/moduller/',moduller=(fs.existsSync(MD)?fs.readdirSync(MD):[]).filter(f=>f.endsWith('.js')).sort((a,b)=>(b[0]==='_')-(a[0]==='_')||(a<b?-1:1));
+let modulKod='';
+for(const f of moduller){const kod=fs.readFileSync(MD+f,'utf8'),dil=MD+f.slice(0,-3)+'.dil.json';
+  if(/<\/script|<!--/i.test(kod))throw Error(f+': kodda </script veya <!-- olamaz');
+  acorn.parse('(()=>{'+kod+'\n})()',{ecmaVersion:'latest'});modulKod+=`\n;(()=>{ // modül: ${f}\n${kod}\n})();`;
+  if(fs.existsSync(dil))for(const[k,v]of Object.entries(JSON.parse(fs.readFileSync(dil,'utf8')))){
+    if(k in D.titresim&&JSON.stringify(D.titresim[k])!==JSON.stringify(v))throw Error(`${f}: "${k}" sözlükte başka çeviriyle zaten var`);D.titresim[k]=v}
+}
+D.performans=JSON.parse(fs.readFileSync(R+'kaynak/dil-performans.json','utf8'));
 const HARF=/[çğıöşüÇĞİÖŞÜ]/,coz=t=>t.replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n)).replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 let hata=0;
 function cevir(html,ad){
@@ -34,18 +44,23 @@ function cevir(html,ad){
   const cift=[...S.values()].filter(e=>e.en!==e.tr).map(e=>[coz(e.tr),coz(e.en)]);
   return[s,'<script>\n'+RT.replace('/*SOZLUK*/[]',()=>JSON.stringify(cift).replace(/</g,'\\u003c'))+'</script>'];
 }
-let[a,ra]=cevir(fs.readFileSync(R+'kaynak/titresim.html','utf8'),'titresim');
+const cekirdek=fs.readFileSync(R+'kaynak/titresim.html','utf8');
+// uygulama kodu tek bir { } bloğudur; modüller o bloğun içine, örnek veri bölümünün önüne (aynı kapsama) eklenir
+const YER='// ---- örnek veri';if(cekirdek.split(YER).length!==2)throw Error('titresim.html içinde "'+YER+'" işareti bulunamadı');
+let[a,ra]=cevir(cekirdek.replace(YER,()=>modulKod+'\n'+YER),'titresim');
 let t=fs.readFileSync(R+'test-data-grafik.html','utf8');const link='<a href="ldsf-goruntuleyici.html">Titreşim (LDSF) →</a>';
 if(t.split(link).length!==2)throw Error('test-data-grafik.html içinde geri bağlantı bulunamadı');
 let[b,rb]=cevir(t.replace(link,''),'testverisi');
 let[k,rk]=cevir(fs.readFileSync(R+'karsilastirma.html','utf8'),'karsilastirma');
-const son=(s,x)=>{const i=s.lastIndexOf('</body>');return s.slice(0,i)+x+s.slice(i)};b=son(b,rb);k=son(k,rk);
+let[pf,rpf]=cevir(fs.readFileSync(R+'performans.html','utf8'),'performans');
+const son=(s,x)=>{const i=s.lastIndexOf('</body>');return s.slice(0,i)+x+s.slice(i)};b=son(b,rb);k=son(k,rk);pf=son(pf,rpf);
 const goml=(id,x)=>`<script type="application/json" id="${id}">${JSON.stringify(x).replace(/</g,'\\u003c')}</script>`;
 const blok=`<!--TD-->${ra}
 ${goml('tdSrc',b)}
 ${goml('karSrc',k)}
+${goml('perfSrc',pf)}
 <script>
-{const g=x=>document.getElementById(x),f=[null,g('tdFrame'),g('karFrame')],src=[null,'tdSrc','karSrc'],sinif=['','td','kar'],b=[g('appLdsf'),g('appTd'),g('appKar')],l={tr:g('dilTr'),en:g('dilEn')};
+{const g=x=>document.getElementById(x),f=[null,g('tdFrame'),g('karFrame'),g('perfFrame')],src=[null,'tdSrc','karSrc','perfSrc'],sinif=['','td','kar','perf'],b=[g('appLdsf'),g('appTd'),g('appKar'),g('appPerf')],l={tr:g('dilTr'),en:g('dilEn')};
 const tab=n=>{for(const s of sinif)if(s)document.body.classList.toggle(s,sinif[n]===s);b.forEach((e,i)=>e.setAttribute('aria-selected',i===n));if(n&&!f[n].srcdoc)f[n].srcdoc=JSON.parse(g(src[n]).textContent);
 requestAnimationFrame(()=>(n?f[n].contentWindow:window)?.dispatchEvent(new Event('resize')))};
 b.forEach((e,i)=>e.onclick=()=>tab(i));

@@ -151,7 +151,7 @@ console.log(n,'test geçti');
 {
   const kok=path.join(__dirname,'..')+'/',b=fs.readFileSync(kok+'araclar/birlestir.cjs','utf8');
   const acorn=require(kok+'araclar/node_modules/acorn'),log=[];
-  const govde=b.slice(b.indexOf('const HARF='),b.indexOf('let[a,ra]='));
+  const govde=b.slice(b.indexOf('const HARF='),b.indexOf('\n}\n',b.indexOf('function cevir('))+3);
   const D={k:JSON.parse(fs.readFileSync(kok+'kaynak/dil-karsilastirma.json','utf8'))},RT=fs.readFileSync(kok+'araclar/dil-calisma.js','utf8');
   const cevir=new Function('D','RT','acorn','console',govde+';return(h,a)=>{const r=cevir(h,a);return{r,hata}}')(D,RT,acorn,{log:(...x)=>log.push(x.join(' '))});
   const{hata}=cevir(html,'k');
